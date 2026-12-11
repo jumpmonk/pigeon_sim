@@ -32,10 +32,10 @@ export const Q = {
   }
 };
 
-const VALID_REGIONS = new Set(['gorge', 'sahel', 'everest', 'santacruz', 'mars_jezero', 'mariana_trench']);
+const VALID_REGIONS = new Set(['gorge', 'sahel', 'everest', 'mars_jezero', 'mariana_trench']);
 let activeRegion = 'gorge';
 
-const LEGACY_MAP = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'santacruz' };
+const LEGACY_MAP = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };
 export function setTerrainRegion(region) {
   const mapped = LEGACY_MAP[region] || region;
   activeRegion = VALID_REGIONS.has(mapped) ? mapped : 'gorge';

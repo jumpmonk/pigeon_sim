@@ -15,7 +15,6 @@ export const DEFAULT_LAUNCH_PADS = {
   gorge: { x: 34.0, z: -6.28, heading: 2.65 },
   sahel: { x: 0, z: 12.0, heading: 0 },
   everest: { x: 0, z: 12.0, heading: 1.35 },
-  santacruz: { x: 0, z: 12.0, heading: 0.45 },
   mars_jezero: { x: 0, z: 12.0, heading: 1.45 },
   mariana_trench: { x: 0, z: 12.0, heading: 1.57 }
 };
@@ -63,7 +62,6 @@ export const DEFAULT_CONFIG = {
     gorge: { x: 34.0, z: -6.28, heading: 2.65 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
-    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   },
@@ -100,14 +98,13 @@ export function loadConfig() {
     gorge: { x: 34.0, z: -6.28, heading: 2.65 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
-    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   }
       };
     }
     const parsed = JSON.parse(raw);
-    const legacyRegionMap = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'santacruz' };
+    const legacyRegionMap = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };
     if (parsed.region && legacyRegionMap[parsed.region]) parsed.region = legacyRegionMap[parsed.region];
     return {
       ...DEFAULT_CONFIG,
@@ -116,7 +113,6 @@ export function loadConfig() {
     gorge: { x: 34.0, z: -6.28, heading: 2.65 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
-    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   }
@@ -128,7 +124,6 @@ export function loadConfig() {
     gorge: { x: 34.0, z: -6.28, heading: 2.65 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
-    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   }
@@ -151,7 +146,6 @@ export function resetConfig(currentCfg = null) {
     gorge: { x: 34.0, z: -6.28, heading: 2.65 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
-    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   },

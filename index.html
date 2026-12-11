@@ -42,22 +42,29 @@
       <span id="wxBadge" class="badge">80m Wind: Syncing...</span>
     </div>
     <div class="toolbar">
+      <label for="regionSel" class="badge">Site</label>
       <select id="regionSel" title="Flying Field">
         <option value="gorge">Windy Flats (OR/WA)</option>
         <option value="sahel">Bandiagara Escarpment (Mali)</option>
         <option value="everest">Hillary Step (Everest)</option>
-        <option value="santacruz">West Cliff (Santa Cruz, CA)</option>
         <option value="mars_jezero">Jezero Crater, Mars (NASA)</option>
         <option value="mariana_trench">Mariana Trench</option>
       </select>
+      <label for="presetSel" class="badge">Flight Mode</label>
       <select id="presetSel" title="Flight Dynamics Preset">
-        <option value="smack">Preset: Smack 3D</option>
-        <option value="standard3d">Preset: Standard 3D</option>
-        <option value="sport">Preset: Scale / Sport</option>
-        <option value="auto">Preset: Auto Trainer</option>
-        <option value="user">Preset: User (Custom)</option>
+        <option value="smack">Smack 3D</option>
+        <option value="standard3d">Standard 3D</option>
+        <option value="sport">Scale / Sport</option>
+        <option value="auto">Auto Trainer</option>
+        <option value="user">User (Custom)</option>
       </select>
-      <button id="audioBtn" type="button" class="active-ok">Audio: Music Only [M]</button>
+      <label for="audioSel" class="badge">Audio [M]</label>
+      <select id="audioSel" title="Audio Output Mode [M]">
+        <option value="off">Off / Muted</option>
+        <option value="rotor">Rotor Only</option>
+        <option value="music">Music Only</option>
+        <option value="all">Music + Rotor</option>
+      </select>
       <button id="holdBtn" type="button">Throttle Hold: OFF [Space]</button>
       <button id="resetBtn" type="button">Reset [R]</button>
       <button id="tuningBtn" type="button">Tuning [F]</button>

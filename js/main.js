@@ -13,7 +13,6 @@ const STATIONS = {
   gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
   sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
   everest: { label: 'Hillary Step, Everest', lat: 27.99, lon: 86.92 },
-  santacruz: { label: 'West Cliff, Santa Cruz CA', lat: 36.95, lon: -122.03 },
   mariana_trench: { label: 'Mariana Trench (Challenger Deep)', lat: 11.37, lon: 142.59 }
 };
 
@@ -42,7 +41,7 @@ audio.setScale(savedScale);
 const hud = new HudController();
 
 const holdBtn = document.getElementById('holdBtn');
-const audioBtn = document.getElementById('audioBtn');
+const audioSel = document.getElementById('audioSel');
 const wxBadge = document.getElementById('wxBadge');
 const txStatus = document.getElementById('txStatus');
 const regionSel = document.getElementById('regionSel');
@@ -143,25 +142,21 @@ function setHold(next) {
   }
 }
 
-function syncAudioBtn() {
-  const labels = {
-    off: 'Audio: Off [M]',
-    rotor: 'Audio: Rotor Only [M]',
-    music: 'Audio: Music Only [M]',
-    all: 'Audio: Music + Rotor [M]'
-  };
-  audioBtn.textContent = labels[audio.mode] || 'Audio: Off [M]';
-  audioBtn.classList.toggle('active-ok', audio.mode !== 'off');
+function syncAudioUi() {
+  if (audioSel) {
+    audioSel.value = audio.mode;
+    audioSel.classList.toggle('active-ok', audio.mode !== 'off');
+  }
 }
 
 function toggleAudio() {
   cfg.audioMode = audio.cycleMode();
   saveConfig(cfg);
-  syncAudioBtn();
+  syncAudioUi();
   if (settings?.activePage === 'audio') settings.render();
 }
 
-syncAudioBtn();
+syncAudioUi();
 
 const settings = new SettingsPanel(
   cfg,
@@ -176,7 +171,7 @@ const settings = new SettingsPanel(
     if (updated.audioMode && updated.audioMode !== audio.mode) {
       if (updated.audioMode !== 'off') audio.ensureContext();
       audio.setMode(updated.audioMode);
-      syncAudioBtn();
+      syncAudioUi();
     }
     if (updated.scaleId && updated.scaleId !== audio.scaleId) {
       audio.setScale(updated.scaleId);
@@ -197,7 +192,7 @@ const settings = new SettingsPanel(
         audio.setMode('music');
       }
       saveConfig(cfg);
-      syncAudioBtn();
+      syncAudioUi();
     }
   }
 );
@@ -213,7 +208,18 @@ const input = new Mode2Input(cfg, {
 });
 
 holdBtn.addEventListener('click', () => setHold(!heli.hold));
-audioBtn.addEventListener('click', toggleAudio);
+if (audioSel) {
+  audioSel.value = audio.mode;
+  audioSel.addEventListener('change', (e) => {
+    const next = e.target.value;
+    if (next !== 'off') audio.ensureContext();
+    cfg.audioMode = audio.setMode(next);
+    saveConfig(cfg);
+    syncAudioUi();
+    if (settings?.activePage === 'audio') settings.render();
+    e.target.blur();
+  });
+}
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
 if (regionSel) {
   regionSel.value = cfg.region;
