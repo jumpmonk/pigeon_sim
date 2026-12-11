@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D RC Heli Sim & Kinetic Instrument</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+  <link rel="stylesheet" href="styles/hud.css" />
+  <script>
+    window.addEventListener('error', (e) => {
+      const b = document.getElementById('statusBanner');
+      if (b) {
+        b.textContent = `JS Error: ${e.message} (${e.filename?.split('/').pop()}:${e.lineno})`;
+        b.classList.remove('hidden');
+        b.classList.add('crashed');
+      }
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      const b = document.getElementById('statusBanner');
+      if (b) {
+        b.textContent = `Promise Error: ${e.reason?.message || e.reason}`;
+        b.classList.remove('hidden');
+        b.classList.add('crashed');
+      }
+    });
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">700-CLASS 3D HELI SIM</span>
+      <span id="txStatus" class="badge">TX: Keyboard Mode</span>
+      <span id="wxBadge" class="badge">80m Wind: Syncing...</span>
+    </div>
+    <div class="toolbar">
+      <select id="presetSel" title="Flight Dynamics Preset">
+        <option value="smack">Preset: Smack 3D</option>
+        <option value="standard3d">Preset: Standard 3D</option>
+        <option value="sport">Preset: Scale / Sport</option>
+        <option value="auto">Preset: Auto Trainer</option>
+        <option value="user">Preset: User (Custom)</option>
+      </select>
+      <select id="scaleSel" title="Audio Context">
+        <option value="seaboard_chromatic">Audio Context: Chromatic Seaboard</option>
+        <option value="track_jam">Audio Context: Track DJ / Dub FX</option>
+        <option value="monk_everything" selected>Audio Context: Monk (Everything Happens)</option>
+        <option value="mingus_soul">Audio Context: Mingus (Better Git It)</option>
+        <option value="blues_elvin">Audio Context: Coltrane (E♭ Blues)</option>
+        <option value="boyrei">Audio Context: Boyrei (C Major)</option>
+        <option value="jarabi">Audio Context: Jarabi (F Lydian)</option>
+      </select>
+      <input id="trackFileInp" type="file" accept="audio/*" class="hidden" />
+      <button id="loadTrackBtn" type="button" title="Load local MP3/WAV/M4A to play along with">Load Track</button>
+      <button id="audioBtn" type="button" class="active-ok">Audio: Music Only [M]</button>
+      <button id="holdBtn" type="button">Throttle Hold: OFF [Space]</button>
+      <button id="resetBtn" type="button">Reset [R]</button>
+      <button id="tuningBtn" type="button">Tuning [F]</button>
+    </div>
+  </header>
+
+  <main class="viewport-wrap">
+    <canvas id="glCanvas"></canvas>
+    <div id="statusBanner" class="status-banner hidden"></div>
+
+    <aside id="tuningDrawer" class="drawer hidden">
+      <div class="drawer-header">
+        <h2>Flight Dynamics &amp; Environment</h2>
+        <button id="closeDrawerBtn" type="button">✕</button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+      <div class="drawer-footer">
+        <span id="saveMsg" class="save-msg">Saved automatically</span>
+        <button id="resetDefaultsBtn" type="button">Reset Defaults</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="hud-bar">
+    <div class="hud-cell"><span>HEADSPEED</span><strong id="hudRpm">2450 RPM</strong></div>
+    <div class="hud-cell"><span>COLLECTIVE</span><strong id="hudCol">+0.0°</strong></div>
+    <div class="hud-cell"><span>ALTITUDE (AGL)</span><strong id="hudAlt">0 ft</strong></div>
+    <div class="hud-cell"><span>AIRSPEED</span><strong id="hudSpd">0 mph</strong></div>
+    <div class="hud-cell"><span>VERT SPEED</span><strong id="hudVsi">0.0 ft/s</strong></div>
+    <div class="hud-cell"><span>ATTITUDE</span><strong id="hudAtt">UPRIGHT</strong></div>
+  </footer>
+
+  <div class="help-bar">
+    <span>Left Stick (Mode 2): <b>W/S</b> Collective • <b>A/D</b> Tail Yaw</span>
+    <span>Right Stick (Mode 2): <b>Up/Down</b> Elevator • <b>Left/Right</b> Aileron • <b>1/2/3</b> RPM Bank • <b>Space</b> Hold • <b>M</b> Audio • <b>F</b> Tuning</span>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

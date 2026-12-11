@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import { terrainHeight, terrainNormal } from '../core/math.js';
+import { NOMINAL_RPM } from '../physics/aero.js';
+import { buildClassicBody, buildPro700Body } from './heliGeometries.js';
+import { buildMainBlade } from './bladeGeometry.js';
+
+const UP_VEC = new THREE.Vector3(0, 1, 0);
+const NORM_VEC = new THREE.Vector3();
+
+export class HeliModel {
+  constructor(scene) {
+    this.root = new THREE.Group();
+    scene.add(this.root);
+    this.bladePhase = 0;
+    this.currentStyle = null;
+
+    this.bodyGroup = new THREE.Group();
+    this.root.add(this.bodyGroup);
+
+    this.mainRotor = new THREE.Group();
+    this.mainRotor.position.set(0, 0.20, 0);
+    this.root.add(this.mainRotor);
+
+    this.discMat = new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.07, depthWrite: false });
+    this.mainRotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.83, 0.83, 0.004, 56), this.discMat));
+
+    this.bladesGroup = new THREE.Group();
+    this.mainRotor.add(this.bladesGroup);
+
+    this.tailRotor = new THREE.Group();
+    this.tailRotor.position.set(-0.94, 0.044, -0.042);
+    this.root.add(this.tailRotor);
+
+    this.tailDiscMat = new THREE.MeshBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.04, depthWrite: false });
+    const tailDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.003, 32).rotateX(Math.PI / 2), this.tailDiscMat);
+    this.tailBladeMat = new THREE.MeshBasicMaterial({ color: '#ff4f14', transparent: true, opacity: 0.22, depthWrite: false });
+    const tailBlade = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.25, 0.003), this.tailBladeMat);
+    this.tailRotor.add(tailDisc, tailBlade);
+
+    this.dropShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.88, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    scene.add(this.dropShadow);
+
+    this.setModelStyle('pro700');
+  }
+
+  rebuildBlades(style) {
+    this.bladesGroup.clear();
+    Array.of(0, Math.PI).forEach((ang) => {
+      const pivot = new THREE.Group();
+      pivot.rotation.y = ang;
+      pivot.add(buildMainBlade(style));
+      this.bladesGroup.add(pivot);
+    });
+  }
+
+  setModelStyle(style) {
+    const next = style === 'classic' ? 'classic' : 'pro700';
+    if (this.currentStyle === next) return;
+    this.currentStyle = next;
+
+    this.bodyGroup.clear();
+    this.rebuildBlades(next);
+
+    if (next === 'pro700') {
+      buildPro700Body(this.bodyGroup);
+      this.tailBladeMat.color.set('#cbd5e1');
+      this.mainRotor.position.set(0, 0.195, 0);
+      this.tailRotor.position.set(-0.94, 0.044, -0.042);
+    } else {
+      buildClassicBody(this.bodyGroup);
+      this.tailBladeMat.color.set('#f59e0b');
+      this.mainRotor.position.set(0, 0.24, 0);
+      this.tailRotor.position.set(-0.94, 0.04, -0.04);
+    }
+  }
+
+  update(heli) {
+    this.root.position.set(heli.x, heli.y, heli.z);
+    this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
+
+    const rpmNorm = heli.rpm / NOMINAL_RPM;
+    this.bladePhase += rpmNorm * 0.48;
+    this.mainRotor.rotation.y = this.bladePhase;
+    this.tailRotor.rotation.z = this.bladePhase * 4.65;
+
+    const baseDisc = this.currentStyle === 'pro700' ? '#94a3b8' : '#6b9ac4';
+    this.discMat.color.set(heli.crashed ? '#c96a6a' : heli.hold ? '#d99b52' : baseDisc);
+    this.discMat.opacity = heli.rpm > 250 ? Math.min(0.090, 0.030 + rpmNorm * 0.040) : 0.015;
+
+    this.tailDiscMat.opacity = heli.rpm > 250 ? Math.min(0.05, 0.015 + rpmNorm * 0.025) : 0.01;
+    this.tailBladeMat.opacity = heli.rpm > 250 ? 0.20 : 0.75;
+    const bladeAlpha = heli.rpm > 250 ? Math.max(0.165, 1.0 - rpmNorm * 0.835) : 1.0;
+    this.bladesGroup.traverse((obj) => { if (obj.isMesh && obj.material) obj.material.opacity = bladeAlpha; });
+
+    const groundY = terrainHeight(heli.x, heli.z);
+    const n = terrainNormal(heli.x, heli.z);
+    NORM_VEC.set(n[0], n[1], n[2]);
+
+    this.dropShadow.position.set(heli.x + n[0] * 0.05, groundY + n[1] * 0.05, heli.z + n[2] * 0.05);
+    this.dropShadow.quaternion.setFromUnitVectors(UP_VEC, NORM_VEC);
+
+    const scale = Math.max(0.25, 1 - heli.agl / 45);
+    this.dropShadow.scale.setScalar(scale);
+    this.dropShadow.material.opacity = 0.45 * scale;
+  }
+}

@@ -1,0 +1,32 @@
+:root {
+  --bg: #0e1013;
+  --panel: #16181d;
+  --surface: #20232a;
+  --surface-hover: #292d36;
+  --border: #2c303a;
+  --border-strong: #434957;
+  --text: #e6e8ed;
+  --dim: #8b919e;
+  --accent: #6b9ac4;
+  --warn: #d99b52;
+  --danger: #c96a6a;
+  --ok: #5ea88a;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}

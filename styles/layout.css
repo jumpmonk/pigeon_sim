@@ -1,0 +1,79 @@
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.9rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  z-index: 20;
+}
+
+.brand,
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  margin-right: 0.35rem;
+}
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--dim);
+  padding: 0.28rem 0.55rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+button,
+select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.34rem 0.65rem;
+  border-radius: 5px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+button:hover,
+select:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+button.active-warn {
+  background: #332518;
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+button.active-ok {
+  background: #192d26;
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.viewport-wrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+}
+
+#glCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
