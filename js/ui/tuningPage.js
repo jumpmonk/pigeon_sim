@@ -56,6 +56,21 @@ export function buildTuningPage(panel) {
           sel.blur();
         });
         row.appendChild(sel);
+      } else if (item.type === 'button') {
+        if (item.fmtValue) valSpan.textContent = item.fmtValue(panel.cfg);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn-mini ${item.btnClass || ''}`.trim();
+        btn.style.marginTop = '4px';
+        btn.textContent = item.btnText || item.label;
+        btn.addEventListener('click', () => {
+          if (item.action === 'setLaunchHere' && panel.actions?.onSetLaunchHere) {
+            panel.actions.onSetLaunchHere();
+            if (item.fmtValue) valSpan.textContent = item.fmtValue(panel.cfg);
+          }
+          btn.blur();
+        });
+        row.appendChild(btn);
       }
       secEl.appendChild(row);
     });

@@ -1,5 +1,6 @@
-import { loadConfig } from './core/config.js';
+import { loadConfig, saveConfig, getLaunchPad } from './core/config.js';
 import { setTerrainRegion } from './core/math.js';
+import { setLaunchPad } from './core/launchPad.js';
 import { HeliPhysics } from './physics/heliPhysics.js';
 import { ThreeRenderer } from './render/threeRenderer.js';
 import { Mode2Input } from './input/mode2Input.js';
@@ -14,6 +15,8 @@ const STATIONS = {
 
 const cfg = loadConfig();
 setTerrainRegion(cfg.region);
+const initialPad = getLaunchPad(cfg);
+setLaunchPad(initialPad.x, initialPad.z, initialPad.heading);
 
 const heli = new HeliPhysics();
 heli.applyConfig(cfg);
@@ -26,7 +29,6 @@ renderer.setLightingMode(cfg.lightingMode);
 
 const audio = new AudioEngine();
 audio.setSeaboardSnap(cfg.seaboardSnap);
-
 const hud = new HudController();
 
 const holdBtn = document.getElementById('holdBtn');
@@ -66,6 +68,21 @@ function resetFlight() {
   updateHoldUi();
 }
 
+function setLaunchPointHere() {
+  const region = cfg.region === 'sahel' ? 'sahel' : 'gorge';
+  const nextX = Number(heli.x.toFixed(2));
+  const nextZ = Number(heli.z.toFixed(2));
+  const nextHeading = Number(heli.getHorizontalHeading().toFixed(4));
+  cfg.launchPads = cfg.launchPads || {};
+  cfg.launchPads[region] = { x: nextX, z: nextZ, heading: nextHeading };
+  saveConfig(cfg);
+  setLaunchPad(nextX, nextZ, nextHeading);
+  renderer.terrain.update(heli.x, heli.z);
+  renderer.resetCamera(heli);
+  const hdgDeg = Math.round(((nextHeading * 180 / Math.PI) % 360 + 360) % 360);
+  heli.statusMsg = `LAUNCH PAD SET (${nextX.toFixed(1)}m, ${nextZ.toFixed(1)}m @ ${hdgDeg}°)`;
+}
+
 function setHold(next) {
   const val = Boolean(next);
   if (heli.hold !== val) {
@@ -79,12 +96,7 @@ function setHold(next) {
 }
 
 function syncAudioBtn() {
-  const labels = {
-    off: 'Audio: Off [M]',
-    rotor: 'Audio: Rotor Only [M]',
-    music: 'Audio: Music Only [M]',
-    all: 'Audio: Music + Rotor [M]'
-  };
+  const labels = { off: 'Audio: Off [M]', rotor: 'Audio: Rotor Only [M]', music: 'Audio: Music Only [M]', all: 'Audio: Music + Rotor [M]' };
   audioBtn.textContent = labels[audio.mode] || 'Audio: Off [M]';
   audioBtn.classList.toggle('active-ok', audio.mode !== 'off');
 }
@@ -98,20 +110,26 @@ syncAudioBtn();
 window.addEventListener('pointerdown', () => audio.ensureContext(), { once: true });
 window.addEventListener('keydown', () => audio.ensureContext(), { once: true });
 
-const settings = new SettingsPanel(cfg, (updated) => {
-  heli.applyConfig(updated);
-  renderer.setZoom(updated.cameraZoom);
-  renderer.setHeliModel(updated.heliModel);
-  renderer.setHeliScale(updated.heliScale);
-  renderer.setLightingMode(updated.lightingMode);
-  audio.setSeaboardSnap(updated.seaboardSnap);
-  if (updated.region !== activeRegion) {
-    activeRegion = updated.region;
-    setTerrainRegion(activeRegion);
-    syncWeather(activeRegion);
-    resetFlight();
-  }
-});
+const settings = new SettingsPanel(
+  cfg,
+  (updated) => {
+    heli.applyConfig(updated);
+    renderer.setZoom(updated.cameraZoom);
+    renderer.setHeliModel(updated.heliModel);
+    renderer.setHeliScale(updated.heliScale);
+    renderer.setLightingMode(updated.lightingMode);
+    audio.setSeaboardSnap(updated.seaboardSnap);
+    if (updated.region !== activeRegion) {
+      activeRegion = updated.region;
+      setTerrainRegion(activeRegion);
+      const pad = getLaunchPad(updated);
+      setLaunchPad(pad.x, pad.z, pad.heading);
+      syncWeather(activeRegion);
+      resetFlight();
+    }
+  },
+  { onSetLaunchHere: setLaunchPointHere }
+);
 
 const input = new Mode2Input(cfg, {
   onTxStatus: (txt) => { txStatus.textContent = txt; },
@@ -127,7 +145,21 @@ holdBtn.addEventListener('click', () => setHold(!heli.hold));
 audioBtn.addEventListener('click', toggleAudio);
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
 
-const loadTrackBtn = document.getElementById("loadTrackBtn"); const trackFileInp = document.getElementById("trackFileInp"); loadTrackBtn.addEventListener("click", () => trackFileInp.click()); trackFileInp.addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) { audio.loadAudioFile(f); scaleSel.value = "track_jam"; loadTrackBtn.textContent = "Track: " + f.name.slice(0, 14); loadTrackBtn.classList.add("active-ok"); } e.target.blur(); }); const scaleSel = document.getElementById("scaleSel");
+const loadTrackBtn = document.getElementById('loadTrackBtn');
+const trackFileInp = document.getElementById('trackFileInp');
+loadTrackBtn.addEventListener('click', () => trackFileInp.click());
+trackFileInp.addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (f) {
+    audio.loadAudioFile(f);
+    scaleSel.value = 'track_jam';
+    loadTrackBtn.textContent = 'Track: ' + f.name.slice(0, 14);
+    loadTrackBtn.classList.add('active-ok');
+  }
+  e.target.blur();
+});
+
+const scaleSel = document.getElementById('scaleSel');
 scaleSel.value = 'monk_everything';
 audio.setScale('monk_everything');
 scaleSel.addEventListener('change', (e) => {
@@ -136,7 +168,6 @@ scaleSel.addEventListener('change', (e) => {
 });
 
 window.addEventListener('resize', () => renderer.resize());
-
 resetFlight();
 syncWeather(activeRegion);
 

@@ -5,9 +5,10 @@ import { buildTuningPage } from './tuningPage.js';
 import { RadioBinder } from './radioBinder.js';
 
 export class SettingsPanel {
-  constructor(cfg, onChange) {
+  constructor(cfg, onChange, actions = {}) {
     this.cfg = cfg;
     this.onChange = onChange;
+    this.actions = actions;
     this.drawer = document.getElementById('tuningDrawer');
     this.body = document.getElementById('drawerBody');
     this.presetSel = document.getElementById('presetSel');

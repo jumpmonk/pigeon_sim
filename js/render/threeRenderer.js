@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight } from '../core/math.js';
+import { getPilotStandPos } from '../core/launchPad.js';
 import { TerrainMesh } from './terrainMesh.js';
 import { HeliModel } from './heliModel.js';
 import { WindField } from './windField.js';
@@ -17,7 +18,8 @@ export class ThreeRenderer {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(44, 1, 0.2, 650);
-    this.pilotPos = new THREE.Vector3(0, terrainHeight(0, 3.5) + 1.85, 3.5);
+    const stand = getPilotStandPos(8.5);
+    this.pilotPos = new THREE.Vector3(stand.x, terrainHeight(stand.x, stand.z) + 1.85, stand.z);
     this.camZoom = 1.0;
 
     this.setupLights();
@@ -39,21 +41,15 @@ export class ThreeRenderer {
   }
 
   setLightingMode(mode) {
-    if (this.sky) {
-      this.sky.setMode(mode, this.hemi, this.sun);
-    }
+    if (this.sky) this.sky.setMode(mode, this.hemi, this.sun);
   }
 
   setHeliModel(style) {
-    if (this.heliModel?.setModelStyle) {
-      this.heliModel.setModelStyle(style);
-    }
+    if (this.heliModel?.setModelStyle) this.heliModel.setModelStyle(style);
   }
 
   setHeliScale(scale) {
-    if (this.heliModel?.setVisualScale) {
-      this.heliModel.setVisualScale(scale);
-    }
+    if (this.heliModel?.setVisualScale) this.heliModel.setVisualScale(scale);
   }
 
   setZoom(zoom) {
@@ -61,7 +57,8 @@ export class ThreeRenderer {
   }
 
   resetCamera(heli) {
-    this.pilotPos.set(0, terrainHeight(0, 3.5) + 1.85, 3.5);
+    const stand = getPilotStandPos(8.5);
+    this.pilotPos.set(stand.x, terrainHeight(stand.x, stand.z) + 1.85, stand.z);
     if (heli?.pilotPos) {
       heli.pilotPos.x = this.pilotPos.x;
       heli.pilotPos.y = this.pilotPos.y;
@@ -85,7 +82,6 @@ export class ThreeRenderer {
     this.windField.update(heli.x, heli.z, windMph, dt);
     this.heliModel.update(heli);
 
-    // Standing pilot rotates 360° freely; walks smoothly only if heli flies beyond 48m radius
     const dx = heli.x - this.pilotPos.x;
     const dz = heli.z - this.pilotPos.z;
     const horizDist = Math.hypot(dx, dz);

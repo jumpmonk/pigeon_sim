@@ -1,3 +1,5 @@
+import { getLaunchPadState } from './launchPad.js';
+
 export const Q = {
   id: () => Array.of(1, 0, 0, 0),
   mul: (a, b) => Array.of(
@@ -56,9 +58,10 @@ function rawRidgeHeight(x, z = 0) {
 
 export function terrainHeight(x, z = 0) {
   const raw = rawRidgeHeight(x, z);
-  const padDist = Math.hypot(x, z - 12);
+  const pad = getLaunchPadState();
+  const padDist = Math.hypot(x - pad.x, z - pad.z);
   if (padDist < 16) {
-    const padBase = rawRidgeHeight(0, 12);
+    const padBase = rawRidgeHeight(pad.x, pad.z);
     const blend = Math.max(0, Math.min(1, (padDist - 6) / 10));
     const smooth = blend * blend * (3 - 2 * blend);
     return padBase * (1 - smooth) + raw * smooth;

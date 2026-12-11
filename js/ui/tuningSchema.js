@@ -1,3 +1,5 @@
+import { getLaunchPad } from '../core/config.js';
+
 export const PAGES = [
   { id: 'radio', label: 'Radio Setup' },
   { id: 'heli', label: 'Heli Setup' },
@@ -41,6 +43,19 @@ export const SECTIONS_BY_PAGE = {
       title: 'Field & Atmosphere',
       items: [
         { id: 'region', type: 'select', label: 'Flying Field', desc: 'Terrain geometry & weather station', options: [['gorge', 'Windy Flats (OR/WA)'], ['sahel', 'Bandiagara Escarpment (Mali)']] },
+        {
+          id: 'setLaunchHere',
+          type: 'button',
+          action: 'setLaunchHere',
+          label: 'Launch Pad Location',
+          desc: 'Moves the helipad & reset point to the heli’s current X/Z ground position (saved per field)',
+          btnText: 'Set Launch Point Here',
+          btnClass: 'active-ok',
+          fmtValue: (cfg) => {
+            const p = getLaunchPad(cfg);
+            return `X:${p.x.toFixed(1)}m  Z:${p.z.toFixed(1)}m`;
+          }
+        },
         { id: 'windMode', type: 'select', label: 'Wind Source', desc: 'Live 80m Open-Meteo or fixed wind', options: [['live', 'Live (Open-Meteo 80m)'], ['0', 'Calm (0 mph)'], ['10', 'Light Breeze (10 mph)'], ['20', 'Strong Wind (20 mph)'], ['30', 'Gale / Slope Soaring (30 mph)']] },
         { id: 'lightingMode', type: 'select', label: 'Sky Lighting', desc: 'Daylight sun & clouds or dusk mode', options: [['day', 'Daylight (Sun & Clouds)'], ['night', 'Dusk / Night']] },
         { id: 'heliModel', type: 'select', label: 'Airframe Model', desc: '700-class canopy & frame style', options: [['pro700', 'Pro 700-Class (Q700 Orange / Carbon)'], ['classic', 'Classic Pod & Boom (Amber)']] },

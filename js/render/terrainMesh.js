@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight, getTerrainRegion } from '../core/math.js';
+import { getLaunchPadState } from '../core/launchPad.js';
 
 export class TerrainMesh {
   constructor(scene) {
@@ -19,11 +20,12 @@ export class TerrainMesh {
     this.mesh.position.set(0, 0, 12.0);
     scene.add(this.mesh);
 
+    const initPad = getLaunchPadState();
     this.pad = new THREE.Mesh(
       new THREE.CylinderGeometry(1.75, 1.85, 0.05, 32),
       new THREE.MeshStandardMaterial({ color: '#39424e', roughness: 0.85 })
     );
-    this.pad.position.set(0, terrainHeight(0, 12.0) + 0.02, 12.0);
+    this.pad.position.set(initPad.x, terrainHeight(initPad.x, initPad.z) + 0.02, initPad.z);
     scene.add(this.pad);
 
     const ring = new THREE.Mesh(
@@ -36,20 +38,33 @@ export class TerrainMesh {
     this.lastSnapX = NaN;
     this.lastSnapZ = NaN;
     this.lastRegion = '';
-    this.update(0, 12.0);
+    this.lastPadX = NaN;
+    this.lastPadZ = NaN;
+    this.update(initPad.x, initPad.z);
   }
 
   update(centerX, centerZ = 12.0) {
     const snapX = Math.round(centerX / 10) * 10;
     const snapZ = Math.round(centerZ / 10) * 10;
     const region = getTerrainRegion();
-    if (snapX === this.lastSnapX && snapZ === this.lastSnapZ && region === this.lastRegion) return;
+    const pad = getLaunchPadState();
+    if (
+      snapX === this.lastSnapX &&
+      snapZ === this.lastSnapZ &&
+      region === this.lastRegion &&
+      pad.x === this.lastPadX &&
+      pad.z === this.lastPadZ
+    ) {
+      return;
+    }
     this.lastSnapX = snapX;
     this.lastSnapZ = snapZ;
     this.lastRegion = region;
+    this.lastPadX = pad.x;
+    this.lastPadZ = pad.z;
 
     this.mesh.position.set(snapX, 0, snapZ);
-    this.pad.position.set(0, terrainHeight(0, 12.0) + 0.02, 12.0);
+    this.pad.position.set(pad.x, terrainHeight(pad.x, pad.z) + 0.02, pad.z);
     const pos = this.geo.attributes.position;
     const col = this.geo.attributes.color;
     const c = new THREE.Color();
