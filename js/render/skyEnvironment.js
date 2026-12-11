@@ -122,7 +122,7 @@ export class SkyEnvironment {
       const cluster = new THREE.Group();
       const baseX = (Math.random() - 0.5) * 680;
       const baseY = 58 + Math.random() * 55;
-      const baseZ = 55 + Math.random() * 260;
+      const baseZ = (Math.random() - 0.5) * 620;
       cluster.position.set(baseX, baseY, baseZ);
 
       const puffs = 3 + Math.floor(Math.random() * 3);
@@ -135,7 +135,7 @@ export class SkyEnvironment {
         cluster.add(sp);
       }
       this.cloudGroup.add(cluster);
-      this.clouds.push({ group: cluster, offsetX: baseX, speedFactor: 0.7 + Math.random() * 0.6 });
+      this.clouds.push({ group: cluster, offsetX: baseX, offsetZ: baseZ, speedFactor: 0.7 + Math.random() * 0.6 });
     }
   }
 
@@ -168,9 +168,9 @@ export class SkyEnvironment {
     }
   }
 
-  update(heliX, windMph, dt) {
-    this.skyDome.position.set(heliX, 0, 0);
-    this.sunSprite.position.set(heliX + 165, 195, 290);
+  update(heliX, heliZ, windMph, dt) {
+    this.skyDome.position.set(heliX, 0, heliZ);
+    this.sunSprite.position.set(heliX + 165, 195, heliZ + 290);
 
     if (!this.cloudGroup.visible) return;
     const windDrift = Math.max(2.5, windMph * 0.45);
@@ -180,6 +180,7 @@ export class SkyEnvironment {
       if (c.offsetX < -340) c.offsetX += 680;
       if (c.offsetX > 340) c.offsetX -= 680;
       c.group.position.x = heliX + c.offsetX;
+      c.group.position.z = heliZ + c.offsetZ;
     }
   }
 }

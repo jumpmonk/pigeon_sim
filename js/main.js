@@ -21,6 +21,7 @@ heli.applyConfig(cfg);
 const renderer = new ThreeRenderer(document.getElementById('glCanvas'));
 renderer.setZoom(cfg.cameraZoom);
 renderer.setHeliModel(cfg.heliModel);
+renderer.setHeliScale(cfg.heliScale);
 renderer.setLightingMode(cfg.lightingMode);
 
 const audio = new AudioEngine();
@@ -101,6 +102,7 @@ const settings = new SettingsPanel(cfg, (updated) => {
   heli.applyConfig(updated);
   renderer.setZoom(updated.cameraZoom);
   renderer.setHeliModel(updated.heliModel);
+  renderer.setHeliScale(updated.heliScale);
   renderer.setLightingMode(updated.lightingMode);
   audio.setSeaboardSnap(updated.seaboardSnap);
   if (updated.region !== activeRegion) {

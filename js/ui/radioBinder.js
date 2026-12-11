@@ -1,0 +1,168 @@
+import { saveConfig } from '../core/config.js';
+
+export class RadioBinder {
+  constructor(panel) {
+    this.panel = panel;
+    this.target = null;
+    this.baseAxes = [];
+    this.baseBtns = [];
+  }
+
+  getActivePad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i] && pads[i].connected && (pads[i].axes?.length || 0) >= 2) return pads[i];
+    }
+    return null;
+  }
+
+  start(target) {
+    const pad = this.getActivePad();
+    if (!pad) return;
+    this.target = target;
+    this.baseAxes = Array.from(pad.axes || []);
+    this.baseBtns = Array.from(pad.buttons || [], (b) => b.pressed || b.value > 0.5);
+    this.panel.render();
+  }
+
+  cancel() {
+    this.target = null;
+    this.panel.render();
+  }
+
+  finish() {
+    this.target = null;
+    saveConfig(this.panel.cfg);
+    this.panel.onChange(this.panel.cfg);
+    this.panel.render();
+  }
+
+  captureColEndpoint(which) {
+    const pad = this.getActivePad();
+    if (!pad) return;
+    const raw = pad.axes?.[this.panel.cfg.colAxis] ?? 0;
+    const dir = this.panel.cfg.colInv ? -raw : raw;
+    if (which === 'min') {
+      this.panel.cfg.colMin = Number(dir.toFixed(3));
+    } else {
+      this.panel.cfg.colMax = Number(dir.toFixed(3));
+    }
+    saveConfig(this.panel.cfg);
+    this.panel.onChange(this.panel.cfg);
+    this.panel.render();
+  }
+
+  pollBind(pad) {
+    if (!this.target || !pad) return;
+    const axes = pad.axes || [];
+    const btns = pad.buttons || [];
+    const cfg = this.panel.cfg;
+
+    if (this.target === 'hold' || this.target === 'bank') {
+      const isHold = this.target === 'hold';
+      for (let i = 0; i < btns.length; i++) {
+        const pressed = btns[i].pressed || btns[i].value > 0.5;
+        if (pressed !== this.baseBtns[i]) {
+          if (isHold) { cfg.holdType = 'button'; cfg.holdIndex = i; cfg.holdInv = !pressed; }
+          else { cfg.bankType = 'button'; cfg.bankIndex = i; }
+          return this.finish();
+        }
+      }
+      for (let i = 0; i < axes.length; i++) {
+        const cur = axes[i] ?? 0;
+        const base = this.baseAxes[i] ?? 0;
+        if (Math.abs(cur - base) > 0.35) {
+          if (isHold) { cfg.holdType = 'axis'; cfg.holdIndex = i; cfg.holdInv = cur < base; }
+          else { cfg.bankType = 'axis'; cfg.bankIndex = i; cfg.bankInv = cur < base; }
+          return this.finish();
+        }
+      }
+      return;
+    }
+
+    for (let i = 0; i < axes.length; i++) {
+      const cur = axes[i] ?? 0;
+      const base = this.baseAxes[i] ?? 0;
+      if (Math.abs(cur - base) > 0.40) {
+        cfg[`${this.target}Axis`] = i;
+        cfg[`${this.target}Inv`] = cur < base;
+        if (this.target === 'col') {
+          const peak = Math.max(0.25, Math.abs(cur));
+          cfg.colMin = Number((-peak).toFixed(3));
+          cfg.colMax = Number(peak.toFixed(3));
+        }
+        return this.finish();
+      }
+    }
+  }
+
+  pollMonitor() {
+    const p = this.panel;
+    if (!p.drawer || p.drawer.classList.contains('hidden') || p.activePage !== 'radio') return;
+    const pad = this.getActivePad();
+
+    if (p.txStatusEl) {
+      if (pad) {
+        p.txStatusEl.textContent = 'CONNECTED';
+        p.txStatusEl.className = 'status-pill ok';
+        if (p.txSubEl) p.txSubEl.textContent = `${pad.id} (${pad.axes?.length || 0} axes, ${pad.buttons?.length || 0} btns)`;
+      } else {
+        p.txStatusEl.textContent = 'NO TX';
+        p.txStatusEl.className = 'status-pill on';
+      }
+    }
+
+    if (!pad) return;
+    this.pollBind(pad);
+
+    const axes = pad.axes || [];
+    if (p.monEls) {
+      Array.of('col', 'yaw', 'pitch', 'roll').forEach((k) => {
+        const raw = axes[p.cfg[`${k}Axis`]] ?? 0;
+        let shaped = 0;
+        if (k === 'col') {
+          const dir = p.cfg.colInv ? -raw : raw;
+          const lo = Number(p.cfg.colMin ?? -0.68);
+          const hi = Number(p.cfg.colMax ?? 0.68);
+          shaped = Math.max(-1, Math.min(1, (dir - (lo + hi) * 0.5) / Math.max(0.15, (hi - lo) * 0.5)));
+          if (p.colRawEl) {
+            p.colRawEl.textContent = `Raw: ${dir >= 0 ? '+' : ''}${Math.round(dir * 100)}% (Range ${Math.round(lo * 100)}%..+${Math.round(hi * 100)}%)`;
+          }
+        } else {
+          const scale = 1.0 / Math.max(0.5, Number(p.cfg[`${k}Peak`]) || 0.85);
+          shaped = Math.max(-1, Math.min(1, (p.cfg[`${k}Inv`] ? -raw : raw) * scale));
+        }
+        const el = p.monEls[k];
+        if (el) {
+          el.bar.style.width = `${Math.abs(shaped) * 50}%`;
+          el.bar.style.left = shaped >= 0 ? '50%' : `${50 - Math.abs(shaped) * 50}%`;
+          el.val.textContent = `${shaped >= 0 ? '+' : ''}${Math.round(shaped * 100)}%`;
+        }
+      });
+    }
+
+    if (p.holdStateEl && p.cfg.holdType !== 'none' && (p.cfg.holdIndex ?? -1) >= 0) {
+      let rawHold = false;
+      if (p.cfg.holdType === 'axis') rawHold = (axes[p.cfg.holdIndex] ?? 0) > 0.25;
+      else {
+        const hBtn = pad.buttons?.[p.cfg.holdIndex];
+        rawHold = Boolean(hBtn && (hBtn.pressed || hBtn.value > 0.5));
+      }
+      const active = p.cfg.holdInv ? !rawHold : rawHold;
+      p.holdStateEl.textContent = active ? 'HOLD ON' : 'OFF';
+      p.holdStateEl.className = `status-pill ${active ? 'on' : ''}`;
+    }
+
+    if (p.bankStateEl) {
+      const banks = Array.of(2150, 2450, 2700);
+      if (p.cfg.bankType === 'axis' && (p.cfg.bankIndex ?? -1) >= 0) {
+        const rawB = axes[p.cfg.bankIndex] ?? 0;
+        const val = p.cfg.bankInv ? -rawB : rawB;
+        const slot = val < -0.35 ? 0 : val > 0.35 ? 2 : 1;
+        p.bankStateEl.textContent = `B${slot + 1} • ${banks[slot]}`;
+      } else {
+        p.bankStateEl.textContent = `${p.cfg.rpm} RPM`;
+      }
+    }
+  }
+}

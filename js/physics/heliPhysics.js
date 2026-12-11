@@ -18,6 +18,7 @@ export class HeliPhysics {
     this.cyclicExpo = 15;
     this.yawExpo = 20;
     this.autoParams = { dragScale: 1.0, flareGain: 1.05, windmillGain: 1.10, vrsPenalty: 1.0 };
+    this.pilotPos = { x: 0, y: 1.85, z: 3.5 };
     this.reset();
   }
 
@@ -46,6 +47,15 @@ export class HeliPhysics {
     if (!this.hold && !this.crashed) this.rpm = this.targetRpm;
   }
 
+  levelAttitude() {
+    this.q = Q.id();
+    this.wx = 0;
+    this.wy = 0;
+    this.wz = 0;
+    this.mastWorld = Array.of(0, 1, 0);
+    this.upright = true;
+  }
+
   reset() {
     this.x = 0;
     this.z = 12.0;
@@ -69,11 +79,59 @@ export class HeliPhysics {
     this.airspeed = 0;
     this.localWindMph = 0;
     this.upright = true;
+    this.pilotPos = { x: 0, y: terrainHeight(0, 3.5) + 1.85, z: 3.5 };
     alignHeliToGround(this, 1.0);
     this.y = terrainHeight(this.x, this.z) + computeGroundClearance(this);
   }
 
   step(dt, sticks, windMph) {
+    if (window.__heliLevelRequest) {
+      window.__heliLevelRequest = false;
+      this.levelAttitude();
+    }
+
+    // Close-up 360 bench hover preview during Radio Setup
+    if (window.__heliRadioTuningActive) {
+      if (this.grounded || this.crashed) {
+        this.levelAttitude();
+      }
+      this.crashed = false;
+      this.grounded = false;
+      this.vx = 0;
+      this.vy = 0;
+      this.vz = 0;
+
+      const hoverX = this.pilotPos.x;
+      const hoverZ = this.pilotPos.z + 5.5;
+      const groundY = terrainHeight(hoverX, hoverZ);
+      this.x = hoverX;
+      this.z = hoverZ;
+      this.agl = 1.6;
+      this.y = groundY + computeGroundClearance(this) + this.agl;
+
+      const shapedCol = shapeStick(sticks.col, this.collectiveExpo);
+      this.collectiveDeg = shapedCol * this.maxCollectiveDeg;
+
+      const targetRpm = this.hold ? 0 : this.targetRpm;
+      this.rpm += (targetRpm - this.rpm) * Math.min(1, dt * 8.0);
+
+      // Pure sequential body-axis rotations: X = Roll (longitudinal boom), Z = Pitch (lateral), Y = Yaw (main shaft)
+      const maxCyclicRad = this.cyclicRateDeg * DEG_TO_RAD * 0.65;
+      const maxYawRad = this.yawRateDeg * DEG_TO_RAD * 0.65;
+      const rx = sticks.roll * maxCyclicRad;
+      const ry = sticks.yaw * maxYawRad;
+      const rz = -sticks.pitch * maxCyclicRad;
+
+      if (Math.abs(rx) > 0.001) this.q = Q.norm(Q.mul(this.q, Q.fromAxisAngle(1, 0, 0, rx * dt)));
+      if (Math.abs(rz) > 0.001) this.q = Q.norm(Q.mul(this.q, Q.fromAxisAngle(0, 0, 1, rz * dt)));
+      if (Math.abs(ry) > 0.001) this.q = Q.norm(Q.mul(this.q, Q.fromAxisAngle(0, 1, 0, ry * dt)));
+
+      this.mastWorld = Q.rotateVec(this.q, Array.of(0, 1, 0));
+      this.upright = this.mastWorld[1] >= 0;
+      this.statusMsg = 'RADIO BENCH PREVIEW • Live Stick & Switch Test';
+      return;
+    }
+
     if (this.crashed) {
       alignHeliToGround(this, dt);
       this.y = terrainHeight(this.x, this.z) + computeGroundClearance(this);
@@ -97,7 +155,11 @@ export class HeliPhysics {
     this.wy = stepFblRate(this.wy, sticks.yaw, maxYawRad, this.yawExpo, s, dt);
     this.wz = stepFblRate(this.wz, -sticks.pitch, maxCyclicRad, this.cyclicExpo, s, dt);
 
-    this.q = Q.norm(Q.mul(this.q, Q.fromAxisAngle(this.wx, this.wy, this.wz, dt)));
+    // Pure decoupled body-frame rotations around main shaft / CG
+    if (Math.abs(this.wx) > 1e-5) this.q = Q.norm(Q.mul(this.q, Q.fromAxisAngle(1, 0, 0, this.wx * dt)));
+    if (Math.abs(this.wz) > 1e-5) this.q = Q.norm(Q.mul(this.q, Q.fromAxisAngle(0, 0, 1, this.wz * dt)));
+    if (Math.abs(this.wy) > 1e-5) this.q = Q.norm(Q.mul(this.q, Q.fromAxisAngle(0, 1, 0, this.wy * dt)));
+
     this.mastWorld = Q.rotateVec(this.q, Array.of(0, 1, 0));
     this.upright = this.mastWorld[1] >= 0;
 
@@ -136,7 +198,18 @@ export class HeliPhysics {
 
     this.x += this.vx * dt;
     this.y += this.vy * dt;
-    this.z = Math.max(2.0, Math.min(120, this.z + this.vz * dt));
+    this.z += this.vz * dt;
+
+    const pdx = this.x - this.pilotPos.x;
+    const pdz = this.z - this.pilotPos.z;
+    const pilotGroundY = terrainHeight(this.pilotPos.x, this.pilotPos.z);
+    if (Math.hypot(pdx, pdz) < 1.15 && this.y >= pilotGroundY && this.y <= pilotGroundY + 2.15) {
+      this.crashed = true;
+      this.rpm = 0;
+      this.vx = 0; this.vy = 0; this.vz = 0;
+      this.statusMsg = 'PILOT STRIKE • Press [R] or Cycle Hold to Reset';
+      return;
+    }
 
     const groundY = terrainHeight(this.x, this.z);
     const nextClearance = computeGroundClearance(this);

@@ -17,7 +17,7 @@ export class ThreeRenderer {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(44, 1, 0.2, 650);
-    this.pilotPos = new THREE.Vector3(0, terrainHeight(0, 12.0) + 1.85, -3.5);
+    this.pilotPos = new THREE.Vector3(0, terrainHeight(0, 3.5) + 1.85, 3.5);
     this.camZoom = 1.0;
 
     this.setupLights();
@@ -31,9 +31,9 @@ export class ThreeRenderer {
   }
 
   setupLights() {
-    this.hemi = new THREE.HemisphereLight('#e0f2fe', '#6b5b45', 1.45);
+    this.hemi = new THREE.HemisphereLight('#e0f2fe', '#6b5b45', 1.48);
     this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight('#fffbeb', 2.65);
+    this.sun = new THREE.DirectionalLight('#fffbeb', 2.75);
     this.sun.position.set(85, 130, 110);
     this.scene.add(this.sun);
   }
@@ -50,12 +50,23 @@ export class ThreeRenderer {
     }
   }
 
+  setHeliScale(scale) {
+    if (this.heliModel?.setVisualScale) {
+      this.heliModel.setVisualScale(scale);
+    }
+  }
+
   setZoom(zoom) {
     this.camZoom = Math.max(0.6, Math.min(2.2, Number(zoom) || 1.0));
   }
 
   resetCamera(heli) {
-    this.pilotPos.set(heli.x, terrainHeight(heli.x, 12.0) + 1.85, -3.5);
+    this.pilotPos.set(0, terrainHeight(0, 3.5) + 1.85, 3.5);
+    if (heli?.pilotPos) {
+      heli.pilotPos.x = this.pilotPos.x;
+      heli.pilotPos.y = this.pilotPos.y;
+      heli.pilotPos.z = this.pilotPos.z;
+    }
   }
 
   resize() {
@@ -69,18 +80,30 @@ export class ThreeRenderer {
 
   render(heli, windMph, dt) {
     if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
-    this.sky.update(heli.x, windMph, dt);
-    this.terrain.update(heli.x);
-    this.windField.update(heli.x, windMph, dt);
+    this.sky.update(heli.x, heli.z, windMph, dt);
+    this.terrain.update(heli.x, heli.z);
+    this.windField.update(heli.x, heli.z, windMph, dt);
     this.heliModel.update(heli);
 
+    // Standing pilot rotates 360° freely; walks smoothly only if heli flies beyond 48m radius
     const dx = heli.x - this.pilotPos.x;
-    if (Math.abs(dx) > 38) {
-      const targetX = heli.x - Math.sign(dx) * 38;
-      this.pilotPos.x += (targetX - this.pilotPos.x) * (1 - Math.exp(-dt * 2.5));
+    const dz = heli.z - this.pilotPos.z;
+    const horizDist = Math.hypot(dx, dz);
+    if (horizDist > 48) {
+      const excess = horizDist - 48;
+      const pull = 1 - Math.exp(-dt * 2.5);
+      this.pilotPos.x += (dx / horizDist) * excess * pull;
+      this.pilotPos.z += (dz / horizDist) * excess * pull;
     }
-    const targetEyeY = terrainHeight(this.pilotPos.x, -3.5) + 1.85;
+
+    const targetEyeY = terrainHeight(this.pilotPos.x, this.pilotPos.z) + 1.85;
     this.pilotPos.y += (targetEyeY - this.pilotPos.y) * (1 - Math.exp(-dt * 3.0));
+
+    if (heli.pilotPos) {
+      heli.pilotPos.x = this.pilotPos.x;
+      heli.pilotPos.y = this.pilotPos.y;
+      heli.pilotPos.z = this.pilotPos.z;
+    }
 
     this.camera.position.copy(this.pilotPos);
     const slantRange = this.camera.position.distanceTo(this.heliModel.root.position);
@@ -90,7 +113,7 @@ export class ThreeRenderer {
       this.camera.updateProjectionMatrix();
     }
 
-    this.camera.lookAt(heli.x, heli.y + 0.15, heli.z);
+    this.camera.lookAt(heli.x, heli.y, heli.z);
     this.renderer.render(this.scene, this.camera);
   }
 }

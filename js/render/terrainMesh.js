@@ -3,13 +3,7 @@ import { terrainHeight, getTerrainRegion } from '../core/math.js';
 
 export class TerrainMesh {
   constructor(scene) {
-    this.scene = scene;
-    this.size = 360;
-    this.segs = 110;
-    this.lastRegion = null;
-    this.lastCenterX = Infinity;
-
-    this.geo = new THREE.PlaneGeometry(this.size, this.size, this.segs, this.segs);
+    this.geo = new THREE.PlaneGeometry(420, 420, 128, 128);
     this.geo.rotateX(-Math.PI / 2);
 
     const count = this.geo.attributes.position.count;
@@ -17,65 +11,64 @@ export class TerrainMesh {
 
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.85,
-      metalness: 0.08
+      roughness: 0.92,
+      metalness: 0.04
     });
 
     this.mesh = new THREE.Mesh(this.geo, mat);
-    this.scene.add(this.mesh);
+    this.mesh.position.set(0, 0, 12.0);
+    scene.add(this.mesh);
 
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: '#4e6a88',
-      wireframe: true,
-      transparent: true,
-      opacity: 0.14
-    });
-    this.wireMesh = new THREE.Mesh(this.geo, wireMat);
-    this.wireMesh.position.y = 0.03;
-    this.scene.add(this.wireMesh);
+    this.pad = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.75, 1.85, 0.05, 32),
+      new THREE.MeshStandardMaterial({ color: '#39424e', roughness: 0.85 })
+    );
+    this.pad.position.set(0, terrainHeight(0, 12.0) + 0.02, 12.0);
+    scene.add(this.pad);
 
-    // Helipad ring at spawn (0, 12) for spatial Z-depth reference
-    const padGeo = new THREE.RingGeometry(2.6, 2.85, 48).rotateX(-Math.PI / 2);
-    const padMat = new THREE.MeshBasicMaterial({ color: '#d99b52', transparent: true, opacity: 0.55 });
-    this.padRing = new THREE.Mesh(padGeo, padMat);
-    this.scene.add(this.padRing);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.25, 1.42, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#d4943a', side: THREE.DoubleSide })
+    );
+    ring.position.y = 0.03;
+    this.pad.add(ring);
+
+    this.lastSnapX = NaN;
+    this.lastSnapZ = NaN;
+    this.lastRegion = '';
+    this.update(0, 12.0);
   }
 
-  update(centerX) {
+  update(centerX, centerZ = 12.0) {
+    const snapX = Math.round(centerX / 10) * 10;
+    const snapZ = Math.round(centerZ / 10) * 10;
     const region = getTerrainRegion();
-    this.padRing.position.set(0, terrainHeight(0, 12) + 0.04, 12);
-
-    const snapX = Math.round(centerX / 15) * 15;
-    if (snapX === this.lastCenterX && region === this.lastRegion) return;
-
-    this.lastCenterX = snapX;
+    if (snapX === this.lastSnapX && snapZ === this.lastSnapZ && region === this.lastRegion) return;
+    this.lastSnapX = snapX;
+    this.lastSnapZ = snapZ;
     this.lastRegion = region;
-    this.mesh.position.x = snapX;
-    this.wireMesh.position.x = snapX;
 
-    const isSahel = region === 'sahel';
-    this.scene.background.set(isSahel ? '#16110d' : '#0d121a');
-    this.scene.fog.color.set(isSahel ? '#16110d' : '#0d121a');
-    this.wireMesh.material.color.set(isSahel ? '#9c6e46' : '#4e6a88');
-
+    this.mesh.position.set(snapX, 0, snapZ);
+    this.pad.position.set(0, terrainHeight(0, 12.0) + 0.02, 12.0);
     const pos = this.geo.attributes.position;
     const col = this.geo.attributes.color;
-    const cLow = new THREE.Color(isSahel ? '#382619' : '#1b2633');
-    const cMid = new THREE.Color(isSahel ? '#754b2d' : '#2f4254');
-    const cHigh = new THREE.Color(isSahel ? '#cc8c54' : '#587894');
-    const tmp = new THREE.Color();
+    const c = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
-      const localX = pos.getX(i);
-      const localZ = pos.getZ(i);
-      const wx = snapX + localX;
-      const h = terrainHeight(wx, localZ);
+      const wx = pos.getX(i) + snapX;
+      const wz = pos.getZ(i) + snapZ;
+      const h = terrainHeight(wx, wz);
       pos.setY(i, h);
 
-      const t = Math.max(0, Math.min(1, (h - 4) / 22));
-      if (t < 0.5) tmp.copy(cLow).lerp(cMid, t * 2);
-      else tmp.copy(cMid).lerp(cHigh, (t - 0.5) * 2);
-      col.setXYZ(i, tmp.r, tmp.g, tmp.b);
+      const grid = (Math.abs(wx % 12) < 0.35 || Math.abs(wz % 12) < 0.35) ? 0.035 : 0;
+      if (region === 'sahel') {
+        const tone = Math.min(1, Math.max(0, (h + 1) / 14));
+        c.setRGB(0.42 + tone * 0.28 + grid, 0.29 + tone * 0.20 + grid, 0.17 + tone * 0.12 + grid);
+      } else {
+        const tone = Math.min(1, Math.max(0, (h + 2) / 18));
+        c.setRGB(0.18 + tone * 0.22 + grid, 0.26 + tone * 0.24 + grid, 0.16 + tone * 0.15 + grid);
+      }
+      col.setXYZ(i, c.r, c.g, c.b);
     }
 
     pos.needsUpdate = true;

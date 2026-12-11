@@ -1,123 +1,132 @@
-export const STORAGE_KEY = 'sim_audio_config_v2';
+const STORAGE_KEY = 'sim_audio_config_v5';
+
+const TX_KEYS = Array.of(
+  'colAxis', 'colInv', 'colMin', 'colMax',
+  'yawAxis', 'yawInv', 'yawPeak',
+  'pitchAxis', 'pitchInv', 'pitchPeak',
+  'rollAxis', 'rollInv', 'rollPeak',
+  'holdType', 'holdIndex', 'holdInv',
+  'bankType', 'bankIndex', 'bankInv',
+  'deadzone'
+);
 
 export const PRESETS = {
   smack: {
     label: 'Smack 3D',
     values: {
       rpm: 2450,
-      maxCollectiveDeg: 14.5,
-      style: 72,
+      style: 85,
+      maxCollectiveDeg: 13.5,
       collectivePop: 115,
       cyclicRate: 585,
       yawRate: 765,
       collectiveExpo: -8,
       cyclicExpo: 22,
-      yawExpo: 24,
+      yawExpo: 25,
       autoDragScale: 100,
       flareGain: 105,
-      windmillGain: 105,
+      windmillGain: 110,
       vrsPenalty: 100
     }
   },
   standard3d: {
     label: 'Standard 3D',
     values: {
-      rpm: 2150,
-      maxCollectiveDeg: 13.5,
+      rpm: 2250,
       style: 65,
+      maxCollectiveDeg: 12.5,
       collectivePop: 95,
       cyclicRate: 510,
       yawRate: 650,
       collectiveExpo: 0,
       cyclicExpo: 25,
-      yawExpo: 25,
+      yawExpo: 28,
       autoDragScale: 100,
-      flareGain: 100,
-      windmillGain: 100,
+      flareGain: 105,
+      windmillGain: 110,
       vrsPenalty: 100
     }
   },
   sport: {
     label: 'Scale / Sport',
     values: {
-      rpm: 1850,
-      maxCollectiveDeg: 11.5,
-      style: 35,
+      rpm: 1950,
+      style: 30,
+      maxCollectiveDeg: 10.5,
       collectivePop: 75,
       cyclicRate: 360,
       yawRate: 420,
       collectiveExpo: 15,
       cyclicExpo: 30,
-      yawExpo: 28,
-      autoDragScale: 95,
-      flareGain: 100,
-      windmillGain: 100,
-      vrsPenalty: 100
+      yawExpo: 35,
+      autoDragScale: 90,
+      flareGain: 115,
+      windmillGain: 115,
+      vrsPenalty: 85
     }
   },
   auto: {
     label: 'Auto Trainer',
     values: {
       rpm: 2150,
-      maxCollectiveDeg: 13.5,
-      style: 60,
+      style: 55,
+      maxCollectiveDeg: 12.0,
       collectivePop: 95,
       cyclicRate: 495,
       yawRate: 540,
       collectiveExpo: 5,
       cyclicExpo: 22,
-      yawExpo: 22,
+      yawExpo: 25,
       autoDragScale: 85,
       flareGain: 125,
-      windmillGain: 120,
+      windmillGain: 125,
       vrsPenalty: 90
     }
   }
 };
 
-export const PRESET_KEYS = new Set(Object.keys(PRESETS.smack.values));
-
 export const DEFAULT_CONFIG = {
-  preset: 'standard3d',
-  ...PRESETS.standard3d.values,
+  preset: 'smack',
+  ...PRESETS.smack.values,
   region: 'gorge',
-  windMode: '0',
+  windMode: 'live',
   cameraZoom: 1.0,
+  heliScale: 1.35,
   heliModel: 'pro700',
   lightingMode: 'day',
   seaboardSnap: 68,
-  txMap: { col: 6, yaw: 1, pitch: 4, roll: 3 },
-  txInv: { col: false, yaw: false, pitch: true, roll: false },
-  holdBinding: 'none',
-  invHold: false,
-  bankBinding: 'none',
-  invBank: false
+  audioMode: 'music',
+  synthMode: 'fm',
+  scaleKey: 'minorPent',
+  colAxis: 1,
+  colInv: true,
+  colMin: -0.85,
+  colMax: 0.85,
+  yawAxis: 0,
+  yawInv: false,
+  yawPeak: 0.85,
+  pitchAxis: 3,
+  pitchInv: true,
+  pitchPeak: 0.85,
+  rollAxis: 2,
+  rollInv: false,
+  rollPeak: 0.85,
+  holdType: 'button',
+  holdIndex: 4,
+  holdInv: false,
+  bankType: 'none',
+  bankIndex: -1,
+  bankInv: false,
+  deadzone: 0.04
 };
-
-export function resolvePresetKey(cfg) {
-  const matches = (key) => {
-    const p = PRESETS[key];
-    return p && Object.entries(p.values).every(([k, v]) => cfg[k] === v);
-  };
-  if (cfg.preset && cfg.preset !== 'user' && matches(cfg.preset)) return cfg.preset;
-  return Object.keys(PRESETS).find(matches) || 'user';
-}
 
 export function loadConfig() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_CONFIG);
-    const parsed = JSON.parse(raw);
-    const merged = {
-      ...structuredClone(DEFAULT_CONFIG),
-      ...parsed,
-      txMap: { ...DEFAULT_CONFIG.txMap, ...parsed.txMap },
-      txInv: { ...DEFAULT_CONFIG.txInv, ...parsed.txInv }
-    };
-    merged.preset = resolvePresetKey(merged);
-    return merged;
+    if (!raw) return { ...DEFAULT_CONFIG };
+    return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
   } catch (_) {
-    return structuredClone(DEFAULT_CONFIG);
+    return { ...DEFAULT_CONFIG };
   }
 }
 
@@ -125,4 +134,16 @@ export function saveConfig(cfg) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
   } catch (_) {}
+}
+
+export function resetConfig(currentCfg = null) {
+  const preservedTx = {};
+  if (currentCfg) {
+    TX_KEYS.forEach((k) => {
+      if (currentCfg[k] !== undefined) preservedTx[k] = currentCfg[k];
+    });
+  }
+  const next = { ...DEFAULT_CONFIG, ...preservedTx };
+  saveConfig(next);
+  return next;
 }

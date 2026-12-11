@@ -13,8 +13,10 @@ export class HeliModel {
     scene.add(this.root);
     this.bladePhase = 0;
     this.currentStyle = null;
+    this.visualScale = 1.35;
 
     this.bodyGroup = new THREE.Group();
+    this.bodyGroup.position.y = -0.08;
     this.root.add(this.bodyGroup);
 
     this.mainRotor = new THREE.Group();
@@ -28,7 +30,7 @@ export class HeliModel {
     this.mainRotor.add(this.bladesGroup);
 
     this.tailRotor = new THREE.Group();
-    this.tailRotor.position.set(-0.94, 0.044, -0.042);
+    this.tailRotor.position.set(-0.94, -0.036, -0.042);
     this.root.add(this.tailRotor);
 
     this.tailDiscMat = new THREE.MeshBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.04, depthWrite: false });
@@ -56,6 +58,11 @@ export class HeliModel {
     });
   }
 
+  setVisualScale(scale) {
+    this.visualScale = Math.max(0.8, Math.min(2.2, Number(scale) || 1.35));
+    this.root.scale.setScalar(this.visualScale);
+  }
+
   setModelStyle(style) {
     const next = style === 'classic' ? 'classic' : 'pro700';
     if (this.currentStyle === next) return;
@@ -67,18 +74,19 @@ export class HeliModel {
     if (next === 'pro700') {
       buildPro700Body(this.bodyGroup);
       this.tailBladeMat.color.set('#cbd5e1');
-      this.mainRotor.position.set(0, 0.195, 0);
-      this.tailRotor.position.set(-0.94, 0.044, -0.042);
+      this.mainRotor.position.set(0, 0.115, 0);
+      this.tailRotor.position.set(-0.94, -0.036, -0.042);
     } else {
       buildClassicBody(this.bodyGroup);
       this.tailBladeMat.color.set('#f59e0b');
-      this.mainRotor.position.set(0, 0.24, 0);
-      this.tailRotor.position.set(-0.94, 0.04, -0.04);
+      this.mainRotor.position.set(0, 0.16, 0);
+      this.tailRotor.position.set(-0.94, -0.04, -0.04);
     }
   }
 
   update(heli) {
-    this.root.position.set(heli.x, heli.y, heli.z);
+    const groundLift = (this.visualScale - 1.0) * 0.22 * Math.max(0, 1 - heli.agl * 2.5);
+    this.root.position.set(heli.x, heli.y + groundLift, heli.z);
     this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
 
     const rpmNorm = heli.rpm / NOMINAL_RPM;
@@ -103,7 +111,7 @@ export class HeliModel {
     this.dropShadow.quaternion.setFromUnitVectors(UP_VEC, NORM_VEC);
 
     const scale = Math.max(0.25, 1 - heli.agl / 45);
-    this.dropShadow.scale.setScalar(scale);
+    this.dropShadow.scale.setScalar(scale * this.visualScale);
     this.dropShadow.material.opacity = 0.45 * scale;
   }
 }
