@@ -109,6 +109,7 @@ export class ThreeRenderer {
 
     // Raycast exact rendered ground beneath the heli so drop shadow never floats on cliff edges
     const heliGround = this.sampleRenderedGround(heli.x, heli.z);
+    heli.renderedGroundY = heliGround.y;
     this.heliModel.update(heli, heliGround);
 
     // Keep pilot on high ground: follow horizontally beyond 55m ONLY if destination stays on safe, non-cliff terrain

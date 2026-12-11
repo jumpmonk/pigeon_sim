@@ -34,7 +34,8 @@ renderer.setLightingMode(cfg.lightingMode);
 const audio = new AudioEngine();
 audio.setSeaboardSnap(cfg.seaboardSnap);
 audio.setMode(cfg.audioMode);
-const savedScale = cfg.scaleId && cfg.scaleId !== 'track_jam' ? cfg.scaleId : 'monk_everything';
+const removedScales = new Set(['track_jam', 'jarabi', 'mingus_soul']);
+const savedScale = cfg.scaleId && !removedScales.has(cfg.scaleId) ? cfg.scaleId : 'monk_everything';
 cfg.scaleId = savedScale;
 audio.setScale(savedScale);
 
@@ -42,6 +43,7 @@ const hud = new HudController();
 
 const holdBtn = document.getElementById('holdBtn');
 const audioSel = document.getElementById('audioSel');
+const scaleSel = document.getElementById('scaleSel');
 const wxBadge = document.getElementById('wxBadge');
 const txStatus = document.getElementById('txStatus');
 const regionSel = document.getElementById('regionSel');
@@ -143,7 +145,18 @@ function setHold(next) {
 }
 
 function syncAudioUi() {
-  if (audioSel) {
+  if (scaleSel) {
+  scaleSel.value = cfg.scaleId;
+  scaleSel.addEventListener('change', (e) => {
+    const next = e.target.value;
+    cfg.scaleId = next;
+    saveConfig(cfg);
+    audio.setScale(next);
+    e.target.blur();
+  });
+}
+
+if (audioSel) {
     audioSel.value = audio.mode;
     audioSel.classList.toggle('active-ok', audio.mode !== 'off');
   }
@@ -175,6 +188,7 @@ const settings = new SettingsPanel(
     }
     if (updated.scaleId && updated.scaleId !== audio.scaleId) {
       audio.setScale(updated.scaleId);
+      if (scaleSel) scaleSel.value = updated.scaleId;
     }
 
     if (updated.region !== activeRegion) {
@@ -187,6 +201,7 @@ const settings = new SettingsPanel(
     onLoadTrack: (file) => {
       audio.loadAudioFile(file);
       cfg.scaleId = 'track_jam';
+      if (scaleSel) scaleSel.value = 'track_jam';
       if (cfg.audioMode === 'off' || cfg.audioMode === 'rotor') {
         cfg.audioMode = 'music';
         audio.setMode('music');

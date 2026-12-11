@@ -68,6 +68,11 @@ export class HeliPhysics {
     this.fbl?.reset();
   }
 
+  sampleGroundFloor(x, z) {
+    const analytical = terrainHeight(x, z);
+    return Number.isFinite(this.renderedGroundY) ? Math.max(analytical, this.renderedGroundY) : analytical;
+  }
+
   reset() {
     const pad = getLaunchPadState();
     const stand = getPilotStandPos(10.0);
@@ -148,7 +153,7 @@ export class HeliPhysics {
     this.collectiveDeg = colServo.collectiveNorm * this.maxCollectiveDeg;
 
     const clearance = computeGroundClearance(this);
-    const groundBefore = terrainHeight(this.x, this.z);
+    const groundBefore = this.sampleGroundFloor(this.x, this.z);
     this.agl = Math.max(0, this.y - clearance - groundBefore);
 
     const aero = computeSixDofAero(this, sticks, colServo.collectiveRate, windMph, terrainSlope(this.x, this.z), dt);
@@ -215,7 +220,7 @@ export class HeliPhysics {
       return;
     }
 
-    const groundY = terrainHeight(this.x, this.z);
+    const groundY = this.sampleGroundFloor(this.x, this.z);
     const nextClearance = computeGroundClearance(this);
     this.agl = Math.max(0, this.y - nextClearance - groundY);
     if (this.y - nextClearance <= groundY) {

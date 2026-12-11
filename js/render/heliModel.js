@@ -85,7 +85,7 @@ export class HeliModel {
   }
 
   update(heli, renderedGround = null) {
-    const groundLift = (this.visualScale - 1.0) * 0.22 * Math.max(0, 1 - heli.agl * 2.5);
+    const groundLift = (this.visualScale - 1.0) * 0.25;
     this.root.position.set(heli.x, heli.y + groundLift, heli.z);
     this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
 
