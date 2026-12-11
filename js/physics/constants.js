@@ -18,6 +18,7 @@ export const HELI_700 = {
   ROTOR_INERTIA: 0.145,
   NOMINAL_RPM: 2050,
   MAX_COLLECTIVE_DEG: 15.0,
+  MAX_CYCLIC_FLAP_DEG: 4.5, // Direct tip-path-plane cyclic tilt before fuselage follows
 
   // Body frame: +X = nose (roll axis), +Y = main shaft (yaw axis), +Z = right side (pitch axis)
   IXX: 0.18,
@@ -28,8 +29,9 @@ export const HELI_700 = {
   MAX_PITCH_TORQUE: 72.0,
   MAX_YAW_TORQUE: 58.0,
 
-  DRAG_AREA_X: 0.075,
-  DRAG_AREA_Y: 0.165,
+  // Real 700-class fuselage equivalent flat-plate drag areas (m^2)
+  DRAG_AREA_X: 0.055,
+  DRAG_AREA_Y: 0.155,
   DRAG_AREA_Z: 0.095
 };
 
