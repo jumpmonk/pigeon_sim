@@ -12,8 +12,12 @@ const PRESERVED_KEYS = Array.of(
 );
 
 export const DEFAULT_LAUNCH_PADS = {
-  gorge: { x: 0, z: 12.0, heading: 0 },
-  sahel: { x: 0, z: 12.0, heading: 0 }
+  gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+  sahel: { x: 0, z: 12.0, heading: 0 },
+  everest: { x: 0, z: 12.0, heading: 1.35 },
+  santacruz: { x: 0, z: 12.0, heading: 0.45 },
+  mars_jezero: { x: 0, z: 12.0, heading: 1.45 },
+  mariana_trench: { x: 0, z: 12.0, heading: 1.57 }
 };
 
 export const PRESETS = {
@@ -56,8 +60,12 @@ export const DEFAULT_CONFIG = {
   ...PRESETS.smack.values,
   region: 'gorge',
   launchPads: {
-    gorge: { ...DEFAULT_LAUNCH_PADS.gorge },
-    sahel: { ...DEFAULT_LAUNCH_PADS.sahel }
+    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
+    everest: { ...DEFAULT_LAUNCH_PADS.everest },
+    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
+    mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
+    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   },
   windMode: 'live', cameraZoom: 1.0, heliScale: 1.35, heliModel: 'pro700',
   lightingMode: 'day', seaboardSnap: 68, audioMode: 'off', scaleId: 'monk_everything',
@@ -72,7 +80,7 @@ export const DEFAULT_CONFIG = {
 };
 
 export function getLaunchPad(cfg) {
-  const region = cfg?.region === 'sahel' ? 'sahel' : 'gorge';
+  const region = DEFAULT_LAUNCH_PADS[cfg?.region] ? cfg.region : 'gorge';
   const saved = cfg?.launchPads?.[region];
   const fallback = DEFAULT_LAUNCH_PADS[region];
   return {
@@ -85,18 +93,46 @@ export function getLaunchPad(cfg) {
 export function loadConfig() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_CONFIG, launchPads: { gorge: { ...DEFAULT_LAUNCH_PADS.gorge }, sahel: { ...DEFAULT_LAUNCH_PADS.sahel } } };
+    if (!raw) {
+      return {
+        ...DEFAULT_CONFIG,
+        launchPads: {
+    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
+    everest: { ...DEFAULT_LAUNCH_PADS.everest },
+    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
+    mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
+    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
+  }
+      };
+    }
     const parsed = JSON.parse(raw);
+    const legacyRegionMap = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'santacruz' };
+    if (parsed.region && legacyRegionMap[parsed.region]) parsed.region = legacyRegionMap[parsed.region];
     return {
       ...DEFAULT_CONFIG,
       ...parsed,
       launchPads: {
-        gorge: { ...DEFAULT_LAUNCH_PADS.gorge, ...(parsed.launchPads?.gorge || {}) },
-        sahel: { ...DEFAULT_LAUNCH_PADS.sahel, ...(parsed.launchPads?.sahel || {}) }
-      }
+    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
+    everest: { ...DEFAULT_LAUNCH_PADS.everest },
+    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
+    mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
+    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
+  }
     };
   } catch (_) {
-    return { ...DEFAULT_CONFIG, launchPads: { gorge: { ...DEFAULT_LAUNCH_PADS.gorge }, sahel: { ...DEFAULT_LAUNCH_PADS.sahel } } };
+    return {
+      ...DEFAULT_CONFIG,
+      launchPads: {
+    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
+    everest: { ...DEFAULT_LAUNCH_PADS.everest },
+    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
+    mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
+    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
+  }
+    };
   }
 }
 
@@ -111,7 +147,14 @@ export function resetConfig(currentCfg = null) {
   }
   const next = {
     ...DEFAULT_CONFIG,
-    launchPads: { gorge: { ...DEFAULT_LAUNCH_PADS.gorge }, sahel: { ...DEFAULT_LAUNCH_PADS.sahel } },
+    launchPads: {
+    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
+    everest: { ...DEFAULT_LAUNCH_PADS.everest },
+    santacruz: { ...DEFAULT_LAUNCH_PADS.santacruz },
+    mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
+    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
+  },
     ...preserved
   };
   saveConfig(next);

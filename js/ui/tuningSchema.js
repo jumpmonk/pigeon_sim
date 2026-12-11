@@ -42,7 +42,6 @@ export const SECTIONS_BY_PAGE = {
     {
       title: 'Field & Atmosphere',
       items: [
-        { id: 'region', type: 'select', label: 'Flying Field', desc: 'Terrain geometry & weather station', options: [['gorge', 'Windy Flats (OR/WA)'], ['sahel', 'Bandiagara Escarpment (Mali)']] },
         {
           id: 'setLaunchHere',
           type: 'button',

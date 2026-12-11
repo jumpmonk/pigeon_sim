@@ -84,7 +84,7 @@ export class HeliModel {
     }
   }
 
-  update(heli) {
+  update(heli, renderedGround = null) {
     const groundLift = (this.visualScale - 1.0) * 0.22 * Math.max(0, 1 - heli.agl * 2.5);
     this.root.position.set(heli.x, heli.y + groundLift, heli.z);
     this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
@@ -103,15 +103,23 @@ export class HeliModel {
     const bladeAlpha = heli.rpm > 250 ? Math.max(0.165, 1.0 - rpmNorm * 0.835) : 1.0;
     this.bladesGroup.traverse((obj) => { if (obj.isMesh && obj.material) obj.material.opacity = bladeAlpha; });
 
-    const groundY = terrainHeight(heli.x, heli.z);
-    const n = terrainNormal(heli.x, heli.z);
-    NORM_VEC.set(n[0], n[1], n[2]);
+    const groundY = renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z);
+    const meshAgl = Math.max(0, heli.y - groundY);
+    const rn = renderedGround?.normal;
+    const n = rn ? [rn.x, rn.y, rn.z] : terrainNormal(heli.x, heli.z);
 
-    this.dropShadow.position.set(heli.x + n[0] * 0.05, groundY + n[1] * 0.05, heli.z + n[2] * 0.05);
-    this.dropShadow.quaternion.setFromUnitVectors(UP_VEC, NORM_VEC);
+    if (meshAgl > 5.0 || n[1] < 0.88) {
+      this.dropShadow.visible = false;
+    } else {
+      this.dropShadow.visible = true;
+      NORM_VEC.set(n[0], n[1], n[2]);
+      this.dropShadow.position.set(heli.x + n[0] * 0.03, groundY + n[1] * 0.03, heli.z + n[2] * 0.03);
+      this.dropShadow.quaternion.setFromUnitVectors(UP_VEC, NORM_VEC);
 
-    const scale = Math.max(0.25, 1 - heli.agl / 45);
-    this.dropShadow.scale.setScalar(scale * this.visualScale);
-    this.dropShadow.material.opacity = 0.45 * scale;
+      const fade = Math.max(0, 1 - meshAgl / 5.0) * Math.min(1, (n[1] - 0.88) / 0.10);
+      const scale = (0.65 + 0.35 * fade) * this.visualScale;
+      this.dropShadow.scale.setScalar(scale);
+      this.dropShadow.material.opacity = 0.45 * fade;
+    }
   }
 }

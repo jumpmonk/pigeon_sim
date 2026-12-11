@@ -163,13 +163,9 @@ export class HeliPhysics {
     const tauYaw = this.fbl.yaw.update(this.wy, sticks.yaw, maxYawRad, this.yawExpo, this.style, auth, dt);
     const tauPitch = this.fbl.pitch.update(this.wz, -sticks.pitch, maxCyclicRad, this.cyclicExpo, this.style, auth, dt);
 
-    const gyroX = (HELI_700.IYY - HELI_700.IZZ) * this.wy * this.wz;
-    const gyroY = (HELI_700.IZZ - HELI_700.IXX) * this.wz * this.wx;
-    const gyroZ = (HELI_700.IXX - HELI_700.IYY) * this.wx * this.wy;
-
-    this.wx += ((tauRoll + aero.aeroDampTorque[0] - gyroX) / HELI_700.IXX) * dt;
-    this.wy += ((tauYaw + aero.aeroDampTorque[1] - gyroY) / HELI_700.IYY) * dt;
-    this.wz += ((tauPitch + aero.aeroDampTorque[2] - gyroZ) / HELI_700.IZZ) * dt;
+    this.wx += ((tauRoll + aero.aeroDampTorque[0]) / HELI_700.IXX) * dt;
+    this.wy += ((tauYaw + aero.aeroDampTorque[1]) / HELI_700.IYY) * dt;
+    this.wz += ((tauPitch + aero.aeroDampTorque[2]) / HELI_700.IZZ) * dt;
 
     if (this.grounded) {
       this.wx = 0; this.wy = 0; this.wz = 0;
