@@ -17,8 +17,8 @@ export class ThreeRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(44, 1, 0.2, 650);
-    const stand = getPilotStandPos(8.5);
+    this.camera = new THREE.PerspectiveCamera(52, 1, 0.25, 650);
+    const stand = getPilotStandPos(10.0);
     this.pilotPos = new THREE.Vector3(stand.x, terrainHeight(stand.x, stand.z) + 1.85, stand.z);
     this.camZoom = 1.0;
 
@@ -41,15 +41,21 @@ export class ThreeRenderer {
   }
 
   setLightingMode(mode) {
-    if (this.sky) this.sky.setMode(mode, this.hemi, this.sun);
+    if (this.sky) {
+      this.sky.setMode(mode, this.hemi, this.sun);
+    }
   }
 
   setHeliModel(style) {
-    if (this.heliModel?.setModelStyle) this.heliModel.setModelStyle(style);
+    if (this.heliModel?.setModelStyle) {
+      this.heliModel.setModelStyle(style);
+    }
   }
 
   setHeliScale(scale) {
-    if (this.heliModel?.setVisualScale) this.heliModel.setVisualScale(scale);
+    if (this.heliModel?.setVisualScale) {
+      this.heliModel.setVisualScale(scale);
+    }
   }
 
   setZoom(zoom) {
@@ -57,7 +63,7 @@ export class ThreeRenderer {
   }
 
   resetCamera(heli) {
-    const stand = getPilotStandPos(8.5);
+    const stand = getPilotStandPos(10.0);
     this.pilotPos.set(stand.x, terrainHeight(stand.x, stand.z) + 1.85, stand.z);
     if (heli?.pilotPos) {
       heli.pilotPos.x = this.pilotPos.x;
@@ -77,7 +83,7 @@ export class ThreeRenderer {
 
   render(heli, windMph, dt) {
     if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
-    this.sky.update(heli.x, heli.z, windMph, dt);
+    this.sky.update(this.pilotPos.x, this.pilotPos.z, windMph, dt);
     this.terrain.update(heli.x, heli.z);
     this.windField.update(heli.x, heli.z, windMph, dt);
     this.heliModel.update(heli);
@@ -85,8 +91,8 @@ export class ThreeRenderer {
     const dx = heli.x - this.pilotPos.x;
     const dz = heli.z - this.pilotPos.z;
     const horizDist = Math.hypot(dx, dz);
-    if (horizDist > 48) {
-      const excess = horizDist - 48;
+    if (horizDist > 55) {
+      const excess = horizDist - 55;
       const pull = 1 - Math.exp(-dt * 2.5);
       this.pilotPos.x += (dx / horizDist) * excess * pull;
       this.pilotPos.z += (dz / horizDist) * excess * pull;
@@ -102,10 +108,11 @@ export class ThreeRenderer {
     }
 
     this.camera.position.copy(this.pilotPos);
-    const slantRange = this.camera.position.distanceTo(this.heliModel.root.position);
-    const dynamicFov = Math.max(16, Math.min(54, (46 / this.camZoom) - Math.min(18, slantRange * 0.16)));
-    if (Math.abs(this.camera.fov - dynamicFov) > 0.05) {
-      this.camera.fov = dynamicFov;
+
+    // Natural HELI-X style fixed lens (52° at 1.0x) so distance & speed changes stay proportional
+    const naturalFov = Math.max(20, Math.min(72, 52 / this.camZoom));
+    if (Math.abs(this.camera.fov - naturalFov) > 0.05) {
+      this.camera.fov = naturalFov;
       this.camera.updateProjectionMatrix();
     }
 

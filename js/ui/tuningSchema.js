@@ -12,7 +12,7 @@ export const SECTIONS_BY_PAGE = {
     {
       title: 'Rotor & Power',
       items: [
-        { id: 'rpm', type: 'range', label: 'Head Speed (RPM)', desc: 'Governor target rotor speed', min: 1500, max: 2800, step: 25, fmt: (v) => `${v} RPM` },
+        { id: 'rpm', type: 'range', label: 'Head Speed (RPM)', desc: 'Governor target rotor speed', min: 1400, max: 2450, step: 25, fmt: (v) => `${v} RPM` },
         { id: 'maxCollectiveDeg', type: 'range', label: 'Max Blade Pitch (±°)', desc: 'Full positive & negative collective range', min: 9, max: 15, step: 0.5, fmt: (v) => `±${Number(v).toFixed(1)}°` },
         { id: 'collectivePop', type: 'range', label: 'Collective Pop / Feedforward', desc: 'Crispness of collective pitch punches', min: 60, max: 170, step: 5, fmt: (v) => `${v}%` },
         { id: 'collectiveExpo', type: 'range', label: 'Collective Expo', desc: 'Negative = sharper center response', min: -35, max: 40, step: 2, fmt: (v) => `${v}%` }
@@ -65,6 +65,46 @@ export const SECTIONS_BY_PAGE = {
     }
   ],
   audio: [
+    {
+      title: 'Audio Context & Routing',
+      items: [
+        {
+          id: 'audioMode',
+          type: 'select',
+          label: 'Output Mode [M]',
+          desc: 'Starts muted by default; selection persists across updates & resets',
+          options: [
+            ['off', 'Muted / Off'],
+            ['rotor', 'Rotor Synth Only'],
+            ['music', 'Music Only'],
+            ['all', 'Music + Rotor']
+          ]
+        },
+        {
+          id: 'scaleId',
+          type: 'select',
+          label: 'Interactive Sound / Scale',
+          desc: 'Flight-reactive synth engine or loaded audio track',
+          options: [
+            ['monk_everything', 'Monk: Whole-Tone & Bebop'],
+            ['mingus_soul', 'Mingus: Gospel & Blues'],
+            ['blues_elvin', 'Coltrane / Elvin Modal'],
+            ['seaboard_chromatic', 'Seaboard Chromatic'],
+            ['boyrei', 'Kora: Boyrei'],
+            ['jarabi', 'Kora: Jarabi'],
+            ['track_jam', 'Custom Audio Track']
+          ]
+        },
+        {
+          id: 'loadTrackFile',
+          type: 'file',
+          accept: 'audio/*',
+          label: 'Load Audio Track',
+          desc: 'Select a local MP3/WAV/OGG file to modulate with flight dynamics',
+          btnText: 'Choose Audio File...'
+        }
+      ]
+    },
     {
       title: 'Chromatic & Synthesis Tuning',
       items: [

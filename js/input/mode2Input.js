@@ -7,7 +7,7 @@ export class Mode2Input {
     this.lastPadHold = null;
     this.lastPadBankBtn = false;
     this.lastBankSlot = -1;
-    this.bankCycle = 1;
+    this.bankCycle = 2;
     this.lastPadLabel = '';
     this.bindKeyboard();
   }
@@ -22,9 +22,9 @@ export class Mode2Input {
         else if (k === 'r') this.cb.onReset();
         else if (k === 'm') this.cb.onToggleAudio();
         else if (k === 'f') this.cb.onToggleDrawer();
-        else if (k === '1') { this.bankCycle = 0; this.cb.onSetBank(2150); }
-        else if (k === '2') { this.bankCycle = 1; this.cb.onSetBank(2450); }
-        else if (k === '3') { this.bankCycle = 2; this.cb.onSetBank(2700); }
+        else if (k === '1') { this.bankCycle = 0; this.cb.onSetBank(1850); }
+        else if (k === '2') { this.bankCycle = 1; this.cb.onSetBank(2150); }
+        else if (k === '3') { this.bankCycle = 2; this.cb.onSetBank(2300); }
       }
       this.keys.add(k);
     });
@@ -82,7 +82,7 @@ export class Mode2Input {
       this.sticks.pitch = this.shapeAxis(ax[this.cfg.pitchAxis] ?? 0, this.cfg.pitchInv, 'pitchPeak');
       this.sticks.roll = this.shapeAxis(ax[this.cfg.rollAxis] ?? 0, this.cfg.rollInv, 'rollPeak');
 
-      const banks = Array.of(2150, 2450, 2700);
+      const banks = Array.of(1850, 2150, 2300);
       if (this.cfg.bankType === 'axis' && this.cfg.bankIndex >= 0) {
         const rawB = ax[this.cfg.bankIndex] ?? 0;
         const val = this.cfg.bankInv ? -rawB : rawB;

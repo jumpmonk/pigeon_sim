@@ -1,47 +1,57 @@
 import * as THREE from 'three';
 
-function createSkyGradientTexture(isDay) {
-  const w = 128;
-  const h = 1024;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, h);
+function createSkyShaderMaterial() {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      uZenith: { value: new THREE.Color('#1e4fa3') },
+      uUpper: { value: new THREE.Color('#3b7dd8') },
+      uMid: { value: new THREE.Color('#6ba8ec') },
+      uHorizon: { value: new THREE.Color('#b9daf8') },
+      uGround: { value: new THREE.Color('#64748b') }
+    },
+    vertexShader: `
+      varying vec3 vWorldDir;
+      void main() {
+        vWorldDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uZenith;
+      uniform vec3 uUpper;
+      uniform vec3 uMid;
+      uniform vec3 uHorizon;
+      uniform vec3 uGround;
+      varying vec3 vWorldDir;
 
-  if (isDay) {
-    // Crisp, clear daylight sky with balanced brightness & natural blue saturation
-    grad.addColorStop(0.00, '#1e4fa3'); // Clear upper sky blue
-    grad.addColorStop(0.28, '#3b7dd8'); // Natural mid-upper daylight blue
-    grad.addColorStop(0.46, '#6ba8ec'); // Bright lower sky
-    grad.addColorStop(0.51, '#b9daf8'); // Clean crisp horizon
-    grad.addColorStop(0.57, '#d8ecfc'); // Subtle lower horizon light
-    grad.addColorStop(1.00, '#64748b'); // Ground bounce
-  } else {
-    grad.addColorStop(0.00, '#070a10');
-    grad.addColorStop(0.45, '#0c1017');
-    grad.addColorStop(0.55, '#162030');
-    grad.addColorStop(1.00, '#090c12');
-  }
-  g.fillStyle = grad;
-  g.fillRect(0, 0, w, h);
+      // Single-pixel screen-space interleaved gradient noise (invisible to eye, prevents 8-bit banding)
+      float ign(vec2 p) {
+        return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+      }
 
-  // Triangular dithering (±4.2 RGB) to prevent 8-bit Mach banding
-  const img = g.getImageData(0, 0, w, h);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const n = (Math.random() - Math.random()) * 4.2;
-    d[i]     = Math.max(0, Math.min(255, d[i] + n));
-    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
-    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
-  }
-  g.putImageData(img, 0, 0);
+      void main() {
+        float h = normalize(vWorldDir).y;
+        vec3 col;
+        if (h >= 0.0) {
+          float t1 = smoothstep(0.0, 0.14, h);
+          float t2 = smoothstep(0.10, 0.48, h);
+          float t3 = smoothstep(0.42, 1.0, h);
+          col = mix(uHorizon, uMid, t1);
+          col = mix(col, uUpper, t2);
+          col = mix(col, uZenith, t3);
+        } else {
+          float tg = smoothstep(0.0, -0.22, h);
+          col = mix(uHorizon, uGround, tg);
+        }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  return tex;
+        float dither = (ign(gl_FragCoord.xy) - 0.5) * (0.85 / 255.0);
+        gl_FragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
+      }
+    `
+  });
 }
 
 function createSunGlowTexture() {
@@ -85,15 +95,8 @@ export class SkyEnvironment {
     this.scene = scene;
     this.mode = null;
 
-    this.daySkyTex = createSkyGradientTexture(true);
-    this.nightSkyTex = createSkyGradientTexture(false);
-    this.skyMat = new THREE.MeshBasicMaterial({
-      map: this.daySkyTex,
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false
-    });
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(520, 64, 48), this.skyMat);
+    this.skyMat = createSkyShaderMaterial();
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(620, 64, 48), this.skyMat);
     scene.add(this.skyDome);
 
     this.sunMat = new THREE.SpriteMaterial({
@@ -118,11 +121,11 @@ export class SkyEnvironment {
       fog: true
     });
 
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 32; i++) {
       const cluster = new THREE.Group();
-      const baseX = (Math.random() - 0.5) * 680;
-      const baseY = 58 + Math.random() * 55;
-      const baseZ = (Math.random() - 0.5) * 620;
+      const baseX = (Math.random() - 0.5) * 760;
+      const baseY = 55 + Math.random() * 60;
+      const baseZ = (Math.random() - 0.5) * 760;
       cluster.position.set(baseX, baseY, baseZ);
 
       const puffs = 3 + Math.floor(Math.random() * 3);
@@ -143,44 +146,55 @@ export class SkyEnvironment {
     const next = mode === 'night' ? 'night' : 'day';
     this.mode = next;
     const isDay = next === 'day';
-
-    this.skyMat.map = isDay ? this.daySkyTex : this.nightSkyTex;
-    this.skyMat.needsUpdate = true;
-
-    this.scene.background = new THREE.Color(isDay ? '#b9daf8' : '#0c1017');
-    this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? 0.0014 : 0.0042);
-
-    this.sunSprite.visible = isDay;
-    this.cloudGroup.visible = isDay;
+    const u = this.skyMat.uniforms;
 
     if (isDay) {
+      u.uZenith.value.set('#1e4fa3');
+      u.uUpper.value.set('#3b7dd8');
+      u.uMid.value.set('#6ba8ec');
+      u.uHorizon.value.set('#b9daf8');
+      u.uGround.value.set('#64748b');
+
+      this.scene.background = new THREE.Color('#b9daf8');
+      this.scene.fog = new THREE.FogExp2('#c7e2fa', 0.0012);
       hemiLight.color.set('#e0f2fe');
       hemiLight.groundColor.set('#6b5b45');
       hemiLight.intensity = 1.48;
       sunLight.color.set('#fffbeb');
       sunLight.intensity = 2.75;
     } else {
+      u.uZenith.value.set('#070a10');
+      u.uUpper.value.set('#0a0e16');
+      u.uMid.value.set('#0e1522');
+      u.uHorizon.value.set('#162030');
+      u.uGround.value.set('#090c12');
+
+      this.scene.background = new THREE.Color('#0c1017');
+      this.scene.fog = new THREE.FogExp2('#0c1017', 0.0040);
       hemiLight.color.set('#8cb4d8');
       hemiLight.groundColor.set('#2c241d');
       hemiLight.intensity = 1.05;
       sunLight.color.set('#fff3e0');
       sunLight.intensity = 2.0;
     }
+
+    this.sunSprite.visible = isDay;
+    this.cloudGroup.visible = isDay;
   }
 
-  update(heliX, heliZ, windMph, dt) {
-    this.skyDome.position.set(heliX, 0, heliZ);
-    this.sunSprite.position.set(heliX + 165, 195, heliZ + 290);
+  update(pilotX, pilotZ, windMph, dt) {
+    this.skyDome.position.set(pilotX, 0, pilotZ);
+    this.sunSprite.position.set(pilotX + 185, 220, pilotZ + 320);
 
     if (!this.cloudGroup.visible) return;
     const windDrift = Math.max(2.5, windMph * 0.45);
     for (let i = 0; i < this.clouds.length; i++) {
       const c = this.clouds[i];
       c.offsetX -= windDrift * c.speedFactor * dt;
-      if (c.offsetX < -340) c.offsetX += 680;
-      if (c.offsetX > 340) c.offsetX -= 680;
-      c.group.position.x = heliX + c.offsetX;
-      c.group.position.z = heliZ + c.offsetZ;
+      if (c.offsetX < -380) c.offsetX += 760;
+      if (c.offsetX > 380) c.offsetX -= 760;
+      c.group.position.x = pilotX + c.offsetX;
+      c.group.position.z = pilotZ + c.offsetZ;
     }
   }
 }

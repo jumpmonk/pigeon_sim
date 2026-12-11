@@ -29,6 +29,11 @@ renderer.setLightingMode(cfg.lightingMode);
 
 const audio = new AudioEngine();
 audio.setSeaboardSnap(cfg.seaboardSnap);
+audio.setMode(cfg.audioMode);
+const savedScale = cfg.scaleId && cfg.scaleId !== 'track_jam' ? cfg.scaleId : 'monk_everything';
+cfg.scaleId = savedScale;
+audio.setScale(savedScale);
+
 const hud = new HudController();
 
 const holdBtn = document.getElementById('holdBtn');
@@ -96,19 +101,24 @@ function setHold(next) {
 }
 
 function syncAudioBtn() {
-  const labels = { off: 'Audio: Off [M]', rotor: 'Audio: Rotor Only [M]', music: 'Audio: Music Only [M]', all: 'Audio: Music + Rotor [M]' };
+  const labels = {
+    off: 'Audio: Off [M]',
+    rotor: 'Audio: Rotor Only [M]',
+    music: 'Audio: Music Only [M]',
+    all: 'Audio: Music + Rotor [M]'
+  };
   audioBtn.textContent = labels[audio.mode] || 'Audio: Off [M]';
   audioBtn.classList.toggle('active-ok', audio.mode !== 'off');
 }
 
 function toggleAudio() {
-  audio.cycleMode();
+  cfg.audioMode = audio.cycleMode();
+  saveConfig(cfg);
   syncAudioBtn();
+  if (settings?.activePage === 'audio') settings.render();
 }
 
 syncAudioBtn();
-window.addEventListener('pointerdown', () => audio.ensureContext(), { once: true });
-window.addEventListener('keydown', () => audio.ensureContext(), { once: true });
 
 const settings = new SettingsPanel(
   cfg,
@@ -119,6 +129,16 @@ const settings = new SettingsPanel(
     renderer.setHeliScale(updated.heliScale);
     renderer.setLightingMode(updated.lightingMode);
     audio.setSeaboardSnap(updated.seaboardSnap);
+
+    if (updated.audioMode && updated.audioMode !== audio.mode) {
+      if (updated.audioMode !== 'off') audio.ensureContext();
+      audio.setMode(updated.audioMode);
+      syncAudioBtn();
+    }
+    if (updated.scaleId && updated.scaleId !== audio.scaleId) {
+      audio.setScale(updated.scaleId);
+    }
+
     if (updated.region !== activeRegion) {
       activeRegion = updated.region;
       setTerrainRegion(activeRegion);
@@ -128,7 +148,20 @@ const settings = new SettingsPanel(
       resetFlight();
     }
   },
-  { onSetLaunchHere: setLaunchPointHere }
+  {
+    onSetLaunchHere: setLaunchPointHere,
+    getTrackName: () => (audio.hasTrack ? audio.trackName.slice(0, 22) : 'None loaded'),
+    onLoadTrack: (file) => {
+      audio.loadAudioFile(file);
+      cfg.scaleId = 'track_jam';
+      if (cfg.audioMode === 'off' || cfg.audioMode === 'rotor') {
+        cfg.audioMode = 'music';
+        audio.setMode('music');
+      }
+      saveConfig(cfg);
+      syncAudioBtn();
+    }
+  }
 );
 
 const input = new Mode2Input(cfg, {
@@ -144,28 +177,6 @@ const input = new Mode2Input(cfg, {
 holdBtn.addEventListener('click', () => setHold(!heli.hold));
 audioBtn.addEventListener('click', toggleAudio);
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
-
-const loadTrackBtn = document.getElementById('loadTrackBtn');
-const trackFileInp = document.getElementById('trackFileInp');
-loadTrackBtn.addEventListener('click', () => trackFileInp.click());
-trackFileInp.addEventListener('change', (e) => {
-  const f = e.target.files?.[0];
-  if (f) {
-    audio.loadAudioFile(f);
-    scaleSel.value = 'track_jam';
-    loadTrackBtn.textContent = 'Track: ' + f.name.slice(0, 14);
-    loadTrackBtn.classList.add('active-ok');
-  }
-  e.target.blur();
-});
-
-const scaleSel = document.getElementById('scaleSel');
-scaleSel.value = 'monk_everything';
-audio.setScale('monk_everything');
-scaleSel.addEventListener('change', (e) => {
-  audio.setScale(e.target.value);
-  e.target.blur();
-});
 
 window.addEventListener('resize', () => renderer.resize());
 resetFlight();
