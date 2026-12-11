@@ -168,9 +168,9 @@ export function buildRadioPage(panel) {
   bSub.textContent = isBindB
     ? 'Flip Headspeed switch now...'
     : panel.cfg.bankType === 'axis'
-      ? `3-Pos Axis ${panel.cfg.bankIndex} (2150 / 2450 / 2700)`
+      ? `3-Pos Axis ${panel.cfg.bankIndex} (1850 / 2150 / 2300)`
       : panel.cfg.bankType === 'button'
-        ? `Button ${panel.cfg.bankIndex} (2150 / 2450 / 2700)`
+        ? `Button ${panel.cfg.bankIndex} (1850 / 2150 / 2300)`
         : 'Unbound (Fixed Governor)';
   bLeft.append(bTitle, bSub);
 

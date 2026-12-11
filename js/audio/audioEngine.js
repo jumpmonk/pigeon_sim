@@ -23,6 +23,7 @@ export class AudioEngine {
     this.trackSource = null;
     this.trackGain = null;
     this.hasTrack = false;
+    this.trackName = '';
 
     this.koraBus = null;
     this.bluesBus = null;
@@ -33,7 +34,7 @@ export class AudioEngine {
     this.musicGate = null;
     this.master = null;
     this.limiter = null;
-    this.mode = 'music';
+    this.mode = 'off';
     this.scaleId = 'monk_everything';
   }
 
@@ -59,7 +60,6 @@ export class AudioEngine {
       this.musicGate.gain.value = 0;
       this.musicGate.connect(this.master);
 
-      // Local Audio Track -> Flight-Controlled TrackFx DSP -> musicGate
       this.trackEl = new Audio();
       this.trackEl.loop = true;
       this.trackEl.crossOrigin = 'anonymous';
@@ -112,6 +112,7 @@ export class AudioEngine {
     }
     this.trackEl.src = URL.createObjectURL(file);
     this.hasTrack = true;
+    this.trackName = file.name;
     this.setScale('track_jam');
   }
 
@@ -140,12 +141,19 @@ export class AudioEngine {
     this.applyBusRouting();
   }
 
+  setMode(mode) {
+    this.mode = MODES.includes(mode) ? mode : 'off';
+    if (this.mode === 'off' && this.trackEl && !this.trackEl.paused) {
+      this.trackEl.pause();
+    }
+    this.applyBusRouting();
+    return this.mode;
+  }
+
   cycleMode() {
     this.ensureContext();
     const idx = MODES.indexOf(this.mode);
-    this.mode = MODES[(idx + 1) % MODES.length];
-    this.applyBusRouting();
-    return this.mode;
+    return this.setMode(MODES[(idx + 1) % MODES.length]);
   }
 
   sync(heli, sticks) {

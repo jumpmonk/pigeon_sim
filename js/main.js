@@ -1,6 +1,7 @@
 import { loadConfig, saveConfig, getLaunchPad } from './core/config.js';
 import { setTerrainRegion } from './core/math.js';
 import { setLaunchPad } from './core/launchPad.js';
+import { isSatelliteRegion, loadSatelliteSite } from './render/satelliteTerrain.js';
 import { HeliPhysics } from './physics/heliPhysics.js';
 import { ThreeRenderer } from './render/threeRenderer.js';
 import { Mode2Input } from './input/mode2Input.js';
@@ -9,8 +10,11 @@ import { HudController } from './ui/hud.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
 
 const STATIONS = {
-  gorge: { label: 'Windy Flats, OR/WA', lat: 45.76, lon: -120.73 },
-  sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 }
+  gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
+  sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
+  everest: { label: 'Hillary Step, Everest', lat: 27.99, lon: 86.92 },
+  santacruz: { label: 'West Cliff, Santa Cruz CA', lat: 36.95, lon: -122.03 },
+  mariana_trench: { label: 'Mariana Trench (Challenger Deep)', lat: 11.37, lon: 142.59 }
 };
 
 const cfg = loadConfig();
@@ -25,21 +29,65 @@ const renderer = new ThreeRenderer(document.getElementById('glCanvas'));
 renderer.setZoom(cfg.cameraZoom);
 renderer.setHeliModel(cfg.heliModel);
 renderer.setHeliScale(cfg.heliScale);
+renderer.setTerrainRegion(cfg.region);
 renderer.setLightingMode(cfg.lightingMode);
 
 const audio = new AudioEngine();
 audio.setSeaboardSnap(cfg.seaboardSnap);
+audio.setMode(cfg.audioMode);
+const savedScale = cfg.scaleId && cfg.scaleId !== 'track_jam' ? cfg.scaleId : 'monk_everything';
+cfg.scaleId = savedScale;
+audio.setScale(savedScale);
+
 const hud = new HudController();
 
 const holdBtn = document.getElementById('holdBtn');
 const audioBtn = document.getElementById('audioBtn');
 const wxBadge = document.getElementById('wxBadge');
 const txStatus = document.getElementById('txStatus');
+const regionSel = document.getElementById('regionSel');
 
 let liveWindMph = 12;
 let activeRegion = cfg.region;
 
+function applyRegionChange(nextRegion) {
+  if (!nextRegion || nextRegion === activeRegion) return;
+  activeRegion = nextRegion;
+  cfg.region = activeRegion;
+  if (regionSel) regionSel.value = activeRegion;
+  setTerrainRegion(activeRegion);
+  renderer.setTerrainRegion(activeRegion);
+  const pad = getLaunchPad(cfg);
+  setLaunchPad(pad.x, pad.z, pad.heading);
+  syncWeather(activeRegion);
+  resetFlight();
+  syncRegionAssets(activeRegion);
+  if (settings?.activePage === 'env') settings.render();
+}
+
+async function syncRegionAssets(regionId) {
+  if (!isSatelliteRegion(regionId)) return;
+  heli.statusMsg = 'LOADING SATELLITE + DEM TILES...';
+  try {
+    await loadSatelliteSite(regionId);
+    if (activeRegion === regionId) {
+      renderer.terrain.forceRefresh(heli.x, heli.z);
+      if (heli.grounded) resetFlight();
+      heli.statusMsg = '';
+    }
+  } catch (_) {
+    if (activeRegion === regionId) {
+      heli.statusMsg = 'SATELLITE TILES OFFLINE • Using Procedural Terrain';
+    }
+  }
+}
+
 async function syncWeather(regionId) {
+  if (regionId === 'mars_jezero') {
+    liveWindMph = 11.5;
+    wxBadge.textContent = 'Jezero Crater, Mars • 11.5 mph Dust Breeze';
+    return;
+  }
   const st = STATIONS[regionId] || STATIONS.gorge;
   wxBadge.textContent = '80m Wind: Syncing...';
   try {
@@ -69,7 +117,7 @@ function resetFlight() {
 }
 
 function setLaunchPointHere() {
-  const region = cfg.region === 'sahel' ? 'sahel' : 'gorge';
+  const region = cfg.region || 'gorge';
   const nextX = Number(heli.x.toFixed(2));
   const nextZ = Number(heli.z.toFixed(2));
   const nextHeading = Number(heli.getHorizontalHeading().toFixed(4));
@@ -77,7 +125,7 @@ function setLaunchPointHere() {
   cfg.launchPads[region] = { x: nextX, z: nextZ, heading: nextHeading };
   saveConfig(cfg);
   setLaunchPad(nextX, nextZ, nextHeading);
-  renderer.terrain.update(heli.x, heli.z);
+  renderer.terrain.forceRefresh(heli.x, heli.z);
   renderer.resetCamera(heli);
   const hdgDeg = Math.round(((nextHeading * 180 / Math.PI) % 360 + 360) % 360);
   heli.statusMsg = `LAUNCH PAD SET (${nextX.toFixed(1)}m, ${nextZ.toFixed(1)}m @ ${hdgDeg}°)`;
@@ -96,19 +144,24 @@ function setHold(next) {
 }
 
 function syncAudioBtn() {
-  const labels = { off: 'Audio: Off [M]', rotor: 'Audio: Rotor Only [M]', music: 'Audio: Music Only [M]', all: 'Audio: Music + Rotor [M]' };
+  const labels = {
+    off: 'Audio: Off [M]',
+    rotor: 'Audio: Rotor Only [M]',
+    music: 'Audio: Music Only [M]',
+    all: 'Audio: Music + Rotor [M]'
+  };
   audioBtn.textContent = labels[audio.mode] || 'Audio: Off [M]';
   audioBtn.classList.toggle('active-ok', audio.mode !== 'off');
 }
 
 function toggleAudio() {
-  audio.cycleMode();
+  cfg.audioMode = audio.cycleMode();
+  saveConfig(cfg);
   syncAudioBtn();
+  if (settings?.activePage === 'audio') settings.render();
 }
 
 syncAudioBtn();
-window.addEventListener('pointerdown', () => audio.ensureContext(), { once: true });
-window.addEventListener('keydown', () => audio.ensureContext(), { once: true });
 
 const settings = new SettingsPanel(
   cfg,
@@ -119,16 +172,34 @@ const settings = new SettingsPanel(
     renderer.setHeliScale(updated.heliScale);
     renderer.setLightingMode(updated.lightingMode);
     audio.setSeaboardSnap(updated.seaboardSnap);
+
+    if (updated.audioMode && updated.audioMode !== audio.mode) {
+      if (updated.audioMode !== 'off') audio.ensureContext();
+      audio.setMode(updated.audioMode);
+      syncAudioBtn();
+    }
+    if (updated.scaleId && updated.scaleId !== audio.scaleId) {
+      audio.setScale(updated.scaleId);
+    }
+
     if (updated.region !== activeRegion) {
-      activeRegion = updated.region;
-      setTerrainRegion(activeRegion);
-      const pad = getLaunchPad(updated);
-      setLaunchPad(pad.x, pad.z, pad.heading);
-      syncWeather(activeRegion);
-      resetFlight();
+      applyRegionChange(updated.region);
     }
   },
-  { onSetLaunchHere: setLaunchPointHere }
+  {
+    onSetLaunchHere: setLaunchPointHere,
+    getTrackName: () => (audio.hasTrack ? audio.trackName.slice(0, 22) : 'None loaded'),
+    onLoadTrack: (file) => {
+      audio.loadAudioFile(file);
+      cfg.scaleId = 'track_jam';
+      if (cfg.audioMode === 'off' || cfg.audioMode === 'rotor') {
+        cfg.audioMode = 'music';
+        audio.setMode('music');
+      }
+      saveConfig(cfg);
+      syncAudioBtn();
+    }
+  }
 );
 
 const input = new Mode2Input(cfg, {
@@ -144,32 +215,21 @@ const input = new Mode2Input(cfg, {
 holdBtn.addEventListener('click', () => setHold(!heli.hold));
 audioBtn.addEventListener('click', toggleAudio);
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
-
-const loadTrackBtn = document.getElementById('loadTrackBtn');
-const trackFileInp = document.getElementById('trackFileInp');
-loadTrackBtn.addEventListener('click', () => trackFileInp.click());
-trackFileInp.addEventListener('change', (e) => {
-  const f = e.target.files?.[0];
-  if (f) {
-    audio.loadAudioFile(f);
-    scaleSel.value = 'track_jam';
-    loadTrackBtn.textContent = 'Track: ' + f.name.slice(0, 14);
-    loadTrackBtn.classList.add('active-ok');
-  }
-  e.target.blur();
-});
-
-const scaleSel = document.getElementById('scaleSel');
-scaleSel.value = 'monk_everything';
-audio.setScale('monk_everything');
-scaleSel.addEventListener('change', (e) => {
-  audio.setScale(e.target.value);
-  e.target.blur();
-});
+if (regionSel) {
+  regionSel.value = cfg.region;
+  regionSel.addEventListener('change', (e) => {
+    const next = e.target.value;
+    cfg.region = next;
+    saveConfig(cfg);
+    applyRegionChange(next);
+    e.target.blur();
+  });
+}
 
 window.addEventListener('resize', () => renderer.resize());
 resetFlight();
 syncWeather(activeRegion);
+syncRegionAssets(activeRegion);
 
 const FIXED_DT = 1 / 240;
 let accumulator = 0;

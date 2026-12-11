@@ -71,6 +71,33 @@ export function buildTuningPage(panel) {
           btn.blur();
         });
         row.appendChild(btn);
+      } else if (item.type === 'file') {
+        valSpan.textContent = panel.actions?.getTrackName?.() || 'None loaded';
+        const fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.accept = item.accept || 'audio/*';
+        fileInp.hidden = true;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mini';
+        btn.style.marginTop = '4px';
+        btn.textContent = item.btnText || 'Choose File...';
+        btn.addEventListener('click', () => {
+          fileInp.click();
+          btn.blur();
+        });
+
+        fileInp.addEventListener('change', (e) => {
+          const f = e.target.files?.[0];
+          if (f && panel.actions?.onLoadTrack) {
+            panel.actions.onLoadTrack(f);
+            valSpan.textContent = f.name.slice(0, 22);
+            btn.classList.add('active-ok');
+            panel.render();
+          }
+        });
+        row.append(fileInp, btn);
       }
       secEl.appendChild(row);
     });

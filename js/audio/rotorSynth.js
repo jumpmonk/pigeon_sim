@@ -2,99 +2,111 @@ export class RotorSynth {
   constructor(ctx, destination) {
     this.ctx = ctx;
     this.enabled = false;
-    this.master = ctx.createGain();
-    this.master.gain.value = 0;
-    this.master.connect(destination);
-    this.buildNodes();
+    this.lastUpdateMs = 0;
+
+    this.bus = ctx.createGain();
+    this.bus.gain.value = 0;
+    this.bus.connect(destination);
+
+    // 1. Main rotor blade-pass core (triangle wave for cleaner, less saturated body)
+    this.bladeOsc = ctx.createOscillator();
+    this.bladeOsc.type = 'triangle';
+    this.bladeOsc.frequency.value = 148;
+
+    // 2. Tail rotor + helical gear harmonic (~5.25x BPF, toned back ~15% for natural timbre)
+    this.tailOsc = ctx.createOscillator();
+    this.tailOsc.type = 'triangle';
+    this.tailOsc.frequency.value = 380;
+
+    this.tailGain = ctx.createGain();
+    this.tailGain.gain.value = 0.18;
+
+    // 3. 2-per-rev blade-pass chopper (modulates amplitude at exact BPF ~61-77 Hz)
+    this.chopOsc = ctx.createOscillator();
+    this.chopOsc.type = 'sine';
+    this.chopOsc.frequency.value = 74;
+
+    this.chopDepth = ctx.createGain();
+    this.chopDepth.gain.value = 0.08;
+
+    this.chopCore = ctx.createGain();
+    this.chopCore.gain.value = 0.16;
+
+    // 4. Low-Q tonal shaper (smooth, natural air movement without resonant synth coloration)
+    this.shaper = ctx.createBiquadFilter();
+    this.shaper.type = 'bandpass';
+    this.shaper.frequency.value = 410;
+    this.shaper.Q.value = 0.95;
+
+    this.bladeOsc.connect(this.chopCore);
+    this.tailOsc.connect(this.tailGain);
+    this.tailGain.connect(this.chopCore);
+
+    this.chopOsc.connect(this.chopDepth);
+    this.chopDepth.connect(this.chopCore.gain);
+
+    this.chopCore.connect(this.shaper);
+    this.shaper.connect(this.bus);
+
+    this.bladeOsc.start();
+    this.tailOsc.start();
+    this.chopOsc.start();
   }
 
-  buildNodes() {
-    const now = this.ctx.currentTime;
-    const len = this.ctx.sampleRate * 2;
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + w * 0.029;
-      b1 = 0.985 * b1 + w * 0.032;
-      b2 = 0.950 * b2 + w * 0.048;
-      data[i] = (b0 + b1 + b2 + w * 0.18) * 1.6;
-    }
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buf;
-    noise.loop = true;
-
-    this.slapFilter = this.ctx.createBiquadFilter();
-    this.slapFilter.type = 'bandpass';
-    this.slapFilter.frequency.setValueAtTime(320, now);
-    this.slapFilter.Q.setValueAtTime(1.4, now);
-
-    this.bladeLfo = this.ctx.createOscillator();
-    this.bladeLfo.frequency.setValueAtTime(71.6, now);
-
-    this.lfoDepth = this.ctx.createGain();
-    this.lfoDepth.gain.setValueAtTime(0.25, now);
-
-    this.slapGain = this.ctx.createGain();
-    this.slapGain.gain.setValueAtTime(0.35, now);
-
-    this.bladeLfo.connect(this.lfoDepth);
-    this.lfoDepth.connect(this.slapGain.gain);
-    noise.connect(this.slapFilter);
-    this.slapFilter.connect(this.slapGain);
-    this.slapGain.connect(this.master);
-
-    this.mainOsc = this.ctx.createOscillator();
-    this.mainOsc.type = 'triangle';
-    this.mainGain = this.ctx.createGain();
-    this.mainGain.gain.value = 0.15;
-    this.mainOsc.connect(this.mainGain);
-    this.mainGain.connect(this.master);
-
-    this.motorOsc = this.ctx.createOscillator();
-    this.motorOsc.type = 'sine';
-    this.motorGain = this.ctx.createGain();
-    this.motorGain.gain.value = 0.03;
-    this.motorOsc.connect(this.motorGain);
-    this.motorGain.connect(this.master);
-
-    noise.start();
-    this.bladeLfo.start();
-    this.mainOsc.start();
-    this.motorOsc.start();
-  }
-
-  setEnabled(on) {
-    this.enabled = Boolean(on);
-    this.master.gain.setTargetAtTime(this.enabled ? 0.85 : 0, this.ctx.currentTime, 0.04);
+  setEnabled(enabled) {
+    this.enabled = Boolean(enabled);
+    if (!this.ctx) return;
+    this.bus.gain.value = this.enabled ? 0.42 : 0;
   }
 
   update(heli, sticks) {
-    if (!this.enabled) return;
-    const now = this.ctx.currentTime;
+    if (!this.ctx || !this.enabled) return;
+
+    const nowMs = performance.now();
+    if (nowMs - this.lastUpdateMs < 33) return;
+    this.lastUpdateMs = nowMs;
+
     const rpm = Math.max(0, heli.rpm);
-    const rpmNorm = rpm / 2150;
-    const bladeHz = Math.max(8, (rpm / 60) * 2);
+    if (rpm < 80) {
+      this.bus.gain.value = 0;
+      return;
+    }
 
-    this.bladeLfo.frequency.setTargetAtTime(bladeHz, now, 0.03);
-    this.mainOsc.frequency.setTargetAtTime(bladeHz, now, 0.03);
+    const rpmNorm = Math.min(1.2, rpm / 2150);
+    const bpf = (rpm / 60) * 2; // 61.7 Hz @ 1850 RPM, 76.7 Hz @ 2300 RPM
 
-    const colLoad = Math.abs(heli.collectiveDeg) / 15;
-    const cyclicLoad = Math.min(1, Math.hypot(sticks.pitch, sticks.roll) * 0.65);
-    const bite = Math.min(1.4, colLoad * 0.85 + cyclicLoad * 0.45);
+    const px = heli.pilotPos?.x ?? 0;
+    const py = heli.pilotPos?.y ?? 1.85;
+    const pz = heli.pilotPos?.z ?? 2.0;
+    const dx = heli.x - px;
+    const dy = heli.y - py;
+    const dz = heli.z - pz;
+    const dist = Math.max(2.5, Math.hypot(dx, dy, dz));
+    const vRadial = (heli.vx * dx + heli.vy * dy + heli.vz * dz) / dist;
 
-    this.slapFilter.frequency.setTargetAtTime(180 + rpmNorm * 220 + bite * 680, now, 0.03);
-    this.slapFilter.Q.setTargetAtTime(1.1 + bite * 1.4, now, 0.04);
+    // Subtle flyby Doppler shift (±8% max)
+    const doppler = Math.max(0.92, Math.min(1.08, 343 / (343 + vRadial * 0.75)));
+    const distAtten = 1 / (1 + Math.max(0, dist - 6) * 0.024);
 
-    const baseNoise = rpm > 60 ? (0.14 + bite * 0.34) * Math.min(1.2, rpmNorm) : 0;
-    this.slapGain.gain.setTargetAtTime(baseNoise, now, 0.03);
-    this.lfoDepth.gain.setTargetAtTime(baseNoise * (0.45 + bite * 0.45), now, 0.03);
-    this.mainGain.gain.setTargetAtTime(rpm > 60 ? (0.12 + bite * 0.16) * rpmNorm : 0, now, 0.03);
+    const pitchNorm = Math.min(1, Math.abs(heli.collectiveDeg) / 14);
+    const cyclicLoad = Math.min(1, Math.hypot(sticks.roll, sticks.pitch) * 0.8 + Math.hypot(heli.wx, heli.wz) * 0.08);
+    const load = Math.min(1, pitchNorm * 0.8 + cyclicLoad * 0.45);
 
-    this.motorOsc.frequency.setTargetAtTime(400 + rpmNorm * 820, now, 0.04);
-    const motorLvl = (!heli.hold && !heli.crashed && rpm > 100) ? 0.032 * rpmNorm : 0;
-    this.motorGain.gain.setTargetAtTime(motorLvl, now, 0.04);
+    const shiftedBpf = bpf * doppler;
+
+    this.bladeOsc.frequency.value = shiftedBpf * 2.0;
+    this.tailOsc.frequency.value = shiftedBpf * 5.25;
+    this.chopOsc.frequency.value = shiftedBpf;
+
+    this.shaper.frequency.value = (340 + load * 230 * rpmNorm + heli.airspeed * 2.2) * doppler;
+    this.shaper.Q.value = 0.90 + load * 0.25;
+
+    // ~15% less harmonic tone saturation on tail/gear overtone
+    this.tailGain.gain.value = heli.hold ? 0.04 : (0.17 + load * 0.16);
+
+    const baseAmp = (0.15 + load * 0.16) * Math.min(1.1, rpmNorm);
+    this.chopCore.gain.value = baseAmp;
+    this.chopDepth.gain.value = baseAmp * (0.48 + load * 0.38);
+    this.bus.gain.value = Math.min(0.85, 0.55 * distAtten);
   }
 }

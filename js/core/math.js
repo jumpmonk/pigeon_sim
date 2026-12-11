@@ -1,4 +1,5 @@
 import { getLaunchPadState } from './launchPad.js';
+import { isSatelliteRegion, sampleSatelliteElevation } from '../render/satelliteTerrain.js';
 
 export const Q = {
   id: () => Array.of(1, 0, 0, 0),
@@ -31,10 +32,13 @@ export const Q = {
   }
 };
 
+const VALID_REGIONS = new Set(['gorge', 'sahel', 'everest', 'santacruz', 'mars_jezero', 'mariana_trench']);
 let activeRegion = 'gorge';
 
+const LEGACY_MAP = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'santacruz' };
 export function setTerrainRegion(region) {
-  activeRegion = region === 'sahel' ? 'sahel' : 'gorge';
+  const mapped = LEGACY_MAP[region] || region;
+  activeRegion = VALID_REGIONS.has(mapped) ? mapped : 'gorge';
 }
 
 export function getTerrainRegion() {
@@ -42,8 +46,26 @@ export function getTerrainRegion() {
 }
 
 function rawRidgeHeight(x, z = 0) {
+  if (isSatelliteRegion(activeRegion)) {
+    const demH = sampleSatelliteElevation(activeRegion, x, z);
+    if (demH !== null) return demH;
+  }
+
   const k = x * 0.014;
   const zRoll = Math.sin(z * 0.035) * 1.1;
+  if (activeRegion === 'mars_jezero') {
+    const distFromCenter = Math.hypot(x - 140, z - 120);
+    const craterRim = Math.exp(-Math.pow((distFromCenter - 160) / 45, 2)) * 22.0;
+    const basinFloor = distFromCenter < 160 ? -12.0 * (1 - distFromCenter / 160) : 0;
+    const regolith = Math.sin(k * 3.1 + z * 0.04) * 1.1;
+    return Math.max(2.0, 14.0 + craterRim + basinFloor + regolith);
+  }
+  if (activeRegion === 'mariana_trench') {
+    const abyssDrop = Math.tanh((x - 18) * 0.032) * 14.0;
+    const basaltTerrace = Math.sin(k * 1.8) * 2.2 + Math.cos(z * 0.025) * 1.6;
+    const hydrothermalRidge = Math.sin(k * 5.2 + z * 0.06) * 0.75;
+    return Math.max(2.0, 18.0 - abyssDrop + basaltTerrace + hydrothermalRidge);
+  }
   if (activeRegion === 'sahel') {
     const mesaWave = Math.sin(k * 0.68) + 0.35 * Math.sin(k * 1.36);
     const mesa = Math.tanh(mesaWave * 3.6) * 8.5 + 8.5;
@@ -60,9 +82,9 @@ export function terrainHeight(x, z = 0) {
   const raw = rawRidgeHeight(x, z);
   const pad = getLaunchPadState();
   const padDist = Math.hypot(x - pad.x, z - pad.z);
-  if (padDist < 16) {
+  if (padDist < 28) {
     const padBase = rawRidgeHeight(pad.x, pad.z);
-    const blend = Math.max(0, Math.min(1, (padDist - 6) / 10));
+    const blend = Math.max(0, Math.min(1, (padDist - 14) / 14));
     const smooth = blend * blend * (3 - 2 * blend);
     return padBase * (1 - smooth) + raw * smooth;
   }
