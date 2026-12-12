@@ -66,9 +66,11 @@ export class JellyfishField {
     for (let i = 0; i < 28; i++) {
       const jf = createJellyfishMesh(PALETTES[i % PALETTES.length]);
       const scale = 1.6 + Math.random() * 2.4;
-      const ox = (Math.random() - 0.5) * 320;
-      const oy = 14 + Math.random() * 65;
-      const oz = (Math.random() - 0.5) * 320;
+      // Spawn several jellyfish closer to the launch zone so rotor wash interaction is immediate
+      const spread = i < 10 ? 95 : 320;
+      const ox = (Math.random() - 0.5) * spread;
+      const oy = (i < 10 ? 12 : 14) + Math.random() * (i < 10 ? 28 : 65);
+      const oz = (Math.random() - 0.5) * spread;
       jf.root.scale.setScalar(scale);
       jf.root.position.set(ox, oy, oz);
       this.group.add(jf.root);
@@ -77,7 +79,15 @@ export class JellyfishField {
         offsetX: ox,
         baseY: oy,
         offsetZ: oz,
+        washX: 0,
+        washY: 0,
+        washZ: 0,
+        velX: 0,
+        velY: 0,
+        velZ: 0,
+        agitation: 0,
         phase: Math.random() * Math.PI * 2,
+        swimPhase: Math.random() * Math.PI * 2,
         pulseFreq: 1.4 + Math.random() * 0.9,
         driftFactor: 0.35 + Math.random() * 0.45
       });
@@ -88,20 +98,109 @@ export class JellyfishField {
     this.group.visible = Boolean(v);
   }
 
-  update(pilotX, pilotZ, windMph, elapsed, dt) {
+  update(pilotX, pilotZ, windMph, elapsed, dt, heli = null) {
     if (!this.group.visible) return;
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
     const drift = Math.max(0.6, windMph * 0.14);
+
+    // Compute rotor wash thrust vector & power from live aircraft telemetry
+    const rpmNorm = heli ? Math.max(0, Math.min(1.25, (heli.rpm || 0) / 2150)) : 0;
+    const colDeg = heli ? (heli.collectiveDeg || 0) : 0;
+    const thrustSign = Math.abs(colDeg) < 0.4 ? 0 : Math.sign(colDeg);
+    const washPower = heli && !heli.crashed
+      ? (rpmNorm * rpmNorm) * (0.25 + Math.min(1.0, Math.abs(colDeg) / 12.0) * 1.15)
+      : 0;
+
+    // Downwash direction points opposite to mast lift direction (reverses on negative collective)
+    const mast = heli?.mastWorld || [0, 1, 0];
+    const dirSign = thrustSign === 0 ? 1 : thrustSign;
+    const washDirX = -mast[0] * dirSign;
+    const washDirY = -mast[1] * dirSign;
+    const washDirZ = -mast[2] * dirSign;
+
+    const damp = Math.exp(-safeDt * 2.2);
+    const springReturn = 1 - Math.exp(-safeDt * 0.55);
+
     for (let i = 0; i < this.jellies.length; i++) {
       const j = this.jellies[i];
-      j.offsetX -= drift * j.driftFactor * dt;
+      j.offsetX -= drift * j.driftFactor * safeDt;
       if (j.offsetX < -160) j.offsetX += 320;
       if (j.offsetX > 160) j.offsetX -= 320;
 
-      const cycle = elapsed * j.pulseFreq + j.phase;
+      const curX = pilotX + j.offsetX + j.washX;
+      const curY = j.baseY + j.washY;
+      const curZ = pilotZ + j.offsetZ + j.washZ;
+
+      let localWash = 0;
+      if (heli && washPower > 0.02) {
+        const dx = curX - heli.x;
+        const dy = curY - heli.y;
+        const dz = curZ - heli.z;
+
+        // Axial distance along the rotor slipstream cone & radial distance from jet centerline
+        const axial = dx * washDirX + dy * washDirY + dz * washDirZ;
+        const perpX = dx - washDirX * axial;
+        const perpY = dy - washDirY * axial;
+        const perpZ = dz - washDirZ * axial;
+        const radial = Math.hypot(perpX, perpY, perpZ);
+
+        // Slipstream cone widens slightly with distance behind the rotor (max reach ~24m)
+        const coneRadius = 4.2 + Math.max(0, axial) * 0.34;
+        if (axial > -3.5 && axial < 24.0 && radial < coneRadius) {
+          const axialFalloff = axial < 0
+            ? Math.max(0, 1 + axial / 3.5)
+            : Math.max(0, 1 - axial / 24.0);
+          const radialFalloff = 1 - (radial / coneRadius);
+          localWash = washPower * axialFalloff * (radialFalloff * radialFalloff);
+
+          const invRad = radial > 0.05 ? 1 / radial : 0;
+          const pushAccel = localWash * 11.5;
+          const radialSpread = localWash * 4.5;
+
+          j.velX += (washDirX * pushAccel + perpX * invRad * radialSpread) * safeDt;
+          j.velY += (washDirY * pushAccel + perpY * invRad * radialSpread) * safeDt;
+          j.velZ += (washDirZ * pushAccel + perpZ * invRad * radialSpread) * safeDt;
+        }
+      }
+
+      // Integrate rotor-wash velocity & gently restore neutral buoyancy once out of the wake
+      j.velX *= damp;
+      j.velY *= damp;
+      j.velZ *= damp;
+
+      j.washX = (j.washX + j.velX * safeDt) * (1 - springReturn);
+      j.washY = (j.washY + j.velY * safeDt) * (1 - springReturn);
+      j.washZ = (j.washZ + j.velZ * safeDt) * (1 - springReturn);
+
+      j.agitation += (Math.min(1.0, localWash * 1.1) - j.agitation) * (1 - Math.exp(-safeDt * 2.2));
+
+      // Accumulate swimPhase incrementally so pulse speed shifts smoothly with zero phase jump
+      j.swimPhase += safeDt * (j.pulseFreq + j.agitation * 1.15);
+      const cycle = j.swimPhase;
       const pulse = Math.sin(cycle);
-      j.bell.scale.set(1.0 + pulse * 0.16, 1.0 - pulse * 0.14, 1.0 + pulse * 0.16);
-      j.tentacles.scale.set(1.0 + pulse * 0.08, 1.0 + Math.cos(cycle) * 0.08, 1.0 + pulse * 0.08);
-      j.root.position.set(pilotX + j.offsetX, j.baseY + Math.sin(cycle * 0.5) * 1.4, pilotZ + j.offsetZ);
+      const sway = Math.sin(cycle * 0.65 + j.phase) * j.agitation;
+
+      j.bell.scale.set(
+        1.0 + pulse * (0.16 + j.agitation * 0.08),
+        1.0 - pulse * (0.14 + j.agitation * 0.09),
+        1.0 + pulse * (0.16 + j.agitation * 0.08)
+      );
+      j.tentacles.scale.set(
+        1.0 + pulse * 0.08 + sway * 0.12,
+        1.0 + Math.cos(cycle) * 0.08 + j.agitation * 0.14,
+        1.0 + pulse * 0.08 - sway * 0.12
+      );
+
+      // Tilt jellyfish body away from rotor slipstream velocity
+      const tiltX = Math.max(-0.55, Math.min(0.55, j.velZ * 0.14 + sway * 0.08));
+      const tiltZ = Math.max(-0.55, Math.min(0.55, -j.velX * 0.14 + sway * 0.08));
+      j.root.rotation.set(tiltX, 0, tiltZ);
+
+      j.root.position.set(
+        pilotX + j.offsetX + j.washX,
+        Math.max(4.0, j.baseY + j.washY + Math.sin(cycle * 0.5) * 1.4),
+        pilotZ + j.offsetZ + j.washZ
+      );
     }
   }
 }

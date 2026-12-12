@@ -105,7 +105,7 @@ export class ThreeRenderer {
 
   render(heli, windMph, dt, sticks = null) {
     if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
-    this.sky.update(this.pilotPos.x, this.pilotPos.z, windMph, dt, heli.x, heli.z);
+    this.sky.update(this.pilotPos.x, this.pilotPos.z, windMph, dt, heli);
     this.terrain.update(heli.x, heli.z);
     this.windField.update(heli.x, heli.z, windMph, dt);
     this.murmuration.update(heli, dt, sticks, this.heliModel?.currentStyle);

@@ -186,11 +186,13 @@ export class SkyEnvironment {
     this.cloudGroup.visible = isDay;
   }
 
-  update(pilotX, pilotZ, windMph, dt, heliX = pilotX, heliZ = pilotZ) {
+  update(pilotX, pilotZ, windMph, dt, heli = null) {
+    const heliX = heli?.x ?? pilotX;
+    const heliZ = heli?.z ?? pilotZ;
     this.elapsed += dt;
     this.skyDome.position.set(pilotX, 0, pilotZ);
     this.sunSprite.position.set(pilotX + 185, 220, pilotZ + 320);
-    this.jellyField.update(pilotX, pilotZ, windMph, this.elapsed, dt);
+    this.jellyField.update(pilotX, pilotZ, windMph, this.elapsed, dt, heli);
     this.marsVolcano.update(windMph, dt);
     this.marsPlanets.update(pilotX, pilotZ, dt);
     this.marsExplorers.update(heliX, heliZ, dt);

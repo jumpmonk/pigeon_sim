@@ -35,6 +35,8 @@ export class SwiftMurmuration {
 
     const phases = new Float32Array(SWIFT_COUNT);
     const tones = new Float32Array(SWIFT_COUNT * 3);
+    this.airTones = tones;
+    this.waterTones = new Float32Array(SWIFT_COUNT * 3);
     const col = new THREE.Color();
     for (let i = 0; i < SWIFT_COUNT; i++) {
       phases[i] = (i * 1.6180339) % (Math.PI * 2);
@@ -44,6 +46,10 @@ export class SwiftMurmuration {
       tones[i * 3] = col.r;
       tones[i * 3 + 1] = col.g;
       tones[i * 3 + 2] = col.b;
+      const wShade = 0.56 + ((i * 37) % 100) * 0.0022;
+      this.waterTones[i * 3] = wShade * 0.88;
+      this.waterTones[i * 3 + 1] = wShade * 0.98;
+      this.waterTones[i * 3 + 2] = Math.min(1.0, wShade * 1.12);
     }
     geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
 
@@ -85,6 +91,7 @@ export class SwiftMurmuration {
     this.smoothPitch = 0;
     this.vortexAngle = 0;
     this.wasVisible = false;
+    this.lastUnderwater = null;
 
     this.dummy = new THREE.Object3D();
     this.birds = Array.from({ length: SWIFT_COUNT }, (_, i) => {
@@ -122,7 +129,8 @@ export class SwiftMurmuration {
   }
 
   update(heli, dt, sticks = null, modelStyle = 'pro700') {
-    const visible = modelStyle === 'osprey_swifts' && getTerrainRegion() !== 'mariana_trench';
+    const isUnderwater = getTerrainRegion() === 'mariana_trench';
+    const visible = modelStyle === 'osprey_swifts';
     this.mesh.visible = visible;
     if (!visible) {
       this.wasVisible = false;
@@ -155,6 +163,12 @@ export class SwiftMurmuration {
     const centerX = heli.x + (heli.vx || 0) * 0.35 - this.smoothRoll * 3.2;
     const centerY = Math.max(terrainHeight(heli.x, heli.z) + 3.0, heli.y + 1.6 + col * 2.4);
     const centerZ = heli.z + (heli.vz || 0) * 0.35 + this.smoothPitch * 3.2;
+
+    if (this.lastUnderwater !== isUnderwater) {
+      this.mesh.instanceColor.array.set(isUnderwater ? this.waterTones : this.airTones);
+      this.mesh.instanceColor.needsUpdate = true;
+      this.lastUnderwater = isUnderwater;
+    }
 
     if (!this.wasVisible) {
       this.seedAround(centerX, centerY, centerZ);
