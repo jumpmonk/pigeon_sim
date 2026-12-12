@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>3D RC Heli Sim & Kinetic Instrument</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABgklEQVR42u3bPQrCMBgG4N7ARR3F1dnRyckT9AYuruotvId4AvFggj8ISoWUkKZtkubv+ym8s74PsY2arygsr9Fk/s05he8r98LBQKAXHwSBrbwVAtbyRgjYy3ciUCnfikAagFr5BgIDMABhAKrlawRob3hT7hohAaAr7gOiwFLeFQE8wOswxQ3QV17EFQEsgFxe5Pn+1JktVvRWgAogByWAeg9AAzC+nevYPAGqmJQGBWCLgOIpwAAKgCkCmp2gDqALAt13gS4AXdABXMqHVUADbI8nGgBVUdOgAbApjQ7AtTx4gCHFGQA6gI/ypsnuV+GY5X0iMEAIgFioUQCW67I3oT6fMVaBFwAVgdwK0K0CNPcAXgGGADJCDIBo+wAbAIEQGiDq3+MuAFB2gd4BQm+MkhyQcCkfAiHZCRGX4iYY9/31nxSlvQEMeWEZIOszQiHKywBkD0kxQC4Aqc4K5gCQ9KQoA1AEEKXbwjMDPDHCc0M8Ocazgzw9yjPEPE0es/AP0dpbpjGp/WcAAAAASUVORK5CYII=" />
   <link rel="stylesheet" href="styles/tokens.css" />
   <link rel="stylesheet" href="styles/layout.css" />
   <link rel="stylesheet" href="styles/hud.css" />
+  <link rel="stylesheet" href="styles/mobile.css" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <script>
     window.addEventListener('error', (e) => {
       const b = document.getElementById('statusBanner');

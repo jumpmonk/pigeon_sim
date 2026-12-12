@@ -46,6 +46,7 @@ html = html.replace(
 );
 fs.writeFileSync(path.join(distDir, 'index.html'), html, 'utf8');
 if (fs.existsSync('favicon.png')) fs.copyFileSync('favicon.png', path.join(distDir, 'favicon.png'));
+if (fs.existsSync('manifest.webmanifest')) fs.copyFileSync('manifest.webmanifest', path.join(distDir, 'manifest.webmanifest'));
 
 // 4. Add .htaccess for proper audio/CSS MIME types on Apache/Intertune
 fs.writeFileSync(

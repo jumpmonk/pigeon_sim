@@ -1,0 +1,9 @@
+{
+  "name": "PIGEON SIM",
+  "short_name": "PIGEON SIM",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0e1013",
+  "theme_color": "#0e1013"
+}

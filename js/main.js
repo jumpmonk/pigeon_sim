@@ -9,6 +9,8 @@ import { isSatelliteRegion, loadSatelliteSite } from './render/satelliteTerrain.
 import { HeliPhysics } from './physics/heliPhysics.js';
 import { ThreeRenderer } from './render/threeRenderer.js';
 import { Mode2Input } from './input/mode2Input.js';
+import { TouchSticks } from './input/touchSticks.js';
+import { MobileMenu } from './ui/mobileMenu.js';
 import { AudioEngine } from './audio/audioEngine.js';
 import { HudController } from './ui/hud.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
@@ -112,6 +114,7 @@ async function syncWeather(regionId) {
 function updateHoldUi() {
   holdBtn.textContent = 'Hold [Space]';
   holdBtn.classList.toggle('active-warn', heli.hold);
+  touchSticks?.setHoldActive(heli.hold);
 }
 
 function resetFlight() {
@@ -214,6 +217,12 @@ const settings = new SettingsPanel(
   }
 );
 
+let mobileMenu = null;
+const touchSticks = new TouchSticks({ onToggleHold: () => setHold(!heli.hold), onReset: resetFlight, onOpenMenu: () => mobileMenu?.open() });
+touchSticks.setSensitivity(cfg.touchSensitivity || 1.0);
+touchSticks.setExpo((cfg.touchExpo ?? 65) / 100);
+touchSticks.setTiltMaxDeg(cfg.touchTiltDeg ?? 28);
+mobileMenu = new MobileMenu(cfg, { onSensitivityChange: (v) => touchSticks.setSensitivity(v), onExpoChange: (v) => touchSticks.setExpo(v), onTiltModeChange: (en) => touchSticks.setTiltMode(en), onTiltDegChange: (deg) => touchSticks.setTiltMaxDeg(deg), onOpenAdvanced: () => settings.toggle(), onOpenHelp: () => toggleHelp(true) });
 const input = new Mode2Input(cfg, {
   onTxStatus: (txt) => { txStatus.textContent = txt; },
   onToggleHold: () => setHold(!heli.hold),
@@ -261,7 +270,7 @@ if (regionSel) {
   });
 }
 
-window.addEventListener('resize', () => renderer.resize());
+window.addEventListener('resize', () => { renderer.resize(); if (touchSticks.isActive()) setTimeout(() => window.scrollTo(0, 60), 120); });
 resetFlight();
 syncWeather(activeRegion);
 syncRegionAssets(activeRegion);
@@ -275,7 +284,10 @@ function frame(now) {
   lastTime = now;
   accumulator += frameDt;
 
-  const sticks = input.poll(frameDt);
+  const hasPad = Boolean(input.getActiveGamepad());
+  const useTouch = !hasPad && touchSticks.isActive();
+  const sticks = useTouch ? touchSticks.getSticks() : input.poll(frameDt);
+  touchSticks.setHidden(hasPad);
   settings.pollMonitor();
   const windMph = cfg.windMode === 'live' ? liveWindMph : Number(cfg.windMode);
 
@@ -290,7 +302,7 @@ function frame(now) {
   
 const welcomeOverlay = document.getElementById('welcomeOverlay');
 if (welcomeOverlay) {
-  const dismissWelcome = () => welcomeOverlay.classList.add('hidden');
+  const dismissWelcome = () => { welcomeOverlay.classList.add('hidden'); if (touchSticks.isActive()) { window.scrollTo(0, 60); document.documentElement.requestFullscreen?.().catch(() => {}); } if (cfg.audioMode !== 'off') audio.ensureContext(); };
   welcomeOverlay.addEventListener('click', dismissWelcome);
   document.getElementById('welcomeEnterBtn')?.addEventListener('click', dismissWelcome);
   window.addEventListener('keydown', dismissWelcome, { once: true });

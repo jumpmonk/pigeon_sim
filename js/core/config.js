@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'sim_audio_config_v5';
+const STORAGE_KEY = 'sim_audio_config_v6';
 
 const PRESERVED_KEYS = Array.of(
   'colAxis', 'colInv', 'colMin', 'colMax',
@@ -76,8 +76,8 @@ export const DEFAULT_CONFIG = {
   lightingMode: 'day', seaboardSnap: 68, audioMode: 'off', scaleId: 'g3_11',
   synthMode: 'fm', scaleKey: 'minorPent',
   colAxis: 1, colInv: true, colMin: -0.58, colMax: 0.58,
-  yawAxis: 0, yawInv: false, yawPeak: 0.55,
-  pitchAxis: 3, pitchInv: true, pitchPeak: 0.55,
+  yawAxis: 0, yawInv: true, yawPeak: 0.55,
+  pitchAxis: 3, pitchInv: false, pitchPeak: 0.55,
   rollAxis: 2, rollInv: false, rollPeak: 0.55,
   holdType: 'button', holdIndex: 4, holdInv: false,
   bankType: 'none', bankIndex: -1, bankInv: false,

@@ -136,8 +136,8 @@ export class Mode2Input {
 
     const step = (cur, target, rate) => cur + (target - cur) * Math.min(1, dt * rate);
     const tCol = (this.keys.has('w') ? 1 : 0) - (this.keys.has('s') ? 1 : 0);
-    const tYaw = (this.keys.has('d') ? 1 : 0) - (this.keys.has('a') ? 1 : 0);
-    const tPitch = (this.keys.has('arrowdown') ? 1 : 0) - (this.keys.has('arrowup') ? 1 : 0);
+    const tYaw = (this.keys.has('a') ? 1 : 0) - (this.keys.has('d') ? 1 : 0);
+    const tPitch = (this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('arrowdown') ? 1 : 0);
     const tRoll = (this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('arrowleft') ? 1 : 0);
 
     this.sticks.col = step(this.sticks.col, tCol, 8.5);
