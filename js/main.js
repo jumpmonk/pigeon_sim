@@ -47,6 +47,7 @@ const scaleSel = document.getElementById('scaleSel');
 const wxBadge = document.getElementById('wxBadge');
 const txStatus = document.getElementById('txStatus');
 const regionSel = document.getElementById('regionSel');
+const modelSel = document.getElementById('modelSel');
 
 let liveWindMph = 12;
 let activeRegion = cfg.region;
@@ -86,11 +87,11 @@ async function syncRegionAssets(regionId) {
 async function syncWeather(regionId) {
   if (regionId === 'mars_jezero') {
     liveWindMph = 11.5;
-    wxBadge.textContent = 'Jezero Crater, Mars • 11.5 mph Dust Breeze';
+    if (wxBadge) wxBadge.textContent = 'Jezero Crater, Mars • 11.5 mph Dust Breeze';
     return;
   }
   const st = STATIONS[regionId] || STATIONS.gorge;
-  wxBadge.textContent = '80m Wind: Syncing...';
+  if (wxBadge) wxBadge.textContent = '80m Wind: Syncing...';
   try {
     const apiHost = ['https:/', 'https://open-meteo.com', 'v1', 'forecast'].join('/');
     const url = `${apiHost}?latitude=${st.lat}&longitude=${st.lon}&hourly=wind_speed_80m,wind_direction_80m&wind_speed_unit=mph&forecast_days=1`;
@@ -99,10 +100,10 @@ async function syncWeather(regionId) {
     const hr = Math.min(new Date().getUTCHours(), (json.hourly?.wind_speed_80m?.length || 1) - 1);
     liveWindMph = Number((json.hourly?.wind_speed_80m?.[hr] ?? 12).toFixed(1));
     const deg = Math.round(json.hourly?.wind_direction_80m?.[hr] ?? 90);
-    wxBadge.textContent = `${st.label} • ${liveWindMph} mph @ ${deg}°`;
+    if (wxBadge) wxBadge.textContent = `${st.label} • ${liveWindMph} mph @ ${deg}°`;
   } catch (_) {
     liveWindMph = 12;
-    wxBadge.textContent = `${st.label} • 12.0 mph (Offline)`;
+    if (wxBadge) wxBadge.textContent = `${st.label} • 12.0 mph (Offline)`;
   }
 }
 
@@ -177,6 +178,7 @@ const settings = new SettingsPanel(
     heli.applyConfig(updated);
     renderer.setZoom(updated.cameraZoom);
     renderer.setHeliModel(updated.heliModel);
+    if (modelSel) modelSel.value = updated.heliModel;
     renderer.setHeliScale(updated.heliScale);
     renderer.setLightingMode(updated.lightingMode);
     audio.setSeaboardSnap(updated.seaboardSnap);
@@ -236,6 +238,17 @@ if (audioSel) {
   });
 }
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
+if (modelSel) {
+  modelSel.value = cfg.heliModel || 'pro700';
+  modelSel.addEventListener('change', (e) => {
+    const next = e.target.value;
+    cfg.heliModel = next;
+    saveConfig(cfg);
+    renderer.setHeliModel(next);
+    e.target.blur();
+  });
+}
+
 if (regionSel) {
   regionSel.value = cfg.region;
   regionSel.addEventListener('change', (e) => {
@@ -271,7 +284,7 @@ function frame(now) {
   }
 
   audio.sync(heli, sticks);
-  renderer.render(heli, windMph, frameDt);
+  renderer.render(heli, windMph, frameDt, sticks);
   hud.update(heli);
   requestAnimationFrame(frame);
 }

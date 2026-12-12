@@ -3,6 +3,8 @@ import { terrainHeight, terrainNormal } from '../core/math.js';
 import { NOMINAL_RPM } from '../physics/aero.js';
 import { buildClassicBody, buildPro700Body } from './heliGeometries.js';
 import { buildMainBlade } from './bladeGeometry.js';
+import { buildPigeonRig, updatePigeonRig } from './pigeonModel.js';
+import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const NORM_VEC = new THREE.Vector3();
@@ -64,11 +66,31 @@ export class HeliModel {
   }
 
   setModelStyle(style) {
-    const next = style === 'classic' ? 'classic' : 'pro700';
+    const next = style === 'classic' ? 'classic' : style === 'pigeon' ? 'pigeon' : (style === 'osprey' || style === 'osprey_swifts') ? style : 'pro700';
     if (this.currentStyle === next) return;
     this.currentStyle = next;
 
     this.bodyGroup.clear();
+    this.pigeonRig = null;
+    this.ospreyRig = null;
+
+    if (next === 'pigeon' || next === 'osprey' || next === 'osprey_swifts') {
+      this.mainRotor.visible = false;
+      this.tailRotor.visible = false;
+      this.bodyGroup.position.y = 0;
+      if (next === 'pigeon') {
+        this.pigeonRig = buildPigeonRig();
+        this.bodyGroup.add(this.pigeonRig.group);
+      } else {
+        this.ospreyRig = buildOspreyRig();
+        this.bodyGroup.add(this.ospreyRig.group);
+      }
+      return;
+    }
+
+    this.mainRotor.visible = true;
+    this.tailRotor.visible = true;
+    this.bodyGroup.position.y = -0.08;
     this.rebuildBlades(next);
 
     if (next === 'pro700') {
@@ -84,13 +106,18 @@ export class HeliModel {
     }
   }
 
-  update(heli, renderedGround = null) {
+  update(heli, renderedGround = null, dt = 0.016, sticks = null) {
     const groundLift = (this.visualScale - 1.0) * 0.25;
     this.root.position.set(heli.x, heli.y + groundLift, heli.z);
     this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
 
     const rpmNorm = heli.rpm / NOMINAL_RPM;
     this.bladePhase += rpmNorm * 0.48;
+    if (this.pigeonRig) {
+      updatePigeonRig(this.pigeonRig, heli, dt, sticks);
+    } else if (this.ospreyRig) {
+      updateOspreyRig(this.ospreyRig, heli, dt, sticks);
+    }
     this.mainRotor.rotation.y = this.bladePhase;
     this.tailRotor.rotation.z = this.bladePhase * 4.65;
 

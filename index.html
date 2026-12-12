@@ -37,11 +37,18 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-title">700-CLASS 3D HELI SIM</span>
+      <span class="brand-title">PIGEON SIM</span>
       <span id="txStatus" class="badge">TX: Keyboard Mode</span>
-      <span id="wxBadge" class="badge">80m Wind: Syncing...</span>
     </div>
     <div class="toolbar">
+      <label for="modelSel" class="badge">Model</label>
+      <select id="modelSel" title="Airframe Model">
+        <option value="pro700">Pro 700-Class</option>
+        <option value="classic">Classic Pod &amp; Boom</option>
+        <option value="pigeon">Rock Pigeon</option>
+        <option value="osprey">Osprey</option>
+        <option value="osprey_swifts">Osprey + Swifts</option>
+      </select>
       <label for="regionSel" class="badge">Site</label>
       <select id="regionSel" title="Flying Field">
         <option value="gorge">Windy Flats (OR/WA)</option>
@@ -67,9 +74,9 @@
       </select>
       <label for="scaleSel" class="badge">Music</label>
       <select id="scaleSel" title="Interactive Sound / Scale">
-        <option value="monk_everything">Monk: Whole-Tone &amp; Bebop</option>
-        <option value="blues_elvin">Coltrane / Elvin Modal</option>
-        <option value="seaboard_chromatic">Seaboard Chromatic</option>
+        <option value="monk_everything">Monk</option>
+        <option value="blues_elvin">Coltrane</option>
+        <option value="seaboard_chromatic">Synth Chromatic</option>
         <option value="boyrei">Ali Farka Touré</option>
         <option value="chopin_nocturne">Chopin Nocturne</option>
         <option value="track_jam">Custom Audio Track</option>

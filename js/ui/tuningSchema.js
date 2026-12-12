@@ -57,7 +57,17 @@ export const SECTIONS_BY_PAGE = {
         },
         { id: 'windMode', type: 'select', label: 'Wind Source', desc: 'Live 80m Open-Meteo or fixed wind', options: [['live', 'Live (Open-Meteo 80m)'], ['0', 'Calm (0 mph)'], ['10', 'Light Breeze (10 mph)'], ['20', 'Strong Wind (20 mph)'], ['30', 'Gale / Slope Soaring (30 mph)']] },
         { id: 'lightingMode', type: 'select', label: 'Sky Lighting', desc: 'Daylight sun & clouds or dusk mode', options: [['day', 'Daylight (Sun & Clouds)'], ['night', 'Dusk / Night']] },
-        { id: 'heliModel', type: 'select', label: 'Airframe Model', desc: '700-class canopy & frame style', options: [['pro700', 'Pro 700-Class (Q700 Orange / Carbon)'], ['classic', 'Classic Pod & Boom (Amber)']] },
+        {
+          id: 'heliModel',
+          type: 'select',
+          label: 'Airframe Model',
+          desc: '700-class canopy or articulated Rock Pigeon',
+          options: [
+            ['pro700', 'Pro 700-Class (Q700 Orange / Carbon)'],
+            ['classic', 'Classic Pod & Boom (Amber)'],
+            ['pigeon', 'Rock Pigeon (Articulated Bird)']
+          ]
+        },
         { id: 'heliScale', type: 'range', label: 'Visual Heli Scale', desc: 'Visual aircraft size only (does not alter physics)', min: 1.0, max: 1.8, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` },
         { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` }
       ]
@@ -67,79 +77,6 @@ export const SECTIONS_BY_PAGE = {
     {
       title: 'Custom Audio Track',
       items: [
-        {
-          id: 'loadTrackFile',
-          type: 'file',
-          accept: 'audio/*',
-          label: 'Load Audio Track',
-          desc: 'Select a local MP3/WAV/OGG file to modulate with flight dynamics',
-          btnText: 'Choose Audio File...'
-        }
-      ]
-    },
-    {
-      title: 'Chromatic & Synthesis Tuning',
-      items: [
-        { id: 'seaboardSnap', type: 'range', label: 'Seaboard Note Snap', desc: '0% fretless slide • 100% discrete steps + bends', min: 0, max: 100, step: 5, fmt: (v) => `${v}%` }
-      ]
-    }
-  ],
-  env: [
-    {
-      title: 'Field & Atmosphere',
-      items: [
-        {
-          id: 'setLaunchHere',
-          type: 'button',
-          action: 'setLaunchHere',
-          label: 'Launch Pad Location',
-          desc: 'Moves the helipad & reset point to the heli’s current X/Z ground position (saved per field)',
-          btnText: 'Set Launch Point Here',
-          btnClass: 'active-ok',
-          fmtValue: (cfg) => {
-            const p = getLaunchPad(cfg);
-            return `X:${p.x.toFixed(1)}m  Z:${p.z.toFixed(1)}m`;
-          }
-        },
-        { id: 'windMode', type: 'select', label: 'Wind Source', desc: 'Live 80m Open-Meteo or fixed wind', options: [['live', 'Live (Open-Meteo 80m)'], ['0', 'Calm (0 mph)'], ['10', 'Light Breeze (10 mph)'], ['20', 'Strong Wind (20 mph)'], ['30', 'Gale / Slope Soaring (30 mph)']] },
-        { id: 'lightingMode', type: 'select', label: 'Sky Lighting', desc: 'Daylight sun & clouds or dusk mode', options: [['day', 'Daylight (Sun & Clouds)'], ['night', 'Dusk / Night']] },
-        { id: 'heliModel', type: 'select', label: 'Airframe Model', desc: '700-class canopy & frame style', options: [['pro700', 'Pro 700-Class (Q700 Orange / Carbon)'], ['classic', 'Classic Pod & Boom (Amber)']] },
-        { id: 'heliScale', type: 'range', label: 'Visual Heli Scale', desc: 'Visual aircraft size only (does not alter physics)', min: 1.0, max: 1.8, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` },
-        { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` }
-      ]
-    }
-  ],
-  audio: [
-    {
-      title: 'Audio Context & Routing',
-      items: [
-        {
-          id: 'audioMode',
-          type: 'select',
-          label: 'Output Mode [M]',
-          desc: 'Starts muted by default; selection persists across updates & resets',
-          options: [
-            ['off', 'Muted / Off'],
-            ['rotor', 'Rotor Synth Only'],
-            ['music', 'Music Only'],
-            ['all', 'Music + Rotor']
-          ]
-        },
-        {
-          id: 'scaleId',
-          type: 'select',
-          label: 'Interactive Sound / Scale',
-          desc: 'Flight-reactive synth engine or loaded audio track',
-          options: [
-            ['monk_everything', 'Monk: Whole-Tone & Bebop'],
-            ['mingus_soul', 'Mingus: Gospel & Blues'],
-            ['blues_elvin', 'Coltrane / Elvin Modal'],
-            ['seaboard_chromatic', 'Seaboard Chromatic'],
-            ['boyrei', 'Kora: Boyrei'],
-            ['jarabi', 'Kora: Jarabi'],
-            ['track_jam', 'Custom Audio Track']
-          ]
-        },
         {
           id: 'loadTrackFile',
           type: 'file',

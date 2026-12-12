@@ -5,6 +5,7 @@ import { TerrainMesh } from './terrainMesh.js';
 import { HeliModel } from './heliModel.js';
 import { WindField } from './windField.js';
 import { SkyEnvironment } from './skyEnvironment.js';
+import { SwiftMurmuration } from './swiftMurmuration.js';
 
 const DOWN_VEC = new THREE.Vector3(0, -1, 0);
 const RAY_ORIGIN = new THREE.Vector3();
@@ -31,6 +32,7 @@ export class ThreeRenderer {
     this.terrain = new TerrainMesh(this.scene);
     this.heliModel = new HeliModel(this.scene);
     this.windField = new WindField(this.scene);
+    this.murmuration = new SwiftMurmuration(this.scene);
 
     this.setLightingMode('day');
     this.resize();
@@ -101,16 +103,17 @@ export class ThreeRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  render(heli, windMph, dt) {
+  render(heli, windMph, dt, sticks = null) {
     if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
     this.sky.update(this.pilotPos.x, this.pilotPos.z, windMph, dt, heli.x, heli.z);
     this.terrain.update(heli.x, heli.z);
     this.windField.update(heli.x, heli.z, windMph, dt);
+    this.murmuration.update(heli, dt, sticks, this.heliModel?.currentStyle);
 
     // Raycast exact rendered ground beneath the heli so drop shadow never floats on cliff edges
     const heliGround = this.sampleRenderedGround(heli.x, heli.z);
     heli.renderedGroundY = heliGround.y;
-    this.heliModel.update(heli, heliGround);
+    this.heliModel.update(heli, heliGround, dt, sticks);
 
     // Keep pilot on high ground: follow horizontally beyond 55m ONLY if destination stays on safe, non-cliff terrain
     const dx = heli.x - this.pilotPos.x;
