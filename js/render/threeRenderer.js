@@ -21,7 +21,7 @@ export class ThreeRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(52, 1, 0.4, 2400);
+    this.camera = new THREE.PerspectiveCamera(52, 1, 0.4, 14000);
     const stand = getPilotStandPos(10.0);
     this.pilotPos = new THREE.Vector3(stand.x, terrainHeight(stand.x, stand.z) + 1.95, stand.z);
     this.camZoom = 1.0;

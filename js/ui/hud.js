@@ -6,6 +6,9 @@ export class HudController {
     this.spd = document.getElementById('hudSpd');
     this.vsi = document.getElementById('hudVsi');
     this.banner = document.getElementById('statusBanner');
+
+    this.lastMsg = '';
+    this.msgShownAt = 0;
   }
 
   update(heli) {
@@ -19,13 +22,29 @@ export class HudController {
     const vSign = vsiFps >= 0 ? '+' : '';
     this.vsi.textContent = `${vSign}${vsiFps.toFixed(1)} ft/s`;
 
-    if (heli.statusMsg) {
-      this.banner.textContent = heli.statusMsg;
-      this.banner.classList.remove('hidden');
-      this.banner.classList.toggle('crashed', heli.crashed);
+    const msg = heli.statusMsg || '';
+    if (msg !== this.lastMsg) {
+      this.lastMsg = msg;
+      this.msgShownAt = msg ? performance.now() : 0;
+    }
+
+    if (msg) {
+      const elapsed = performance.now() - this.msgShownAt;
+      if (elapsed >= 2500) {
+        heli.statusMsg = '';
+        this.lastMsg = '';
+        this.msgShownAt = 0;
+        this.banner.classList.add('hidden');
+        this.banner.classList.remove('fading', 'crashed');
+      } else {
+        this.banner.textContent = msg;
+        this.banner.classList.remove('hidden');
+        this.banner.classList.toggle('crashed', heli.crashed);
+        this.banner.classList.toggle('fading', elapsed >= 2000);
+      }
     } else {
       this.banner.classList.add('hidden');
-      this.banner.classList.remove('crashed');
+      this.banner.classList.remove('fading', 'crashed');
     }
   }
 }

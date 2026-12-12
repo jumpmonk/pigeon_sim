@@ -1,4 +1,4 @@
-import { PRESETS, saveConfig, resetConfig } from '../core/config.js';
+import { PRESETS, getPresetValues, saveConfig, resetConfig } from '../core/config.js';
 import { PAGES } from './tuningSchema.js';
 import { buildRadioPage } from './radioPage.js';
 import { buildTuningPage } from './tuningPage.js';
@@ -12,7 +12,8 @@ export class SettingsPanel {
     this.drawer = document.getElementById('tuningDrawer');
     this.body = document.getElementById('drawerBody');
     this.presetSel = document.getElementById('presetSel');
-    this.activePage = 'radio';
+    const validPages = new Set(PAGES.map((p) => p.id));
+    this.activePage = validPages.has(cfg.lastTuningPage) ? cfg.lastTuningPage : 'radio';
     this.binder = new RadioBinder(this);
 
     this.buildTabs();
@@ -66,6 +67,8 @@ export class SettingsPanel {
       btn.textContent = p.label;
       btn.addEventListener('click', () => {
         this.activePage = p.id;
+        this.cfg.lastTuningPage = p.id;
+        saveConfig(this.cfg);
         this.binder.target = null;
         this.render();
       });
@@ -78,8 +81,15 @@ export class SettingsPanel {
     document.getElementById('tuningBtn')?.addEventListener('click', () => this.toggle());
     document.getElementById('closeDrawerBtn')?.addEventListener('click', () => this.close());
     document.getElementById('resetDefaultsBtn')?.addEventListener('click', () => {
-      const fresh = resetConfig(this.cfg);
-      Object.assign(this.cfg, fresh);
+      if (this.activePage === 'heli') {
+        const targetPreset = PRESETS[this.cfg.preset] ? this.cfg.preset : 'smack';
+        this.cfg.preset = targetPreset;
+        Object.assign(this.cfg, getPresetValues(targetPreset, this.cfg.radioProfile));
+        saveConfig(this.cfg);
+      } else {
+        const fresh = resetConfig(this.cfg);
+        Object.assign(this.cfg, fresh);
+      }
       this.syncPresetDropdown();
       this.render();
       this.onChange(this.cfg);
@@ -88,7 +98,7 @@ export class SettingsPanel {
       const key = e.target.value;
       if (PRESETS[key]) {
         this.cfg.preset = key;
-        Object.assign(this.cfg, PRESETS[key].values);
+        Object.assign(this.cfg, getPresetValues(key, this.cfg.radioProfile));
         saveConfig(this.cfg);
         this.render();
         this.onChange(this.cfg);

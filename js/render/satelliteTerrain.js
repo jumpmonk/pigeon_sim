@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 const SAT_SITES = {
-  gorge: { lat: 45.6801, lon: -121.3008, zoom: 17, baseOffset: 12.0 },
+  gorge: { lat: 45.6801, lon: -121.3008, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
   sahel: { lat: 14.4120, lon: -3.5920, zoom: 17, baseOffset: 10.0 },
-  everest: { lat: 27.9862, lon: 86.9248, zoom: 17, baseOffset: 12.0 },
+  everest: { lat: 27.9862, lon: 86.9248, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
   mars_jezero: { lat: 18.4450, lon: 77.4500, zoom: 11, baseOffset: 14.0, isMars: true }
 };
 
@@ -41,7 +41,8 @@ export function sampleSatelliteElevation(region, wx, wz) {
 
   const u = (wx - site.minWx) / site.worldSpanX;
   const v = (wz - site.minWz) / site.worldSpanZ;
-  if (u < 0 || u > 1 || v < 0 || v > 1) return site.baseOffset;
+  const cu = Math.max(0.001, Math.min(0.999, u));
+  const cv = Math.max(0.001, Math.min(0.999, v));
 
   const gx = u * (site.gridW - 1);
   const gz = v * (site.gridH - 1);
@@ -72,7 +73,7 @@ export async function loadSatelliteSite(region) {
   const earthCircumference = 40075016.686;
   const metersPerTile = (earthCircumference * Math.cos((cfg.lat * Math.PI) / 180)) / Math.pow(2, cfg.zoom);
   const tilePx = 256;
-  const radiusTiles = 2; // 5x5 tiles (~7.5 km x 7.5 km) so full river & opposite shore are visible
+  const radiusTiles = cfg.radiusTiles || 2;
   const gridTiles = radiusTiles * 2 + 1;
   const fullPx = tilePx * gridTiles;
 

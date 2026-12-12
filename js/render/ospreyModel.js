@@ -164,38 +164,57 @@ export function buildOspreyRig() {
   group.add(buildStreamlinedFuselage(bodyMat));
 
   // 2. Smoothly blended neck & sculpted raptor head
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.118, 0.26, 24), whiteMat);
-  neck.position.set(0.41, 0.13, 0);
-  neck.rotation.z = -0.58;
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0.33, 0.095, 0);
+
+  // Smoothly tapered, rounded-base neck collar so no hard cylinder edge shows when extended
+  const neckPts = [
+    new THREE.Vector2(0.001, -0.18),
+    new THREE.Vector2(0.095, -0.15),
+    new THREE.Vector2(0.132, -0.08),
+    new THREE.Vector2(0.122, 0.00),
+    new THREE.Vector2(0.096, 0.08),
+    new THREE.Vector2(0.074, 0.15),
+    new THREE.Vector2(0.001, 0.17)
+  ];
+  const neckGeo = new THREE.LatheGeometry(neckPts, 28);
+  neckGeo.scale(0.92, 1.0, 0.86);
+  neckGeo.computeVertexNormals();
+  const neck = new THREE.Mesh(neckGeo, whiteMat);
+  neck.position.set(0.05, 0.02, 0);
+  neck.rotation.z = -0.62;
 
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.094, 24, 18), headMat);
   head.scale.set(1.36, 0.94, 0.88);
-  head.position.set(0.51, 0.23, 0);
+  head.position.set(0.17, 0.135, 0);
 
   const crest = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.11, 14), whiteMat);
   crest.rotation.z = Math.PI * 0.64;
-  crest.position.set(0.40, 0.275, 0);
+  crest.position.set(0.06, 0.18, 0);
 
   const cere = new THREE.Mesh(new THREE.SphereGeometry(0.026, 14, 12), cereMat);
   cere.scale.set(1.2, 0.88, 1.05);
-  cere.position.set(0.61, 0.226, 0);
+  cere.position.set(0.27, 0.131, 0);
 
   const upperBeak = new THREE.Mesh(new THREE.ConeGeometry(0.023, 0.105, 14), beakMat);
   upperBeak.rotation.z = -Math.PI * 0.56;
-  upperBeak.position.set(0.665, 0.216, 0);
+  upperBeak.position.set(0.325, 0.121, 0);
 
   const hookTip = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.042, 12), beakMat);
   hookTip.rotation.z = -Math.PI * 0.88;
-  hookTip.position.set(0.71, 0.196, 0);
-  group.add(neck, head, crest, cere, upperBeak, hookTip);
+  hookTip.position.set(0.37, 0.101, 0);
+
+  headGroup.add(neck, head, crest, cere, upperBeak, hookTip);
 
   Array.of(-1, 1).forEach((side) => {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 12), eyeMat);
-    eye.position.set(0.545, 0.246, side * 0.074);
+    eye.position.set(0.205, 0.151, side * 0.074);
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 10), pupilMat);
-    pupil.position.set(0.549, 0.246, side * 0.084);
-    group.add(eye, pupil);
+    pupil.position.set(0.209, 0.151, side * 0.084);
+    headGroup.add(eye, pupil);
   });
+
+  group.add(headGroup);
 
   // 3. Smoothly beveled tail fan
   const tailGroup = new THREE.Group();
@@ -288,7 +307,7 @@ export function buildOspreyRig() {
   });
   group.add(legsGroup);
 
-  return { group, leftWing, rightWing, tailGroup, legsGroup, head };
+  return { group, leftWing, rightWing, tailGroup, legsGroup, headGroup };
 }
 
 export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
@@ -337,7 +356,11 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   rig.legsGroup.position.x = tuck * -0.10;
   rig.legsGroup.position.y = tuck * 0.08;
 
-  rig.head.position.y = 0.23 + (inAir ? -wave * 0.012 : Math.sin(phase * 0.5) * 0.008);
+  // Extend and lower head/neck forward in flight into a streamlined hunting posture
+  const flightPosture = inAir ? 1.0 : 0.0;
+  rig.headGroup.position.x = 0.33 + flightPosture * 0.065;
+  rig.headGroup.position.y = 0.095 - flightPosture * 0.052 + (inAir ? -wave * 0.010 : Math.sin(phase * 0.5) * 0.006);
+  rig.headGroup.rotation.z = -flightPosture * 0.34;
   rig.tailGroup.rotation.z = 0.04 + pitchCmd * 0.34;
   rig.tailGroup.rotation.x = rollCmd * 0.22;
   rig.tailGroup.scale.z = 1.0 + Math.max(0, colNorm) * 0.35 + Math.max(0, pitchCmd) * 0.25;

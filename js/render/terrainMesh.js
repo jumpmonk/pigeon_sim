@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight, getTerrainRegion } from '../core/math.js';
+import { terrainHeight, getTerrainRegion, terrainNormal } from '../core/math.js';
 import { getLaunchPadState } from '../core/launchPad.js';
 import { isSatelliteRegion, getCachedSatelliteSite } from './satelliteTerrain.js';
 
@@ -43,7 +43,7 @@ function createGroundTexture() {
 
 export class TerrainMesh {
   constructor(scene) {
-    this.geo = new THREE.PlaneGeometry(2200, 2200, 192, 192);
+    this.geo = new THREE.PlaneGeometry(12000, 12000, 256, 256);
     this.geo.rotateX(-Math.PI / 2);
 
     const count = this.geo.attributes.position.count;
@@ -66,19 +66,6 @@ export class TerrainMesh {
     scene.add(this.mesh);
 
     const initPad = getLaunchPadState();
-    this.pad = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.75, 1.85, 0.05, 32),
-      new THREE.MeshStandardMaterial({ color: '#39424e', roughness: 0.85 })
-    );
-    this.pad.position.set(initPad.x, terrainHeight(initPad.x, initPad.z) + 0.02, initPad.z);
-    scene.add(this.pad);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.25, 1.42, 32).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: '#d4943a', side: THREE.DoubleSide })
-    );
-    ring.position.y = 0.03;
-    this.pad.add(ring);
 
     this.lastSnapX = NaN;
     this.lastSnapZ = NaN;
@@ -132,7 +119,6 @@ export class TerrainMesh {
     }
 
     this.mesh.position.set(snapX, 0, snapZ);
-    this.pad.position.set(pad.x, terrainHeight(pad.x, pad.z) + 0.02, pad.z);
     const pos = this.geo.attributes.position;
     const uv = this.geo.attributes.uv;
     const col = this.geo.attributes.color;

@@ -3,6 +3,7 @@ import { JellyfishField } from './jellyfishField.js';
 import { MarsVolcanism } from './marsVolcanism.js';
 import { MarsPlanets } from './marsPlanets.js';
 import { MarsExplorers } from './marsExplorers.js';
+import { EverestSnow } from './everestSnow.js';
 
 function createSkyShaderMaterial() {
   return new THREE.ShaderMaterial({
@@ -67,7 +68,7 @@ export class SkyEnvironment {
     this.elapsed = 0;
 
     this.skyMat = createSkyShaderMaterial();
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(2200, 64, 48), this.skyMat);
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(13000, 64, 48), this.skyMat);
     scene.add(this.skyDome);
 
     const sunTex = createRadialTexture([
@@ -110,6 +111,7 @@ export class SkyEnvironment {
     this.marsVolcano = new MarsVolcanism(scene);
     this.marsPlanets = new MarsPlanets(scene);
     this.marsExplorers = new MarsExplorers(scene);
+    this.everestSnow = new EverestSnow(scene);
   }
 
   setRegion(region, hemiLight, sunLight) {
@@ -125,6 +127,7 @@ export class SkyEnvironment {
     this.marsVolcano.setVisible(isMars);
     this.marsPlanets.setVisible(isMars);
     this.marsExplorers.setVisible(isMars);
+    this.everestSnow.setVisible(this.region === 'everest');
     const u = this.skyMat.uniforms;
 
     if (isTrench) {
@@ -172,7 +175,8 @@ export class SkyEnvironment {
     u.uHorizon.value.set(isDay ? '#b9daf8' : '#162030');
     u.uGround.value.set(isDay ? '#64748b' : '#090c12');
     this.scene.background = new THREE.Color(isDay ? '#b9daf8' : '#0c1017');
-    this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? 0.00035 : 0.0020);
+    const dayFog = this.region === 'everest' ? 0.00009 : this.region === 'gorge' ? 0.00014 : 0.00035;
+    this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? dayFog : 0.0020);
     hemiLight.color.set(isDay ? '#e0f2fe' : '#8cb4d8');
     hemiLight.groundColor.set(isDay ? '#6b5b45' : '#2c241d');
     hemiLight.intensity = isDay ? 1.48 : 1.05;
@@ -190,6 +194,7 @@ export class SkyEnvironment {
     this.marsVolcano.update(windMph, dt);
     this.marsPlanets.update(pilotX, pilotZ, dt);
     this.marsExplorers.update(heliX, heliZ, dt);
+    this.everestSnow.update(pilotX, pilotZ, windMph, dt);
 
     if (!this.cloudGroup.visible) return;
     const windDrift = Math.max(2.5, windMph * 0.45);

@@ -12,6 +12,16 @@
   font-weight: 600;
   z-index: 15;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+.status-banner.fading {
+  opacity: 0;
+}
+
+.status-banner.hidden {
+  display: none !important;
 }
 
 .status-banner.crashed {
@@ -217,10 +227,11 @@
 
 .hud-bar {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, 1fr) auto;
+  align-items: center;
   background: var(--bg-panel);
   border-top: 1px solid var(--border-subtle);
-  padding: 8px 16px;
+  padding: 5px 16px;
   gap: 10px;
 }
 
@@ -243,20 +254,10 @@
   color: var(--text-main);
 }
 
-.help-bar {
+.hud-actions {
   display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 5px 16px;
-  font-size: 0.72rem;
-  color: var(--text-dim);
-  background: #0a0e14;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.help-bar b {
-  color: var(--text-main);
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .radio-card {
@@ -321,4 +322,178 @@
 
 .drawer.hidden {
   display: none !important;
+}
+
+.welcome-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 75%;
+  height: 75%;
+  background: rgba(14, 18, 26, 0.78);
+  border: 1px solid rgba(107, 154, 196, 0.35);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  z-index: 30;
+  transition: opacity 0.25s ease;
+}
+
+.welcome-overlay.hidden {
+  display: none !important;
+}
+
+.welcome-card {
+  max-width: 560px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.welcome-card h1 {
+  margin: 0;
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text);
+}
+
+.welcome-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  color: var(--accent);
+}
+
+.welcome-credit {
+  margin: 0.35rem 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--dim);
+}
+
+.welcome-note {
+  margin: 0.4rem 0 0.6rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.welcome-note b {
+  color: var(--warn);
+}
+
+.welcome-btn {
+  padding: 0.48rem 1.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  background: rgba(107, 154, 196, 0.2);
+  border: 1px solid var(--accent);
+  color: var(--text);
+}
+
+.welcome-btn:hover {
+  background: rgba(107, 154, 196, 0.35);
+}
+
+
+
+.help-footer-btn {
+  padding: 0.16rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--accent);
+  border-color: rgba(107, 154, 196, 0.45);
+}
+
+.help-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 14, 20, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 35;
+}
+
+.help-modal.hidden {
+  display: none !important;
+}
+
+.help-modal-card {
+  width: 680px;
+  max-width: 94vw;
+  max-height: 84vh;
+  background: rgba(19, 25, 36, 0.98);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+.help-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.help-modal-head h2 {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+
+.help-modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--text);
+  user-select: text;
+}
+
+.help-sec h3 {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 3px;
+}
+
+.help-sec p {
+  margin: 0 0 6px;
+  color: var(--dim);
+}
+
+.help-sec ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.help-sec b {
+  color: var(--text);
 }

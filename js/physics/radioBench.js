@@ -42,5 +42,4 @@ export function stepRadioBench(heli, dt, sticks) {
 
   heli.mastWorld = Q.rotateVec(heli.q, Array.of(0, 1, 0));
   heli.upright = heli.mastWorld[1] >= 0;
-  heli.statusMsg = 'RADIO BENCH PREVIEW • Live Stick & Switch Test';
 }

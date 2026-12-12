@@ -43,7 +43,7 @@
     <div class="toolbar">
       <label for="modelSel" class="badge">Model</label>
       <select id="modelSel" title="Airframe Model">
-        <option value="pro700">Pro 700-Class</option>
+        <option value="pro700">Q700 - ish</option>
         <option value="classic">Classic Pod &amp; Boom</option>
         <option value="pigeon">Rock Pigeon</option>
         <option value="osprey">Osprey</option>
@@ -62,7 +62,6 @@
         <option value="smack">Smack 3D</option>
         <option value="standard3d">Standard 3D</option>
         <option value="sport">Scale / Sport</option>
-        <option value="auto">Auto Trainer</option>
         <option value="user">User (Custom)</option>
       </select>
       <label for="audioSel" class="badge">Audio [M]</label>
@@ -79,9 +78,10 @@
         <option value="seaboard_chromatic">Synth Chromatic</option>
         <option value="boyrei">Ali Farka Touré</option>
         <option value="chopin_nocturne">Chopin Nocturne</option>
+        <option value="g3_11">G3 11</option>
         <option value="track_jam">Custom Audio Track</option>
       </select>
-      <button id="holdBtn" type="button">Throttle Hold: OFF [Space]</button>
+      <button id="holdBtn" type="button">Hold [Space]</button>
       <button id="resetBtn" type="button">Reset [R]</button>
       <button id="tuningBtn" type="button">Tuning [F]</button>
     </div>
@@ -90,6 +90,15 @@
   <main class="viewport-wrap">
     <canvas id="glCanvas"></canvas>
     <div id="statusBanner" class="status-banner hidden"></div>
+    <div id="welcomeOverlay" class="welcome-overlay" role="dialog" aria-modal="true">
+      <div class="welcome-card">
+        <h1>PIGEON SIM</h1>
+        <p class="welcome-sub">AN RC HELICOPTER AVIARY AND MUSICAL INTERFACE</p>
+        <p class="welcome-credit">conceived and coded by ben green</p>
+        <p class="welcome-note">Runs in browser. Uses USB radio interface. See <b>Tuning -&gt; Radio Setup</b> to get started.</p>
+        <button id="welcomeEnterBtn" type="button" class="welcome-btn">Enter Sim</button>
+      </div>
+    </div>
 
     <aside id="tuningDrawer" class="drawer hidden">
       <div class="drawer-header">
@@ -102,6 +111,50 @@
         <button id="resetDefaultsBtn" type="button">Reset Defaults</button>
       </div>
     </aside>
+    <div id="helpModal" class="help-modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="help-modal-card">
+        <div class="help-modal-head">
+          <h2 id="helpModalTitle">PIGEON SIM • Quick Guide</h2>
+          <button id="closeHelpBtn" type="button">✕</button>
+        </div>
+        <div class="help-modal-body">
+          <section class="help-sec">
+            <h3>1. USB Radio &amp; Transmitter Setup</h3>
+            <p>Connect your USB transmitter (Spektrum, Futaba, EdgeTX/ELRS, or Mikado VBar Control), move any stick to wake USB HID, and open <b>Tuning [F] → Radio Setup</b>:</p>
+            <ul>
+              <li><b>Transmitter Profile:</b> Choose <b>Standard USB HID</b> (Spektrum, Futaba, EdgeTX/ELRS) for linear 85–100% throw, or <b>Mikado VBar</b> for 72% throw &amp; curve linearization.</li>
+              <li><b>Bind Channels:</b> Click <b>Bind</b> on Collective, Tail Rudder, Elevator, Aileron, Throttle Hold, and Headspeed Switch, then move the matching stick or switch.</li>
+              <li><b>Calibrate Endpoints:</b> Click <b>Reset Endpoints</b> and stir both sticks into all four corners to auto-detect full Aileron/Elevator/Rudder throw, then click <b>Set Min (-)</b> and <b>Set Max (+)</b> at full low/high Collective.</li>
+            </ul>
+          </section>
+          <section class="help-sec">
+            <h3>2. Controls &amp; Keyboard Shortcuts</h3>
+            <ul>
+              <li><b>Left Stick (Mode 2):</b> <b>W / S</b> Collective Pitch • <b>A / D</b> Tail Rudder</li>
+              <li><b>Right Stick (Mode 2):</b> <b>Up / Down</b> Elevator • <b>Left / Right</b> Aileron</li>
+              <li><b>Shortcuts:</b> <b>Space</b> Throttle Hold (Autorotation) • <b>1 / 2 / 3</b> RPM Banks • <b>R</b> Reset • <b>M</b> Cycle Audio • <b>F</b> Tuning Drawer • <b>? / H</b> Toggle Help</li>
+            </ul>
+          </section>
+          <section class="help-sec">
+            <h3>3. Musical Interface</h3>
+            <ul>
+              <li><b>Monk &amp; Coltrane:</b> Rudder walks basslines, Collective triggers chord voicings, Aileron plays improvisational leads, and Elevator fires harmonic clusters.</li>
+              <li><b>Synth Chromatic:</b> Continuous MPE-style chromatic pitch across Aileron &amp; Rudder with Collective bow/breath dynamics and Elevator filter timbre.</li>
+              <li><b>Ali Farka Touré:</b> Flight-reactive desert blues guitar, djembe percussion, talking drum cyclic accents, and kora arpeggios.</li>
+              <li><b>Chopin Nocturne / G3 11 / Custom Track:</b> Collective sweeps DJ isolator filters, Aileron pans stereo, Elevator/Inverted flight throws dub echo, and Rudder bends tape speed.</li>
+            </ul>
+          </section>
+          <section class="help-sec">
+            <h3>4. Aviary &amp; Flying Sites</h3>
+            <ul>
+              <li><b>Rock Pigeon &amp; Osprey:</b> Wingbeat cadence scales with collective pitch; cyclic pitch/roll articulates wing sweep, dihedral, and tail feathers.</li>
+              <li><b>Osprey + Swifts:</b> A 220-bird swift murmuration orbits your flight path—expanding with positive collective and tightening on negative pitch or Throttle Hold.</li>
+              <li><b>Launch Pad:</b> Move anywhere and click <b>Set Launch Point Here</b> in <b>Tuning [F] → Env Setup</b> to save a custom pad per site.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer class="hud-bar">
@@ -110,13 +163,10 @@
     <div class="hud-cell"><span>ALTITUDE (AGL)</span><strong id="hudAlt">0 ft</strong></div>
     <div class="hud-cell"><span>AIRSPEED</span><strong id="hudSpd">0 mph</strong></div>
     <div class="hud-cell"><span>VERT SPEED</span><strong id="hudVsi">0.0 ft/s</strong></div>
-
+    <div class="hud-actions">
+      <button id="helpBtn" type="button" class="help-footer-btn">Help [?]</button>
+    </div>
   </footer>
-
-  <div class="help-bar">
-    <span>Left Stick (Mode 2): <b>W/S</b> Collective • <b>A/D</b> Tail Yaw</span>
-    <span>Right Stick (Mode 2): <b>Up/Down</b> Elevator • <b>Left/Right</b> Aileron • <b>1/2/3</b> RPM Bank • <b>Space</b> Hold • <b>M</b> Audio • <b>F</b> Tuning</span>
-  </div>
 
   <script type="module" src="js/main.js"></script>
 </body>

@@ -92,7 +92,7 @@ export class HeliPhysics {
     this.agl = 0;
     this.airspeed = 0;
     this.localWindMph = 0;
-    this.pilotPos = { x: stand.x, y: terrainHeight(stand.x, stand.z) + 1.85, z: stand.z };
+    this.pilotPos = { x: stand.x, y: terrainHeight(stand.x, stand.z) + 2.45, z: stand.z };
     alignHeliToGround(this, 1.0);
     this.y = terrainHeight(this.x, this.z) + computeGroundClearance(this);
   }
@@ -137,7 +137,6 @@ export class HeliPhysics {
 
       this.mastWorld = Q.rotateVec(this.q, Array.of(0, 1, 0));
       this.upright = this.mastWorld[1] >= 0;
-      this.statusMsg = 'RADIO BENCH PREVIEW • Live Stick & Switch Test';
       return;
     }
 

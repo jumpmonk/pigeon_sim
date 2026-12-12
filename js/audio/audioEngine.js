@@ -22,7 +22,10 @@ export class AudioEngine {
     this.trackGain = null;
     this.hasTrack = false;
     this.trackName = '';
-    this.builtInTrackUrl = './assets/chopin_nocturne.m4a';
+    this.builtInTracks = {
+      chopin_nocturne: './assets/chopin_nocturne.m4a',
+      g3_11: './assets/g3_11.m4a'
+    };
     this.boyreiBus = null;
     this.bluesBus = null;
     this.monkBus = null;
@@ -117,7 +120,8 @@ export class AudioEngine {
     const boyreiActive = musicOn && this.scaleId === 'boyrei';
 
     if (this.rotor) this.rotor.setEnabled(rotorOn);
-    const isTrackActive = musicOn && ((this.scaleId === 'track_jam' && this.hasTrack) || this.scaleId === 'chopin_nocturne');
+    const isBuiltIn = Boolean(this.builtInTracks[this.scaleId]);
+    const isTrackActive = musicOn && ((this.scaleId === 'track_jam' && this.hasTrack) || isBuiltIn);
     if (this.trackGain) this.trackGain.gain.setTargetAtTime(isTrackActive ? 0.95 : 0, now, 0.04);
     if (this.seaboardBus) this.seaboardBus.gain.setTargetAtTime(musicOn && this.scaleId === 'seaboard_chromatic' ? 1 : 0, now, 0.03);
     if (this.monkBus) this.monkBus.gain.setTargetAtTime(musicOn && this.scaleId === 'monk_everything' ? 1 : 0, now, 0.03);
@@ -131,9 +135,10 @@ export class AudioEngine {
   }
 
   setScale(id) {
-    if (id === 'chopin_nocturne' && this.trackEl && !this.trackEl.src.endsWith('assets/chopin_nocturne.m4a')) {
+    const builtInUrl = this.builtInTracks[id];
+    if (builtInUrl && this.trackEl && !this.trackEl.src.endsWith(builtInUrl.replace('./', ''))) {
       if (this.trackEl.src && this.trackEl.src.startsWith('blob:')) URL.revokeObjectURL(this.trackEl.src);
-      this.trackEl.src = this.builtInTrackUrl;
+      this.trackEl.src = builtInUrl;
     }
     this.scaleId = id;
     this.applyBusRouting();
@@ -189,11 +194,12 @@ export class AudioEngine {
     // 0.02s fast attack on liftoff; 1.0s time-constant (~3.0s full fade-out) on landing or crash
     this.musicGate.gain.setTargetAtTime(inAir && modeAllowsMusic ? 1 : 0, this.ctx.currentTime, inAir ? 0.02 : 1.0);
 
-    if (this.trackEl && (this.hasTrack || this.scaleId === 'chopin_nocturne')) {
-      if (this.scaleId === 'chopin_nocturne' && !this.trackEl.src.endsWith(this.builtInTrackUrl.replace('./', ''))) {
-        this.trackEl.src = this.builtInTrackUrl;
+    const builtInUrl = this.builtInTracks[this.scaleId];
+    if (this.trackEl && (this.hasTrack || builtInUrl)) {
+      if (builtInUrl && !this.trackEl.src.endsWith(builtInUrl.replace('./', ''))) {
+        this.trackEl.src = builtInUrl;
       }
-      const shouldPlayTrack = musicWanted && (this.scaleId === 'track_jam' || this.scaleId === 'chopin_nocturne');
+      const shouldPlayTrack = musicWanted && (this.scaleId === 'track_jam' || Boolean(builtInUrl));
       if (shouldPlayTrack && this.trackEl.paused) {
         this.trackEl.play().catch(() => {});
       } else if (!shouldPlayTrack && !this.trackEl.paused) {
@@ -206,7 +212,7 @@ export class AudioEngine {
       return;
     }
 
-    if (this.scaleId === 'track_jam' || this.scaleId === 'chopin_nocturne') {
+    if (this.scaleId === 'track_jam' || Boolean(this.builtInTracks[this.scaleId])) {
       this.trackFx.update(heli, sticks, this.trackEl);
     } else if (this.scaleId === 'seaboard_chromatic') {
       this.seaboard.update(heli, sticks);

@@ -73,9 +73,6 @@ export function resolveGroundTouchdown(heli, dt, groundY, verticalLift) {
       heli.grounded = true;
       heli.vx = 0;
       heli.vz = 0;
-      if (heli.hold) {
-        heli.statusMsg = `CLEAN 700-CLASS AUTO LANDING (${Math.round(heli.rpm)} RPM) — Press R to reset`;
-      }
     }
   } else {
     heli.crashed = true;

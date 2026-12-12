@@ -7,16 +7,16 @@ const PRESERVED_KEYS = Array.of(
   'rollAxis', 'rollInv', 'rollPeak',
   'holdType', 'holdIndex', 'holdInv',
   'bankType', 'bankIndex', 'bankInv',
-  'deadzone',
-  'audioMode', 'scaleId'
+  'deadzone', 'radioProfile',
+  'audioMode', 'scaleId', 'lastTuningPage'
 );
 
 export const DEFAULT_LAUNCH_PADS = {
-  gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+  gorge: { x: 15.0, z: -18.0, heading: 2.55 },
   sahel: { x: 0, z: 12.0, heading: 0 },
   everest: { x: 0, z: 12.0, heading: 1.35 },
   mars_jezero: { x: 0, z: 12.0, heading: 1.45 },
-  mariana_trench: { x: 0, z: 12.0, heading: 1.57 }
+  mariana_trench: { x: 0, z: 12.0, heading: 2.36 }
 };
 
 export const PRESETS = {
@@ -44,37 +44,45 @@ export const PRESETS = {
       autoDragScale: 90, flareGain: 115, windmillGain: 115, vrsPenalty: 85
     }
   },
-  auto: {
-    label: 'Auto Trainer',
-    values: {
-      rpm: 2000, style: 55, maxCollectiveDeg: 12.0, collectivePop: 95,
-      cyclicRate: 495, yawRate: 540, collectiveExpo: 5, cyclicExpo: 22, yawExpo: 25,
-      autoDragScale: 85, flareGain: 125, windmillGain: 125, vrsPenalty: 90
-    }
-  }
 };
+
+
+export function getPresetValues(presetKey, radioProfile = 'spektrum') {
+  const base = (PRESETS[presetKey] || PRESETS.smack).values;
+  if (radioProfile !== 'vbar') return { ...base };
+  // VBar Control Classic: boost FBL stop-gain & reduce double-stacked center expo for crisp hard stops
+  return {
+    ...base,
+    style: Math.min(100, base.style + 18),
+    collectivePop: Math.min(170, base.collectivePop + 10),
+    collectiveExpo: -35,
+    cyclicExpo: Math.max(0, Math.round(base.cyclicExpo * 0.45)),
+    yawExpo: Math.max(0, Math.round(base.yawExpo * 0.45))
+  };
+}
 
 export const DEFAULT_CONFIG = {
   preset: 'smack',
   ...PRESETS.smack.values,
-  region: 'gorge',
+  region: 'mariana_trench',
   launchPads: {
-    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    gorge: { x: 15.0, z: -18.0, heading: 2.55 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   },
-  windMode: 'live', cameraZoom: 1.0, heliScale: 1.35, heliModel: 'pro700',
-  lightingMode: 'day', seaboardSnap: 68, audioMode: 'off', scaleId: 'monk_everything',
+  windMode: '0', cameraZoom: 1.0, heliScale: 1.35, heliModel: 'pigeon',
+  lightingMode: 'day', seaboardSnap: 68, audioMode: 'music', scaleId: 'g3_11',
   synthMode: 'fm', scaleKey: 'minorPent',
-  colAxis: 1, colInv: true, colMin: -0.85, colMax: 0.85,
-  yawAxis: 0, yawInv: false, yawPeak: 0.85,
-  pitchAxis: 3, pitchInv: true, pitchPeak: 0.85,
-  rollAxis: 2, rollInv: false, rollPeak: 0.85,
+  colAxis: 1, colInv: true, colMin: -0.58, colMax: 0.58,
+  yawAxis: 0, yawInv: false, yawPeak: 0.55,
+  pitchAxis: 3, pitchInv: true, pitchPeak: 0.55,
+  rollAxis: 2, rollInv: false, rollPeak: 0.55,
   holdType: 'button', holdIndex: 4, holdInv: false,
   bankType: 'none', bankIndex: -1, bankInv: false,
-  deadzone: 0.04
+  deadzone: 0.04,
+  radioProfile: 'spektrum'
 };
 
 export function getLaunchPad(cfg) {
@@ -95,7 +103,7 @@ export function loadConfig() {
       return {
         ...DEFAULT_CONFIG,
         launchPads: {
-    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    gorge: { x: 15.0, z: -18.0, heading: 2.55 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
@@ -110,7 +118,7 @@ export function loadConfig() {
       ...DEFAULT_CONFIG,
       ...parsed,
       launchPads: {
-    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    gorge: { x: 15.0, z: -18.0, heading: 2.55 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
@@ -121,7 +129,7 @@ export function loadConfig() {
     return {
       ...DEFAULT_CONFIG,
       launchPads: {
-    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
+    gorge: { x: 15.0, z: -18.0, heading: 2.55 },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
@@ -140,15 +148,18 @@ export function resetConfig(currentCfg = null) {
   if (currentCfg) {
     PRESERVED_KEYS.forEach((k) => { if (currentCfg[k] !== undefined) preserved[k] = currentCfg[k]; });
   }
+  const radioProfile = preserved.radioProfile || DEFAULT_CONFIG.radioProfile;
+  const presetValues = getPresetValues('smack', radioProfile);
   const next = {
     ...DEFAULT_CONFIG,
+    ...presetValues,
     launchPads: {
-    gorge: { x: 34.0, z: -6.28, heading: 2.65 },
-    sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
-    everest: { ...DEFAULT_LAUNCH_PADS.everest },
-    mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
-    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
-  },
+      gorge: { x: 15.0, z: -18.0, heading: 2.55 },
+      sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
+      everest: { ...DEFAULT_LAUNCH_PADS.everest },
+      mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
+      mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
+    },
     ...preserved
   };
   saveConfig(next);

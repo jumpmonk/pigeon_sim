@@ -1,3 +1,4 @@
+import { getPresetValues } from '../core/config.js';
 const CHANNELS = [
   { key: 'col', label: 'Collective', prompt: 'Push Collective FULL UP (+)' },
   { key: 'yaw', label: 'Tail Rudder', prompt: 'Push Rudder FULL RIGHT (+)' },
@@ -39,6 +40,57 @@ export function buildRadioPage(panel) {
   panel.txSubEl = txSub;
   txCard.append(txHead, txSub);
   sec.appendChild(txCard);
+  // Transmitter Hardware Profile Card (Spektrum vs Mikado VBar Control Classic)
+  const profCard = document.createElement('div');
+  profCard.className = 'radio-card';
+  const profHead = document.createElement('div');
+  profHead.className = 'radio-card-head';
+  const profLeft = document.createElement('div');
+  const profTitle = document.createElement('div');
+  profTitle.className = 'radio-card-title';
+  profTitle.textContent = 'Transmitter Profile';
+  const profSub = document.createElement('div');
+  profSub.className = 'radio-card-sub';
+  profSub.textContent = panel.cfg.radioProfile === 'vbar'
+    ? 'Mikado VBar (Classic/Touch/EVO): 72% USB throw + curve linearization'
+    : 'Spektrum / Futaba / ELRS: 85–100% linear USB HID curve';
+  profLeft.append(profTitle, profSub);
+
+  const profSel = document.createElement('select');
+  profSel.style.maxWidth = '155px';
+  Array.of(
+    ['spektrum', 'Spektrum / Futaba / ELRS'],
+    ['vbar', 'Mikado VBar (Classic / Touch / EVO)']
+  ).forEach(([val, lbl]) => {
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = lbl;
+    profSel.appendChild(opt);
+  });
+  profSel.value = panel.cfg.radioProfile || 'spektrum';
+  profSel.addEventListener('change', () => {
+    const mode = profSel.value;
+    const peak = mode === 'vbar' ? 0.72 : 0.85;
+    const colEp = mode === 'vbar' ? 0.74 : 0.85;
+    const isVbar = panel.cfg.radioProfile === 'vbar';
+      const basePeak = isVbar ? 0.72 : 0.85;
+      const baseCol = isVbar ? 0.74 : 0.85;
+      ['colPeak', 'yawPeak', 'pitchPeak', 'rollPeak'].forEach((k) => { panel.cfg[k] = basePeak; });
+      panel.cfg.colMin = -baseCol;
+      panel.cfg.colMax = baseCol;
+    panel.cfg.radioProfile = mode;
+    if (panel.cfg.preset && panel.cfg.preset !== 'user') {
+      Object.assign(panel.cfg, getPresetValues(panel.cfg.preset, mode));
+    }
+    panel.updateField('radioProfile', mode);
+    panel.render();
+    profSel.blur();
+  });
+
+  profHead.append(profLeft, profSel);
+  profCard.appendChild(profHead);
+  sec.appendChild(profCard);
+
 
   CHANNELS.forEach((ch) => {
     const isBind = panel.bindTarget === ch.key;
@@ -227,13 +279,30 @@ export function buildRadioPage(panel) {
   epRow.className = 'radio-card-head';
   const epTxt = document.createElement('span');
   epTxt.className = 'radio-card-sub';
-  epTxt.textContent = 'Auto-scales to full stick throw';
-  epRow.append(epTxt, makeBtn('Level Heli', 'active-ok', () => { window.__heliLevelRequest = true; }), makeBtn('Reset Endpoints', '', () => {
-    ['colPeak', 'yawPeak', 'pitchPeak', 'rollPeak'].forEach((k) => { panel.cfg[k] = 0.85; });
-    panel.updateField('colPeak', 0.85);
-    panel.render();
-  }));
+  const rPct = Math.round((panel.cfg.rollPeak || 0.55) * 100);
+  const pPct = Math.round((panel.cfg.pitchPeak || 0.55) * 100);
+  const yPct = Math.round((panel.cfg.yawPeak || 0.55) * 100);
+  epTxt.textContent = `Peaks R:${rPct}% P:${pPct}% Y:${yPct}%`;
 
+  const resetEpBtn = makeBtn(
+    panel._epResetDone ? 'Endpoints Reset ✓' : 'Reset Endpoints',
+    panel._epResetDone ? 'active-ok' : '',
+    () => {
+      ['colPeak', 'yawPeak', 'pitchPeak', 'rollPeak'].forEach((k) => { panel.cfg[k] = 0.52; });
+      panel.cfg.colMin = -0.55;
+      panel.cfg.colMax = 0.55;
+      panel._epResetDone = true;
+      panel.updateField('rollPeak', 0.52);
+      panel.render();
+      clearTimeout(panel._epResetTimer);
+      panel._epResetTimer = setTimeout(() => {
+        panel._epResetDone = false;
+        if (panel.activePage === 'radio') panel.render();
+      }, 1600);
+    }
+  );
+
+  epRow.append(epTxt, makeBtn('Level Heli', '', () => { window.__heliLevelRequest = true; }), resetEpBtn);
   dzCard.append(dzTop, dzInp, epRow);
   sec.appendChild(dzCard);
   panel.body.appendChild(sec);

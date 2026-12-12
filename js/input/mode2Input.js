@@ -22,6 +22,7 @@ export class Mode2Input {
         else if (k === 'r') this.cb.onReset();
         else if (k === 'm') this.cb.onToggleAudio();
         else if (k === 'f') this.cb.onToggleDrawer();
+        else if (k === '?' || k === '/' || k === 'h') this.cb.onToggleHelp?.();
         else if (k === '1') { this.bankCycle = 0; this.cb.onSetBank(1850); }
         else if (k === '2') { this.bankCycle = 1; this.cb.onSetBank(2150); }
         else if (k === '3') { this.bankCycle = 2; this.cb.onSetBank(2300); }
@@ -41,6 +42,15 @@ export class Mode2Input {
     return null;
   }
 
+  applyRadioProfileCurve(v) {
+    if (this.cfg.radioProfile !== 'vbar') return v;
+    // Counteract Mikado VBar Control's built-in ~22% FBL center softening so sim expo doesn't double-stack
+    const mag = Math.abs(v);
+    const antiExpo = 0.22;
+    const linearized = mag * (1 + antiExpo) - Math.pow(mag, 3) * antiExpo;
+    return Math.sign(v) * Math.min(1, Math.max(0, linearized));
+  }
+
   applyDeadzone(v) {
     const dz = Number(this.cfg.deadzone) || 0.04;
     if (Math.abs(v) < dz) return 0;
@@ -54,18 +64,18 @@ export class Mode2Input {
     const mid = (lo + hi) * 0.5;
     const halfSpan = Math.max(0.15, (hi - lo) * 0.5);
     const norm = Math.max(-1, Math.min(1, (dir - mid) / halfSpan));
-    return this.applyDeadzone(norm);
+    return this.applyRadioProfileCurve(this.applyDeadzone(norm));
   }
 
   shapeAxis(raw, inv, peakKey) {
     const absRaw = Math.abs(raw);
-    const curPeak = Number(this.cfg[peakKey]) || 0.85;
+    const curPeak = Number(this.cfg[peakKey]) || 0.55;
     if (absRaw > curPeak && absRaw <= 1.05) {
       this.cfg[peakKey] = Number(absRaw.toFixed(3));
     }
-    const scale = 1.0 / Math.max(0.5, Number(this.cfg[peakKey]) || 0.85);
+    const scale = 1.0 / Math.max(0.35, Number(this.cfg[peakKey]) || 0.55);
     const v = Math.max(-1, Math.min(1, (inv ? -raw : raw) * scale));
-    return this.applyDeadzone(v);
+    return this.applyRadioProfileCurve(this.applyDeadzone(v));
   }
 
   poll(dt) {

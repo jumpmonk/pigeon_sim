@@ -34,7 +34,7 @@ renderer.setLightingMode(cfg.lightingMode);
 const audio = new AudioEngine();
 audio.setSeaboardSnap(cfg.seaboardSnap);
 audio.setMode(cfg.audioMode);
-const removedScales = new Set(['track_jam', 'jarabi', 'mingus_soul']);
+const removedScales = new Set(['track_jam', 'jarabi', 'mingus_soul', 'g2_01']);
 const savedScale = cfg.scaleId && !removedScales.has(cfg.scaleId) ? cfg.scaleId : 'monk_everything';
 cfg.scaleId = savedScale;
 audio.setScale(savedScale);
@@ -69,7 +69,6 @@ function applyRegionChange(nextRegion) {
 
 async function syncRegionAssets(regionId) {
   if (!isSatelliteRegion(regionId)) return;
-  heli.statusMsg = 'LOADING SATELLITE + DEM TILES...';
   try {
     await loadSatelliteSite(regionId);
     if (activeRegion === regionId) {
@@ -79,7 +78,6 @@ async function syncRegionAssets(regionId) {
     }
   } catch (_) {
     if (activeRegion === regionId) {
-      heli.statusMsg = 'SATELLITE TILES OFFLINE • Using Procedural Terrain';
     }
   }
 }
@@ -108,7 +106,7 @@ async function syncWeather(regionId) {
 }
 
 function updateHoldUi() {
-  holdBtn.textContent = heli.hold ? 'Throttle Hold: ON [Space]' : 'Throttle Hold: OFF [Space]';
+  holdBtn.textContent = 'Hold [Space]';
   holdBtn.classList.toggle('active-warn', heli.hold);
 }
 
@@ -129,8 +127,6 @@ function setLaunchPointHere() {
   setLaunchPad(nextX, nextZ, nextHeading);
   renderer.terrain.forceRefresh(heli.x, heli.z);
   renderer.resetCamera(heli);
-  const hdgDeg = Math.round(((nextHeading * 180 / Math.PI) % 360 + 360) % 360);
-  heli.statusMsg = `LAUNCH PAD SET (${nextX.toFixed(1)}m, ${nextZ.toFixed(1)}m @ ${hdgDeg}°)`;
 }
 
 function setHold(next) {
@@ -221,6 +217,7 @@ const input = new Mode2Input(cfg, {
   onReset: resetFlight,
   onToggleAudio: toggleAudio,
   onToggleDrawer: () => settings.toggle(),
+  onToggleHelp: () => toggleHelp(),
   onSetBank: (rpm) => heli.setTargetRpm(rpm)
 });
 
@@ -286,7 +283,37 @@ function frame(now) {
   audio.sync(heli, sticks);
   renderer.render(heli, windMph, frameDt, sticks);
   hud.update(heli);
-  requestAnimationFrame(frame);
+  
+const welcomeOverlay = document.getElementById('welcomeOverlay');
+if (welcomeOverlay) {
+  const dismissWelcome = () => welcomeOverlay.classList.add('hidden');
+  welcomeOverlay.addEventListener('click', dismissWelcome);
+  document.getElementById('welcomeEnterBtn')?.addEventListener('click', dismissWelcome);
+  window.addEventListener('keydown', dismissWelcome, { once: true });
+}
+
+
+const helpModal = document.getElementById('helpModal');
+const helpBtn = document.getElementById('helpBtn');
+const closeHelpBtn = document.getElementById('closeHelpBtn');
+function toggleHelp(force) {
+  if (!helpModal) return;
+  const show = typeof force === 'boolean' ? force : helpModal.classList.contains('hidden');
+  helpModal.classList.toggle('hidden', !show);
+}
+helpBtn?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  toggleHelp();
+  helpBtn.blur();
+});
+closeHelpBtn?.addEventListener('click', () => toggleHelp(false));
+helpModal?.addEventListener('click', (e) => { if (e.target === helpModal) toggleHelp(false); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && helpModal && !helpModal.classList.contains('hidden')) toggleHelp(false);
+});
+
+requestAnimationFrame(frame);
 }
 
 requestAnimationFrame(frame);
