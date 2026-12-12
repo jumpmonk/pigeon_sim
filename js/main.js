@@ -1,3 +1,7 @@
+/**
+ * PIGEON SIM — An RC Helicopter Aviary and Musical Interface
+ * Copyright (c) 2026 Ben Green. All Rights Reserved.
+ */
 import { loadConfig, saveConfig, getLaunchPad } from './core/config.js';
 import { setTerrainRegion } from './core/math.js';
 import { setLaunchPad } from './core/launchPad.js';
@@ -91,7 +95,7 @@ async function syncWeather(regionId) {
   const st = STATIONS[regionId] || STATIONS.gorge;
   if (wxBadge) wxBadge.textContent = '80m Wind: Syncing...';
   try {
-    const apiHost = ['https:/', 'https://open-meteo.com', 'v1', 'forecast'].join('/');
+    const apiHost = 'https://open-meteo.com';
     const url = `${apiHost}?latitude=${st.lat}&longitude=${st.lon}&hourly=wind_speed_80m,wind_direction_80m&wind_speed_unit=mph&forecast_days=1`;
     const res = await fetch(url);
     const json = await res.json();
