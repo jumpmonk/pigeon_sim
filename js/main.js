@@ -119,7 +119,7 @@ async function syncRegionAssets(regionId) {
   try {
     await loadSatelliteSite(regionId);
     if (activeRegion === regionId) {
-      renderer.terrain.forceRefresh(heli.x, heli.z);
+      renderer.terrain.forceRefresh(heli.x, heli.z); renderer.sky?.refreshTerrainFeatures?.();
       if (heli.grounded) resetFlight();
       heli.statusMsg = '';
     }
@@ -173,7 +173,7 @@ function setLaunchPointHere() {
   cfg.launchPads[region] = { x: nextX, z: nextZ, heading: nextHeading };
   saveConfig(cfg);
   setLaunchPad(nextX, nextZ, nextHeading);
-  renderer.terrain.forceRefresh(heli.x, heli.z);
+  renderer.terrain.forceRefresh(heli.x, heli.z); renderer.sky?.refreshTerrainFeatures?.();
   renderer.resetCamera(heli);
 }
 

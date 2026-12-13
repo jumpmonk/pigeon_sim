@@ -45,7 +45,39 @@ export function getTerrainRegion() {
   return activeRegion;
 }
 
+const MARS_CRATERS = [
+  { x: 140,  z: 120,  r: 170, depth: 15.0, rim: 9.5 },
+  { x: -135, z: 95,   r: 82,  depth: 8.5,  rim: 4.8 },
+  { x: 195,  z: -140, r: 95,  depth: 9.0,  rim: 5.2 },
+  { x: -195, z: -165, r: 68,  depth: 7.0,  rim: 4.0 },
+  { x: 48,   z: -85,  r: 36,  depth: 4.2,  rim: 2.4 },
+  { x: -55,  z: 185,  r: 44,  depth: 4.8,  rim: 2.6 }
+];
+
+function marsHeight(x, z) {
+  let h = 14.0;
+  for (let i = 0; i < MARS_CRATERS.length; i++) {
+    const c = MARS_CRATERS[i];
+    const d = Math.hypot(x - c.x, z - c.z) / c.r;
+    if (d < 1.55) {
+      const bowl = d < 1.0 ? -c.depth * (1 - d * d) : 0;
+      const rim = Math.exp(-Math.pow((d - 1.0) / 0.16, 2)) * c.rim;
+      h += bowl + rim;
+    }
+  }
+  // Terraced Jezero river-delta escarpments & wind-carved yardang ridges
+  const deltaStep = Math.tanh(Math.sin(x * 0.011 + Math.cos(z * 0.009) * 1.4) * 2.6) * 4.2;
+  const yardangs = Math.sin(x * 0.032 + z * 0.018) * 1.6 + Math.cos(x * 0.065 - z * 0.048) * 0.75;
+  return Math.max(2.0, h + deltaStep + yardangs);
+}
+
 function rawRidgeHeight(x, z = 0) {
+  if (activeRegion === 'mars_jezero') {
+    const demH = isSatelliteRegion(activeRegion) ? sampleSatelliteElevation(activeRegion, x, z) : null;
+    const base = marsHeight(x, z);
+    return demH !== null ? base + (demH - 14.0) * 0.45 : base;
+  }
+
   if (isSatelliteRegion(activeRegion)) {
     const demH = sampleSatelliteElevation(activeRegion, x, z);
     if (demH !== null) return demH;
@@ -53,13 +85,6 @@ function rawRidgeHeight(x, z = 0) {
 
   const k = x * 0.014;
   const zRoll = Math.sin(z * 0.035) * 1.1;
-  if (activeRegion === 'mars_jezero') {
-    const distFromCenter = Math.hypot(x - 140, z - 120);
-    const craterRim = Math.exp(-Math.pow((distFromCenter - 160) / 45, 2)) * 22.0;
-    const basinFloor = distFromCenter < 160 ? -12.0 * (1 - distFromCenter / 160) : 0;
-    const regolith = Math.sin(k * 3.1 + z * 0.04) * 1.1;
-    return Math.max(2.0, 14.0 + craterRim + basinFloor + regolith);
-  }
   if (activeRegion === 'mariana_trench') {
     const abyssDrop = Math.tanh((x - 18) * 0.032) * 14.0;
     const basaltTerrace = Math.sin(k * 1.8) * 2.2 + Math.cos(z * 0.025) * 1.6;

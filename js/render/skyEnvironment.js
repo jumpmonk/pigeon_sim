@@ -3,6 +3,7 @@ import { JellyfishField } from './jellyfishField.js';
 import { MarsVolcanism } from './marsVolcanism.js';
 import { MarsPlanets } from './marsPlanets.js';
 import { MarsExplorers } from './marsExplorers.js';
+import { MarsFeatures } from './marsFeatures.js';
 import { EverestSnow } from './everestSnow.js';
 import { CloudLayer } from './cloudLayer.js';
 
@@ -29,13 +30,22 @@ function createSkyShaderMaterial() {
   });
 }
 
-function createSunTexture() {
+function createSunTexture(isMars = false) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  const grad = g.createRadialGradient(128, 128, 12, 128, 128, 126);
-  grad.addColorStop(0.0, 'rgba(255,253,240,1)'); grad.addColorStop(0.16, 'rgba(254,243,199,0.94)');
-  grad.addColorStop(0.42, 'rgba(253,224,71,0.3)'); grad.addColorStop(1.0, 'rgba(253,224,71,0)');
+  const grad = g.createRadialGradient(128, 128, 10, 128, 128, 126);
+  if (isMars) {
+    grad.addColorStop(0.0, 'rgba(240,248,255,1)');
+    grad.addColorStop(0.18, 'rgba(186,218,245,0.85)');
+    grad.addColorStop(0.48, 'rgba(148,184,218,0.28)');
+    grad.addColorStop(1.0, 'rgba(148,184,218,0)');
+  } else {
+    grad.addColorStop(0.0, 'rgba(255,253,240,1)');
+    grad.addColorStop(0.16, 'rgba(254,243,199,0.94)');
+    grad.addColorStop(0.42, 'rgba(253,224,71,0.3)');
+    grad.addColorStop(1.0, 'rgba(253,224,71,0)');
+  }
   g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -53,9 +63,12 @@ export class SkyEnvironment {
     this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(13000, 64, 48), this.skyMat);
     scene.add(this.skyDome);
 
-    this.sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: createSunTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
-    }));
+    this.earthSunTex = createSunTexture(false);
+    this.marsSunTex = createSunTexture(true);
+    this.sunMat = new THREE.SpriteMaterial({
+      map: this.earthSunTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
+    this.sunSprite = new THREE.Sprite(this.sunMat);
     this.sunSprite.scale.set(95, 95, 1);
     scene.add(this.sunSprite);
 
@@ -64,7 +77,15 @@ export class SkyEnvironment {
     this.marsVolcano = new MarsVolcanism(scene);
     this.marsPlanets = new MarsPlanets(scene);
     this.marsExplorers = new MarsExplorers(scene);
+    this.marsFeatures = new MarsFeatures(scene);
     this.everestSnow = new EverestSnow(scene);
+  }
+
+  refreshTerrainFeatures() {
+    if (this.region === 'mars_jezero') {
+      this.marsVolcano.repositionTerrain();
+      this.marsFeatures.repositionTerrain();
+    }
   }
 
   setRegion(region, hemiLight, sunLight) {
@@ -79,8 +100,11 @@ export class SkyEnvironment {
     const isMars = this.region === 'mars_jezero';
     this.marsVolcano.setVisible(isMars);
     this.marsPlanets.setVisible(isMars);
+    this.marsFeatures.setVisible(isMars);
     this.marsExplorers.setVisible(false);
     this.everestSnow.setVisible(this.region === 'everest');
+    this.sunMat.map = isMars ? this.marsSunTex : this.earthSunTex;
+    this.sunMat.needsUpdate = true;
     const u = this.skyMat.uniforms;
 
     if (isTrench) {
@@ -97,13 +121,13 @@ export class SkyEnvironment {
 
     this.jellyField.setVisible(false);
     if (isMars) {
-      u.uZenith.value.set(isDay ? '#7c472b' : '#1a0e09'); u.uUpper.value.set(isDay ? '#9e5d38' : '#26150e');
-      u.uMid.value.set(isDay ? '#be7a4e' : '#331d13'); u.uHorizon.value.set(isDay ? '#d99b6c' : '#422518');
+      u.uZenith.value.set(isDay ? '#78472e' : '#1a0e09'); u.uUpper.value.set(isDay ? '#9a5e3c' : '#26150e');
+      u.uMid.value.set(isDay ? '#b87a52' : '#331d13'); u.uHorizon.value.set(isDay ? '#d49a70' : '#422518');
       u.uGround.value.set('#5c341e');
-      this.scene.background = new THREE.Color(isDay ? '#c8885a' : '#24140d');
-      this.scene.fog = new THREE.FogExp2(isDay ? '#c8885a' : '#24140d', isDay ? 0.00055 : 0.0022);
-      hemiLight.color.set(isDay ? '#f3c198' : '#7c4d34'); hemiLight.groundColor.set('#59321d'); hemiLight.intensity = isDay ? 1.42 : 0.88;
-      sunLight.color.set(isDay ? '#ffe6d5' : '#9a6b52'); sunLight.intensity = isDay ? 2.45 : 1.1;
+      this.scene.background = new THREE.Color(isDay ? '#c6885c' : '#24140d');
+      this.scene.fog = new THREE.FogExp2(isDay ? '#c6885c' : '#24140d', isDay ? 0.00052 : 0.0022);
+      hemiLight.color.set(isDay ? '#f3c198' : '#7c4d34'); hemiLight.groundColor.set('#59321d'); hemiLight.intensity = isDay ? 1.45 : 0.88;
+      sunLight.color.set(isDay ? '#ffe8d8' : '#9a6b52'); sunLight.intensity = isDay ? 2.55 : 1.1;
       this.sunSprite.visible = isDay; this.cloudLayer.setVisible(false);
       return;
     }
@@ -129,7 +153,7 @@ export class SkyEnvironment {
     this.jellyField.update(pilotX, pilotZ, windMph, this.elapsed, dt, heli);
     this.marsVolcano.update(windMph, dt);
     this.marsPlanets.update(pilotX, pilotZ, dt);
-    this.marsExplorers.update(heliX, heliZ, dt);
+    this.marsFeatures.update(pilotX, pilotZ, windMph, dt);
     this.everestSnow.update(pilotX, pilotZ, windMph, dt);
     this.cloudLayer.update(pilotX, pilotZ, windMph, dt);
   }

@@ -33,8 +33,8 @@ export class ThreeRenderer {
     this.sun.position.set(85, 130, 110);
     this.scene.add(this.sun);
 
-    this.sky = new SkyEnvironment(this.scene);
     this.terrain = new TerrainMesh(this.scene);
+    this.sky = new SkyEnvironment(this.scene);
     this.heliModel = new HeliModel(this.scene);
     this.windField = new WindField(this.scene);
     this.murmuration = new SwiftMurmuration(this.scene);
@@ -43,8 +43,11 @@ export class ThreeRenderer {
     this.resize();
   }
 
-  setLightingMode(mode) { this.sky?.setMode(mode, this.hemi, this.sun); }
-  setTerrainRegion(region) { this.sky?.setRegion(region, this.hemi, this.sun); }
+  setLightingMode(mode) { this.sky?.setMode(mode, this.hemi, this.sun, (x, z) => this.sampleRenderedGround(x, z)); }
+  setTerrainRegion(region) {
+    this.terrain?.forceRefresh(0, 12);
+    this.sky?.setRegion(region, this.hemi, this.sun, (x, z) => this.sampleRenderedGround(x, z));
+  }
   setHeliModel(style) { this.heliModel?.setModelStyle(style); }
   setHeliScale(scale) { this.heliModel?.setVisualScale(scale); }
   setZoom(zoom) { this.camZoom = Math.max(0.6, Math.min(2.2, Number(zoom) || 1.0)); }
@@ -81,8 +84,9 @@ export class ThreeRenderer {
 
   render(heli, windMph, dt, sticks = null) {
     if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
-    this.sky.update(this.pilotPos.x, this.pilotPos.z, windMph, dt, heli);
-    this.terrain.update(heli.x, heli.z);
+    const gFn = (x, z) => this.sampleRenderedGround(x, z);
+    if (this.terrain.update(heli.x, heli.z)) this.sky.refreshTerrainFeatures(gFn);
+    this.sky.update(this.pilotPos.x, this.pilotPos.z, windMph, dt, heli, gFn);
     this.windField.update(heli.x, heli.z, windMph, dt);
     this.murmuration.update(heli, dt, sticks, this.heliModel?.currentStyle);
 
