@@ -6,6 +6,7 @@ import { buildMainBlade } from './bladeGeometry.js';
 import { buildPigeonRig, updatePigeonRig } from './pigeonModel.js';
 import { PigeonWingman } from './pigeonWingman.js';
 import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
+import { OspreyHunt } from './ospreyHunt.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const NORM_VEC = new THREE.Vector3();
@@ -13,6 +14,7 @@ const NORM_VEC = new THREE.Vector3();
 export class HeliModel {
   constructor(scene) {
     this.root = new THREE.Group();
+    this.scene = scene;
     scene.add(this.root);
     this.bladePhase = 0;
     this.currentStyle = null;
@@ -74,6 +76,8 @@ export class HeliModel {
 
     this.bodyGroup.clear();
     this.pigeonRig = null;
+    this.ospreyHunt?.dispose();
+    this.ospreyHunt = null;
     this.ospreyRig = null;
 
     this.wingman?.setVisible(next === 'pigeon_pair');
@@ -87,6 +91,7 @@ export class HeliModel {
       } else {
         this.ospreyRig = buildOspreyRig();
         this.bodyGroup.add(this.ospreyRig.group);
+        this.ospreyHunt = new OspreyHunt(this.scene, this.ospreyRig);
       }
       return;
     }
@@ -109,7 +114,7 @@ export class HeliModel {
     }
   }
 
-  update(heli, renderedGround = null, dt = 0.016, sticks = null) {
+  update(heli, renderedGround = null, dt = 0.016, sticks = null, jellyList = null) {
     const groundLift = (this.visualScale - 1.0) * 0.25;
     this.root.position.set(heli.x, heli.y + groundLift, heli.z);
     this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
@@ -121,6 +126,7 @@ export class HeliModel {
       this.wingman?.update(heli, dt, sticks, this.visualScale);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
+      this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);
     }
     this.mainRotor.rotation.y = this.bladePhase;
     this.tailRotor.rotation.z = this.bladePhase * 4.65;
