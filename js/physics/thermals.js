@@ -13,11 +13,7 @@ const THERMAL_SEEDS = [
 
 const BIOME_THERMAL_FACTOR = {
   monument_valley: 1.15,
-  sahel: 1.10,
-  mars_jezero: 0.95,
-  gorge: 0.95,
-  everest: 0.85,
-  mariana_trench: 0.0
+  gorge: 0.95
 };
 
 let thermalTime = 0;
@@ -38,7 +34,7 @@ export function stepThermals(dt, windMph = 12) {
 
 export function getActiveThermals(refX = 0, refZ = 0) {
   const region = getTerrainRegion();
-  const biomeMult = BIOME_THERMAL_FACTOR[region] ?? 0.8;
+  const biomeMult = BIOME_THERMAL_FACTOR[region] ?? 0;
   if (biomeMult <= 0) return [];
 
   const dayMult = isDaylight ? 1.0 : 0.20;

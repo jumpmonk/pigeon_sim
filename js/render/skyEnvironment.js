@@ -108,7 +108,7 @@ export class SkyEnvironment {
     this.marsExplorers.setVisible(false);
     this.everestSnow.setVisible(this.region === 'everest');
     setThermalLighting(this.mode);
-    this.desertThermals.setVisible(!isTrench);
+    this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley');
     this.sunMat.map = isMars ? this.marsSunTex : this.earthSunTex;
     this.sunMat.needsUpdate = true;
     const u = this.skyMat.uniforms;
