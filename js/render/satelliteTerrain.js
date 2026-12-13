@@ -9,6 +9,11 @@ const SAT_SITES = {
 
 const cache = new Map();
 
+function mirror01(t) {
+  const m = ((t % 2) + 2) % 2;
+  return m <= 1 ? m : 2 - m;
+}
+
 function lonLatToTile(lon, lat, z) {
   const n = Math.pow(2, z);
   const xFloat = ((lon + 180) / 360) * n;
@@ -39,10 +44,10 @@ export function sampleSatelliteElevation(region, wx, wz) {
   const site = cache.get(region);
   if (!site || !site.heights) return null;
 
-  const u = (wx - site.minWx) / site.worldSpanX;
-  const v = (wz - site.minWz) / site.worldSpanZ;
-  const cu = Math.max(0.001, Math.min(0.999, u));
-  const cv = Math.max(0.001, Math.min(0.999, v));
+  const rawU = (wx - site.minWx) / site.worldSpanX;
+  const rawV = (wz - site.minWz) / site.worldSpanZ;
+  const u = mirror01(rawU);
+  const v = mirror01(rawV);
 
   const gx = u * (site.gridW - 1);
   const gz = v * (site.gridH - 1);
@@ -60,7 +65,16 @@ export function sampleSatelliteElevation(region, wx, wz) {
 
   const hTop = h00 * (1 - fx) + h10 * fx;
   const hBot = h01 * (1 - fx) + h11 * fx;
-  return (hTop * (1 - fz) + hBot * fz) - site.centerElev + site.baseOffset;
+  const rawElev = (hTop * (1 - fz) + hBot * fz) - site.centerElev + site.baseOffset;
+
+  // Gently soften relief beyond the primary tile footprint so distant horizon stays natural
+  const outU = rawU < 0 ? -rawU : rawU > 1 ? rawU - 1 : 0;
+  const outV = rawV < 0 ? -rawV : rawV > 1 ? rawV - 1 : 0;
+  const outDist = Math.hypot(outU, outV);
+  if (outDist <= 0) return rawElev;
+
+  const fade = Math.exp(-outDist * 2.2);
+  return site.baseOffset + (rawElev - site.baseOffset) * fade;
 }
 
 export async function loadSatelliteSite(region) {
@@ -160,6 +174,8 @@ export async function loadSatelliteSite(region) {
   if (satLoaded > 0) {
     texture = new THREE.CanvasTexture(satCanvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.MirroredRepeatWrapping;
+    texture.wrapT = THREE.MirroredRepeatWrapping;
     texture.anisotropy = 8;
     texture.needsUpdate = true;
   }

@@ -132,8 +132,8 @@ export class TerrainMesh {
       pos.setY(i, h);
 
       if (satReady) {
-        const u = Math.max(0.002, Math.min(0.998, (wx - satSite.minWx) / satSite.worldSpanX));
-        const v = Math.max(0.002, Math.min(0.998, 1.0 - (wz - satSite.minWz) / satSite.worldSpanZ));
+        const u = (wx - satSite.minWx) / satSite.worldSpanX;
+        const v = 1.0 - (wz - satSite.minWz) / satSite.worldSpanZ;
         uv.setXY(i, u, v);
         // Subtle ambient occlusion tint in deep valleys while keeping true satellite RGB colors
         const ao = Math.max(0.86, Math.min(1.04, 0.96 + (h - satSite.baseOffset) * 0.0015));
