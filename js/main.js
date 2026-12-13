@@ -32,6 +32,46 @@ heli.applyConfig(cfg);
 
 const renderer = new ThreeRenderer(document.getElementById('glCanvas'));
 renderer.setZoom(cfg.cameraZoom);
+const camBtn = document.getElementById("camBtn");
+function syncCamUi() {
+  if (!camBtn) return;
+  const isFollow = cfg.cameraMode === "follow";
+  camBtn.textContent = isFollow ? "Cam: Follow [C]" : "Cam: Pilot [C]";
+  camBtn.classList.toggle("active-ok", isFollow);
+}
+function toggleCameraMode() {
+  cfg.cameraMode = cfg.cameraMode === "follow" ? "pilot" : "follow";
+  saveConfig(cfg);
+  const camBtn = document.getElementById("camBtn");
+function syncCamUi() {
+  if (!camBtn) return;
+  const isFollow = cfg.cameraMode === "follow";
+  camBtn.textContent = isFollow ? "Cam: Follow [C]" : "Cam: Pilot [C]";
+  camBtn.classList.toggle("active-ok", isFollow);
+}
+function toggleCameraMode() {
+  cfg.cameraMode = cfg.cameraMode === "follow" ? "pilot" : "follow";
+  saveConfig(cfg);
+  renderer.setCameraMode(cfg.cameraMode);
+  syncCamUi();
+  if (settings?.activePage === "env") settings.render();
+}
+camBtn?.addEventListener("click", (e) => {
+  e.preventDefault();
+  toggleCameraMode();
+  camBtn.blur();
+});
+syncCamUi();
+renderer.setCameraMode(cfg.cameraMode);
+  syncCamUi();
+  if (settings?.activePage === "env") settings.render();
+}
+camBtn?.addEventListener("click", (e) => {
+  e.preventDefault();
+  toggleCameraMode();
+  camBtn.blur();
+});
+syncCamUi();
 renderer.setCameraMode(cfg.cameraMode);
 renderer.setHeliModel(cfg.heliModel);
 renderer.setHeliScale(cfg.heliScale);
@@ -182,6 +222,8 @@ const settings = new SettingsPanel(
     heli.applyConfig(updated);
     renderer.setZoom(updated.cameraZoom);
     renderer.setCameraMode(updated.cameraMode);
+    syncCamUi();
+    syncCamUi();
     renderer.setHeliModel(updated.heliModel);
     if (modelSel) modelSel.value = updated.heliModel;
     renderer.setHeliScale(updated.heliScale);
@@ -221,7 +263,7 @@ const settings = new SettingsPanel(
 
 let mobileMenu = null;
 const touchSticks = new TouchSticks({ onToggleHold: () => setHold(!heli.hold), onReset: resetFlight,
-  onToggleCamera: () => { cfg.cameraMode = cfg.cameraMode === 'follow' ? 'pilot' : 'follow'; saveConfig(cfg); renderer.setCameraMode(cfg.cameraMode); }, onOpenMenu: () => mobileMenu?.open() });
+  onToggleCamera: toggleCameraMode, onOpenMenu: () => mobileMenu?.open() });
 touchSticks.setSensitivity(cfg.touchSensitivity || 1.0);
 touchSticks.setExpo((cfg.touchExpo ?? 65) / 100);
 touchSticks.setTiltMaxDeg(cfg.touchTiltDeg ?? 28);
@@ -233,7 +275,7 @@ const input = new Mode2Input(cfg, {
   onReset: resetFlight,
   onToggleAudio: toggleAudio,
   onToggleDrawer: () => settings.toggle(),
-  onToggleCamera: () => { cfg.cameraMode = cfg.cameraMode === 'follow' ? 'pilot' : 'follow'; saveConfig(cfg); renderer.setCameraMode(cfg.cameraMode); if (settings?.activePage === 'env') settings.render(); },
+  onToggleCamera: toggleCameraMode,
   onToggleHelp: () => toggleHelp(),
   onSetBank: (rpm) => heli.setTargetRpm(rpm)
 });
