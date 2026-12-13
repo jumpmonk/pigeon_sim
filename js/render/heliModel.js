@@ -11,10 +11,12 @@ import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
 import { OspreyHunt } from './ospreyHunt.js';
 import { buildDragonflyRig } from './dragonflyModel.js';
 import { updateDragonflyRig } from './dragonflyUpdate.js';
+import { buildDolphinRig } from './dolphinModel.js';
+import { updateDolphinRig } from './dolphinUpdate.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const NORM_VEC = new THREE.Vector3();
-const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'dragonfly']);
+const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'dragonfly', 'dolphin']);
 
 export class HeliModel {
   constructor(scene) {
@@ -40,7 +42,7 @@ export class HeliModel {
     this.mainRotor.add(this.bladesGroup);
 
     this.tailRotor = new THREE.Group();
-    this.tailRotor.position.set(-0.94, -0.076, -0.042);
+    this.tailRotor.position.set(-0.94, -0.036, -0.042);
     this.root.add(this.tailRotor);
 
     this.tailDiscMat = new THREE.MeshBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.04, depthWrite: false });
@@ -84,6 +86,7 @@ export class HeliModel {
     this.bodyGroup.clear();
     this.pigeonRig = null;
     this.dragonflyRig = null;
+    this.dolphinRig = null;
     this.ospreyHunt?.dispose();
     this.ospreyHunt = null;
     this.ospreyRig = null;
@@ -100,6 +103,9 @@ export class HeliModel {
       } else if (next === 'dragonfly') {
         this.dragonflyRig = buildDragonflyRig();
         this.bodyGroup.add(this.dragonflyRig.group);
+      } else if (next === 'dolphin') {
+        this.dolphinRig = buildDolphinRig();
+        this.bodyGroup.add(this.dolphinRig.group);
       } else {
         this.ospreyRig = buildOspreyRig();
         this.bodyGroup.add(this.ospreyRig.group);
@@ -117,7 +123,7 @@ export class HeliModel {
       buildPro700Body(this.bodyGroup);
       this.tailBladeMat.color.set('#cbd5e1');
       this.mainRotor.position.set(0, 0.115, 0);
-      this.tailRotor.position.set(-0.94, -0.076, -0.042);
+      this.tailRotor.position.set(-0.94, -0.036, -0.042);
     } else {
       buildClassicBody(this.bodyGroup);
       this.tailBladeMat.color.set('#f59e0b');
@@ -139,6 +145,8 @@ export class HeliModel {
       this.flock?.update(heli, dt, sticks, this.visualScale);
     } else if (this.dragonflyRig) {
       updateDragonflyRig(this.dragonflyRig, heli, dt, sticks);
+    } else if (this.dolphinRig) {
+      updateDolphinRig(this.dolphinRig, heli, dt, sticks);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
       this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);
@@ -148,7 +156,7 @@ export class HeliModel {
 
     const baseDisc = this.currentStyle === 'pro700' ? '#94a3b8' : '#6b9ac4';
     this.discMat.color.set(heli.crashed ? '#c96a6a' : heli.hold ? '#d99b52' : baseDisc);
-    this.discMat.opacity = heli.rpm > 250 ? Math.min(0.090, 0.070 + rpmNorm * 0.040) : 0.015;
+    this.discMat.opacity = heli.rpm > 250 ? Math.min(0.090, 0.030 + rpmNorm * 0.040) : 0.015;
 
     this.tailDiscMat.opacity = heli.rpm > 250 ? Math.min(0.05, 0.015 + rpmNorm * 0.025) : 0.01;
     this.tailBladeMat.opacity = heli.rpm > 250 ? 0.20 : 0.75;
