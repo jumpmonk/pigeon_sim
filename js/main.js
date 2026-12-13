@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Ben Green. All Rights Reserved.
  */
 import { loadConfig, saveConfig, getLaunchPad } from './core/config.js';
-import { setTerrainRegion } from './core/math.js';
+import { setTerrainRegion, Q } from './core/math.js';
 import { setLaunchPad } from './core/launchPad.js';
 import { isSatelliteRegion, loadSatelliteSite } from './render/satelliteTerrain.js';
 import { HeliPhysics } from './physics/heliPhysics.js';
@@ -293,6 +293,17 @@ function frame(now) {
 
   while (accumulator >= FIXED_DT) {
     heli.step(FIXED_DT, sticks, windMph);
+    if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed) {
+      const nose = Q.rotateVec(heli.q, Array.of(1, 0, 0));
+      const diveFactor = Math.max(0, Math.min(1, (-nose[1] - 0.70) / 0.28));
+      if (diveFactor > 0 && heli.airspeed < 35.5) {
+        const headroom = Math.max(0, 1 - heli.airspeed / 35.5);
+        const boost = diveFactor * headroom * 16.5 * FIXED_DT;
+        heli.vx += nose[0] * boost;
+        heli.vy += nose[1] * boost;
+        heli.vz += nose[2] * boost;
+      }
+    }
     accumulator -= FIXED_DT;
   }
 

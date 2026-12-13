@@ -4,6 +4,7 @@ import { NOMINAL_RPM } from '../physics/aero.js';
 import { buildClassicBody, buildPro700Body } from './heliGeometries.js';
 import { buildMainBlade } from './bladeGeometry.js';
 import { buildPigeonRig, updatePigeonRig } from './pigeonModel.js';
+import { PigeonWingman } from './pigeonWingman.js';
 import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
@@ -47,6 +48,7 @@ export class HeliModel {
     );
     scene.add(this.dropShadow);
 
+    this.wingman = new PigeonWingman(scene);
     this.setModelStyle('pro700');
   }
 
@@ -66,7 +68,7 @@ export class HeliModel {
   }
 
   setModelStyle(style) {
-    const next = style === 'classic' ? 'classic' : style === 'pigeon' ? 'pigeon' : (style === 'osprey' || style === 'osprey_swifts') ? style : 'pro700';
+    const next = (style === 'classic' || style === 'pigeon' || style === 'pigeon_pair' || style === 'osprey' || style === 'osprey_swifts') ? style : 'pro700';
     if (this.currentStyle === next) return;
     this.currentStyle = next;
 
@@ -74,11 +76,12 @@ export class HeliModel {
     this.pigeonRig = null;
     this.ospreyRig = null;
 
-    if (next === 'pigeon' || next === 'osprey' || next === 'osprey_swifts') {
+    this.wingman?.setVisible(next === 'pigeon_pair');
+    if (next === 'pigeon' || next === 'pigeon_pair' || next === 'osprey' || next === 'osprey_swifts') {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
       this.bodyGroup.position.y = 0;
-      if (next === 'pigeon') {
+      if (next === 'pigeon' || next === 'pigeon_pair') {
         this.pigeonRig = buildPigeonRig();
         this.bodyGroup.add(this.pigeonRig.group);
       } else {
@@ -115,6 +118,7 @@ export class HeliModel {
     this.bladePhase += rpmNorm * 0.48;
     if (this.pigeonRig) {
       updatePigeonRig(this.pigeonRig, heli, dt, sticks);
+      this.wingman?.update(heli, dt, sticks, this.visualScale);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
     }
