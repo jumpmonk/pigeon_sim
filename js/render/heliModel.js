@@ -9,10 +9,12 @@ import { PigeonWingman } from './pigeonWingman.js';
 import { PigeonFlock } from './pigeonFlock.js';
 import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
 import { OspreyHunt } from './ospreyHunt.js';
+import { buildDragonflyRig } from './dragonflyModel.js';
+import { updateDragonflyRig } from './dragonflyUpdate.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const NORM_VEC = new THREE.Vector3();
-const BIRD_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts']);
+const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'dragonfly']);
 
 export class HeliModel {
   constructor(scene) {
@@ -38,7 +40,7 @@ export class HeliModel {
     this.mainRotor.add(this.bladesGroup);
 
     this.tailRotor = new THREE.Group();
-    this.tailRotor.position.set(-0.94, -0.036, -0.042);
+    this.tailRotor.position.set(-0.94, -0.076, -0.042);
     this.root.add(this.tailRotor);
 
     this.tailDiscMat = new THREE.MeshBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.04, depthWrite: false });
@@ -75,25 +77,29 @@ export class HeliModel {
 
   setModelStyle(style) {
     const mapped = style === 'pigeon_2' ? 'pigeon' : style;
-    const next = (mapped === 'classic' || BIRD_STYLES.has(mapped)) ? mapped : 'pro700';
+    const next = (mapped === 'classic' || CREATURE_STYLES.has(mapped)) ? mapped : 'pro700';
     if (this.currentStyle === next) return;
     this.currentStyle = next;
 
     this.bodyGroup.clear();
     this.pigeonRig = null;
+    this.dragonflyRig = null;
     this.ospreyHunt?.dispose();
     this.ospreyHunt = null;
     this.ospreyRig = null;
 
     this.wingman?.setVisible(next === 'pigeon_pair');
     this.flock?.setVisible(next === 'pigeon_flock');
-    if (BIRD_STYLES.has(next)) {
+    if (CREATURE_STYLES.has(next)) {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
       this.bodyGroup.position.y = 0;
       if (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') {
         this.pigeonRig = buildPigeon2Rig();
         this.bodyGroup.add(this.pigeonRig.group);
+      } else if (next === 'dragonfly') {
+        this.dragonflyRig = buildDragonflyRig();
+        this.bodyGroup.add(this.dragonflyRig.group);
       } else {
         this.ospreyRig = buildOspreyRig();
         this.bodyGroup.add(this.ospreyRig.group);
@@ -111,7 +117,7 @@ export class HeliModel {
       buildPro700Body(this.bodyGroup);
       this.tailBladeMat.color.set('#cbd5e1');
       this.mainRotor.position.set(0, 0.115, 0);
-      this.tailRotor.position.set(-0.94, -0.036, -0.042);
+      this.tailRotor.position.set(-0.94, -0.076, -0.042);
     } else {
       buildClassicBody(this.bodyGroup);
       this.tailBladeMat.color.set('#f59e0b');
@@ -131,6 +137,8 @@ export class HeliModel {
       updatePigeon2Rig(this.pigeonRig, heli, dt, sticks);
       this.wingman?.update(heli, dt, sticks, this.visualScale);
       this.flock?.update(heli, dt, sticks, this.visualScale);
+    } else if (this.dragonflyRig) {
+      updateDragonflyRig(this.dragonflyRig, heli, dt, sticks);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
       this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);
@@ -140,7 +148,7 @@ export class HeliModel {
 
     const baseDisc = this.currentStyle === 'pro700' ? '#94a3b8' : '#6b9ac4';
     this.discMat.color.set(heli.crashed ? '#c96a6a' : heli.hold ? '#d99b52' : baseDisc);
-    this.discMat.opacity = heli.rpm > 250 ? Math.min(0.090, 0.030 + rpmNorm * 0.040) : 0.015;
+    this.discMat.opacity = heli.rpm > 250 ? Math.min(0.090, 0.070 + rpmNorm * 0.040) : 0.015;
 
     this.tailDiscMat.opacity = heli.rpm > 250 ? Math.min(0.05, 0.015 + rpmNorm * 0.025) : 0.01;
     this.tailBladeMat.opacity = heli.rpm > 250 ? 0.20 : 0.75;
@@ -157,7 +165,7 @@ export class HeliModel {
     } else {
       this.dropShadow.visible = true;
       NORM_VEC.set(n[0], n[1], n[2]);
-      this.dropShadow.position.set(heli.x + n[0] * 0.03, groundY + n[1] * 0.03, heli.z + n[2] * 0.03);
+      this.dropShadow.position.set(heli.x + n[0] * 0.07, groundY + n[1] * 0.07, heli.z + n[2] * 0.07);
       this.dropShadow.quaternion.setFromUnitVectors(UP_VEC, NORM_VEC);
 
       const fade = Math.max(0, 1 - meshAgl / 5.0) * Math.min(1, (n[1] - 0.88) / 0.10);
