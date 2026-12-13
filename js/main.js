@@ -32,6 +32,7 @@ heli.applyConfig(cfg);
 
 const renderer = new ThreeRenderer(document.getElementById('glCanvas'));
 renderer.setZoom(cfg.cameraZoom);
+renderer.setCameraMode(cfg.cameraMode);
 renderer.setHeliModel(cfg.heliModel);
 renderer.setHeliScale(cfg.heliScale);
 renderer.setTerrainRegion(cfg.region);
@@ -180,6 +181,7 @@ const settings = new SettingsPanel(
   (updated) => {
     heli.applyConfig(updated);
     renderer.setZoom(updated.cameraZoom);
+    renderer.setCameraMode(updated.cameraMode);
     renderer.setHeliModel(updated.heliModel);
     if (modelSel) modelSel.value = updated.heliModel;
     renderer.setHeliScale(updated.heliScale);
@@ -218,7 +220,8 @@ const settings = new SettingsPanel(
 );
 
 let mobileMenu = null;
-const touchSticks = new TouchSticks({ onToggleHold: () => setHold(!heli.hold), onReset: resetFlight, onOpenMenu: () => mobileMenu?.open() });
+const touchSticks = new TouchSticks({ onToggleHold: () => setHold(!heli.hold), onReset: resetFlight,
+  onToggleCamera: () => { cfg.cameraMode = cfg.cameraMode === 'follow' ? 'pilot' : 'follow'; saveConfig(cfg); renderer.setCameraMode(cfg.cameraMode); }, onOpenMenu: () => mobileMenu?.open() });
 touchSticks.setSensitivity(cfg.touchSensitivity || 1.0);
 touchSticks.setExpo((cfg.touchExpo ?? 65) / 100);
 touchSticks.setTiltMaxDeg(cfg.touchTiltDeg ?? 28);
@@ -230,6 +233,7 @@ const input = new Mode2Input(cfg, {
   onReset: resetFlight,
   onToggleAudio: toggleAudio,
   onToggleDrawer: () => settings.toggle(),
+  onToggleCamera: () => { cfg.cameraMode = cfg.cameraMode === 'follow' ? 'pilot' : 'follow'; saveConfig(cfg); renderer.setCameraMode(cfg.cameraMode); if (settings?.activePage === 'env') settings.render(); },
   onToggleHelp: () => toggleHelp(),
   onSetBank: (rpm) => heli.setTargetRpm(rpm)
 });

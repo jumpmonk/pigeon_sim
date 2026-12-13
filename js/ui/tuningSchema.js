@@ -70,6 +70,7 @@ export const SECTIONS_BY_PAGE = {
           ]
         },
         { id: 'heliScale', type: 'range', label: 'Visual Heli Scale', desc: 'Visual aircraft size only (does not alter physics)', min: 1.0, max: 1.8, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` },
+        { id: 'cameraMode', type: 'select', label: 'Camera View [C]', desc: 'Pilot Stand (LOS) or Airframe-Locked Follow Cam', options: [['pilot', 'Pilot Stand (Line of Sight)'], ['follow', 'Follow Camera (Airframe Attitude)']] },
         { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` }
       ]
     }

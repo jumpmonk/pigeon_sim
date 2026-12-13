@@ -72,7 +72,7 @@ export const DEFAULT_CONFIG = {
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
   },
-  windMode: '0', cameraZoom: 1.0, heliScale: 1.35, heliModel: 'pro700',
+  windMode: '0', cameraZoom: 1.0, cameraMode: 'pilot', heliScale: 1.35, heliModel: 'pro700',
   lightingMode: 'day', seaboardSnap: 68, audioMode: 'off', scaleId: 'g3_11',
   synthMode: 'fm', scaleKey: 'minorPent',
   colAxis: 1, colInv: true, colMin: -0.58, colMax: 0.58,

@@ -82,6 +82,7 @@ export class TouchSticks {
       <div class="touch-top-actions">
         <button type="button" id="mHoldBtn" class="touch-pill">Hold</button>
         <button type="button" id="mResetBtn" class="touch-pill">Reset</button>
+        <button type="button" id="mCamBtn" class="touch-pill">Cam</button>
         <button type="button" id="mZeroBtn" class="touch-pill hidden">Zero</button>
         <button type="button" id="mMenuBtn" class="touch-pill">Setup</button>
         ${isStandalone ? '' : '<button type="button" id="mFsBtn" class="touch-pill">Full</button>'}
@@ -98,6 +99,7 @@ export class TouchSticks {
 
     this.holdBtn?.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.cb.onToggleHold?.(); });
     document.getElementById('mResetBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.cb.onReset?.(); });
+    document.getElementById('mCamBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.cb.onToggleCamera?.(); });
     this.zeroBtn?.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       this.tilt.calibrateCenter();

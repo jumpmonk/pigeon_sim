@@ -22,6 +22,7 @@ export class Mode2Input {
         else if (k === 'r') this.cb.onReset();
         else if (k === 'm') this.cb.onToggleAudio();
         else if (k === 'f') this.cb.onToggleDrawer();
+        else if (k === 'c') this.cb.onToggleCamera?.();
         else if (k === '?' || k === '/' || k === 'h') this.cb.onToggleHelp?.();
         else if (k === '1') { this.bankCycle = 0; this.cb.onSetBank(1850); }
         else if (k === '2') { this.bankCycle = 1; this.cb.onSetBank(2150); }

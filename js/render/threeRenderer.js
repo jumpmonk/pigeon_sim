@@ -6,6 +6,7 @@ import { HeliModel } from './heliModel.js';
 import { WindField } from './windField.js';
 import { SkyEnvironment } from './skyEnvironment.js';
 import { SwiftMurmuration } from './swiftMurmuration.js';
+import { FollowCamera } from './followCamera.js';
 
 const DOWN_VEC = new THREE.Vector3(0, -1, 0);
 const RAY_ORIGIN = new THREE.Vector3();
@@ -25,6 +26,8 @@ export class ThreeRenderer {
     const stand = getPilotStandPos(10.0);
     this.pilotPos = new THREE.Vector3(stand.x, terrainHeight(stand.x, stand.z) + 1.95, stand.z);
     this.camZoom = 1.0;
+    this.cameraMode = 'pilot';
+    this.followCam = new FollowCamera();
     this.raycaster = new THREE.Raycaster();
 
     this.setupLights();
@@ -64,6 +67,12 @@ export class ThreeRenderer {
     if (this.heliModel?.setVisualScale) {
       this.heliModel.setVisualScale(scale);
     }
+  }
+
+  setCameraMode(mode) {
+    this.cameraMode = mode === 'follow' ? 'follow' : 'pilot';
+    this.followCam.reset();
+    if (this.cameraMode === 'pilot') this.camera.up.set(0, 1, 0);
   }
 
   setZoom(zoom) {
@@ -152,6 +161,14 @@ export class ThreeRenderer {
       heli.pilotPos.z = this.pilotPos.z;
     }
 
+    if (this.cameraMode === 'follow') {
+      this.followCam.update(this.camera, heli, dt, this.heliModel?.visualScale || 1.35);
+      const naturalFov = Math.max(28, Math.min(82, 64 / this.camZoom));
+      if (Math.abs(this.camera.fov - naturalFov) > 0.05) { this.camera.fov = naturalFov; this.camera.updateProjectionMatrix(); }
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    this.camera.up.set(0, 1, 0);
     this.camera.position.copy(this.pilotPos);
 
     const naturalFov = Math.max(20, Math.min(72, 52 / this.camZoom));
