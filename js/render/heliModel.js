@@ -79,7 +79,7 @@ export class HeliModel {
 
   setModelStyle(style) {
     const mapped = style === 'pigeon_2' ? 'pigeon' : style;
-    const next = (mapped === 'classic' || CREATURE_STYLES.has(mapped)) ? mapped : 'pro700';
+    const next = (CREATURE_STYLES.has(mapped)) ? mapped : 'pro700';
     if (this.currentStyle === next) return;
     this.currentStyle = next;
 

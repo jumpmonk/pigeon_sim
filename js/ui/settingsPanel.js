@@ -15,6 +15,7 @@ export class SettingsPanel {
     const validPages = new Set(PAGES.map((p) => p.id));
     this.activePage = validPages.has(cfg.lastTuningPage) ? cfg.lastTuningPage : 'radio';
     this.binder = new RadioBinder(this);
+    this.autoPromptedRadio = false;
 
     this.buildTabs();
     this.bindEvents();
@@ -35,13 +36,29 @@ export class SettingsPanel {
     this.binder.cancel();
   }
 
+  checkAutoRadioSetup() {
+    if (this.cfg.radioConfigured || this.autoPromptedRadio) return;
+    if (!this.binder.getActivePad()) return;
+    this.autoPromptedRadio = true;
+    this.activePage = 'radio';
+    this.cfg.lastTuningPage = 'radio';
+    const welcome = document.getElementById('welcomeOverlay');
+    if (welcome && !welcome.classList.contains('hidden')) welcome.classList.add('hidden');
+    if (this.drawer?.classList.contains('hidden')) {
+      this.drawer.classList.remove('hidden');
+    }
+    this.render();
+  }
+
   pollMonitor() {
+    this.checkAutoRadioSetup();
     this.syncRadioLock();
     this.binder.pollMonitor();
   }
 
   startMonitorLoop() {
     const tick = () => {
+      this.checkAutoRadioSetup();
       this.syncRadioLock();
       this.binder.pollMonitor();
       requestAnimationFrame(tick);
@@ -119,6 +136,10 @@ export class SettingsPanel {
 
   close() {
     if (!this.drawer) return;
+    if (this.activePage === 'radio' && this.binder.getActivePad() && !this.cfg.radioConfigured) {
+      this.cfg.radioConfigured = true;
+      saveConfig(this.cfg);
+    }
     this.binder.target = null;
     this.drawer.classList.add('hidden');
     window.__heliRadioTuningActive = false;
@@ -130,6 +151,9 @@ export class SettingsPanel {
 
   updateField(id, val, isFlightTuning = false) {
     this.cfg[id] = val;
+    if (this.activePage === 'radio' && this.binder.getActivePad()) {
+      this.cfg.radioConfigured = true;
+    }
     if (isFlightTuning) {
       this.cfg.preset = 'user';
       this.syncPresetDropdown();

@@ -32,6 +32,7 @@ export class RadioBinder {
 
   finish() {
     this.target = null;
+    this.panel.cfg.radioConfigured = true;
     saveConfig(this.panel.cfg);
     this.panel.onChange(this.panel.cfg);
     this.panel.render();
@@ -47,6 +48,7 @@ export class RadioBinder {
     } else {
       this.panel.cfg.colMax = Number(dir.toFixed(3));
     }
+    this.panel.cfg.radioConfigured = true;
     saveConfig(this.panel.cfg);
     this.panel.onChange(this.panel.cfg);
     this.panel.render();
@@ -85,7 +87,8 @@ export class RadioBinder {
       const base = this.baseAxes[i] ?? 0;
       if (Math.abs(cur - base) > 0.40) {
         cfg[`${this.target}Axis`] = i;
-        cfg[`${this.target}Inv`] = cur < base;
+        const wantsNegativePhysics = this.target === 'yaw' || this.target === 'pitch';
+        cfg[`${this.target}Inv`] = wantsNegativePhysics ? cur > base : cur < base;
         if (this.target === 'col') {
           const peak = Math.max(0.25, Math.abs(cur));
           cfg.colMin = Number((-peak).toFixed(3));
@@ -130,7 +133,8 @@ export class RadioBinder {
           }
         } else {
           const scale = 1.0 / Math.max(0.35, Number(p.cfg[`${k}Peak`]) || 0.55);
-          shaped = Math.max(-1, Math.min(1, (p.cfg[`${k}Inv`] ? -raw : raw) * scale));
+          const uiSign = (k === 'yaw' || k === 'pitch') ? -1 : 1;
+          shaped = Math.max(-1, Math.min(1, (p.cfg[`${k}Inv`] ? -raw : raw) * uiSign * scale));
         }
         if (p.cfg.radioProfile === 'vbar') {
           const mag = Math.abs(shaped);

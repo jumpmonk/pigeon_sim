@@ -1,150 +1,195 @@
+import { saveConfig } from '../core/config.js';
+
+const BANK_RPMS = Array.of(1750, 2150, 2450);
+
+function applyExpo(v, expo) {
+  const e = Math.max(-0.95, Math.min(0.95, Number(expo) || 0));
+  return v * (1 - e) + v * v * v * e;
+}
+
+function getGamepadState(pad) {
+  return {
+    axes: Array.from(pad?.axes || []),
+    buttons: Array.from(pad?.buttons || [], (b) =>
+      typeof b === 'number' ? b : (b?.value ?? (b?.pressed ? 1 : 0))
+    )
+  };
+}
+
 export class Mode2Input {
   constructor(cfg, callbacks) {
     this.cfg = cfg;
     this.cb = callbacks;
     this.keys = new Set();
     this.sticks = { col: 0, yaw: 0, pitch: 0, roll: 0 };
-    this.lastPadHold = null;
-    this.lastPadBankBtn = false;
-    this.lastBankSlot = -1;
-    this.bankCycle = 2;
-    this.lastPadLabel = '';
-    this.bindKeyboard();
-  }
-
-  bindKeyboard() {
-    window.addEventListener('keydown', (e) => {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-      const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-      if (!e.repeat) {
-        if (k === ' ') this.cb.onToggleHold();
-        else if (k === 'r') this.cb.onReset();
-        else if (k === 'm') this.cb.onToggleAudio();
-        else if (k === 'f') this.cb.onToggleDrawer();
-        else if (k === 'c') this.cb.onToggleCamera?.();
-        else if (k === '?' || k === '/' || k === 'h') this.cb.onToggleHelp?.();
-        else if (k === '1') { this.bankCycle = 0; this.cb.onSetBank(1850); }
-        else if (k === '2') { this.bankCycle = 1; this.cb.onSetBank(2150); }
-        else if (k === '3') { this.bankCycle = 2; this.cb.onSetBank(2300); }
-      }
-      this.keys.add(k);
-    });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => this.keys.clear());
+    this.bindingTarget = null;
+    this.bindBaseline = null;
+    this.calibratingAll = false;
+    this.prevHoldPressed = false;
+    this.prevBankPressed = false;
+    this.bankIndex = 1;
+    this.lastPadIndex = -1;
+    this.setupKeyboard();
   }
 
   getActiveGamepad() {
-    if (!navigator.getGamepads) return null;
-    const pads = navigator.getGamepads();
+    const pads = navigator.getGamepads ? navigator.getGamepads() : Array.of();
+    if (this.lastPadIndex >= 0 && pads[this.lastPadIndex]?.connected) return pads[this.lastPadIndex];
     for (let i = 0; i < pads.length; i++) {
-      if (pads[i] && pads[i].connected && (pads[i].axes?.length || 0) >= 2) return pads[i];
+      if (pads[i]?.connected) { this.lastPadIndex = i; return pads[i]; }
     }
     return null;
   }
 
-  applyRadioProfileCurve(v) {
-    if (this.cfg.radioProfile !== 'vbar') return v;
-    // Counteract Mikado VBar Control's built-in ~22% FBL center softening so sim expo doesn't double-stack
-    const mag = Math.abs(v);
-    const antiExpo = 0.22;
-    const linearized = mag * (1 + antiExpo) - Math.pow(mag, 3) * antiExpo;
-    return Math.sign(v) * Math.min(1, Math.max(0, linearized));
+  startBinding(target) {
+    const pad = this.getActiveGamepad();
+    this.bindingTarget = target;
+    this.bindBaseline = pad ? getGamepadState(pad) : null;
   }
 
-  applyDeadzone(v) {
-    const dz = Number(this.cfg.deadzone) || 0.04;
-    if (Math.abs(v) < dz) return 0;
-    return ((Math.abs(v) - dz) / (1 - dz)) * Math.sign(v);
+  startFullCalibration() {
+    this.calibratingAll = true;
+    this.cfg.colMin = -0.05; this.cfg.colMax = 0.05;
+    this.cfg.yawPeak = 0.1; this.cfg.pitchPeak = 0.1; this.cfg.rollPeak = 0.1;
   }
 
-  shapeCollective(raw) {
-    const dir = this.cfg.colInv ? -raw : raw;
-    const lo = Number(this.cfg.colMin ?? -0.68);
-    const hi = Number(this.cfg.colMax ?? 0.68);
-    const mid = (lo + hi) * 0.5;
-    const halfSpan = Math.max(0.15, (hi - lo) * 0.5);
-    const norm = Math.max(-1, Math.min(1, (dir - mid) / halfSpan));
-    return this.applyRadioProfileCurve(this.applyDeadzone(norm));
+  stopFullCalibration() {
+    this.calibratingAll = false;
+    saveConfig(this.cfg);
   }
 
-  shapeAxis(raw, inv, peakKey) {
-    const absRaw = Math.abs(raw);
-    const curPeak = Number(this.cfg[peakKey]) || 0.55;
-    if (absRaw > curPeak && absRaw <= 1.05) {
-      this.cfg[peakKey] = Number(absRaw.toFixed(3));
+  captureColEndpoint(isMax) {
+    const pad = this.getActiveGamepad();
+    if (!pad) return false;
+    const raw = getGamepadState(pad).axes[this.cfg.colAxis] ?? 0;
+    if (isMax) this.cfg.colMax = raw; else this.cfg.colMin = raw;
+    saveConfig(this.cfg);
+    return true;
+  }
+
+  processBinding(pad) {
+    if (!this.bindingTarget || !this.bindBaseline) return;
+    const cur = getGamepadState(pad);
+    const t = this.bindingTarget;
+
+    if (t === 'hold' || t === 'bank') {
+      for (let b = 0; b < cur.buttons.length; b++) {
+        if ((cur.buttons[b] ?? 0) > 0.65 && (this.bindBaseline.buttons[b] ?? 0) < 0.35) {
+          this.cfg[`${t}Type`] = 'button'; this.cfg[`${t}Index`] = b; this.cfg[`${t}Inv`] = false;
+          this.bindingTarget = null; saveConfig(this.cfg); return;
+        }
+      }
     }
-    const scale = 1.0 / Math.max(0.35, Number(this.cfg[peakKey]) || 0.55);
-    const v = Math.max(-1, Math.min(1, (inv ? -raw : raw) * scale));
-    return this.applyRadioProfileCurve(this.applyDeadzone(v));
+
+    let bestAxis = -1, bestDelta = 0.38, bestSignedDelta = 0;
+    for (let a = 0; a < cur.axes.length; a++) {
+      const signed = (cur.axes[a] ?? 0) - (this.bindBaseline.axes[a] ?? 0);
+      const d = Math.abs(signed);
+      if (d > bestDelta) { bestDelta = d; bestAxis = a; bestSignedDelta = signed; }
+    }
+    if (bestAxis >= 0) {
+      if (t === 'hold' || t === 'bank') {
+        this.cfg[`${t}Type`] = 'axis'; this.cfg[`${t}Index`] = bestAxis; const wantsNeg = t === 'yaw' || t === 'pitch'; this.cfg[`${t}Inv`] = wantsNeg ? bestSignedDelta > 0 : bestSignedDelta < 0;
+      } else {
+        this.cfg[`${t}Axis`] = bestAxis;
+        const wantsNeg = t === 'yaw' || t === 'pitch'; this.cfg[`${t}Inv`] = wantsNeg ? bestSignedDelta > 0 : bestSignedDelta < 0;
+      }
+      this.bindingTarget = null;
+      saveConfig(this.cfg);
+    }
+  }
+
+  readSwitch(pad, prefix) {
+    const type = this.cfg[`${prefix}Type`], idx = this.cfg[`${prefix}Index`], inv = this.cfg[`${prefix}Inv`];
+    if (type === 'none' || idx < 0) return false;
+    const raw = type === 'axis' ? (pad.axes[idx] ?? 0) > 0.25 : Boolean(pad.buttons[idx]?.pressed || (pad.buttons[idx]?.value ?? 0) > 0.5);
+    return inv ? !raw : raw;
+  }
+
+  normalizeAxis(raw, peak, deadzone) {
+    const v = raw / Math.max(0.15, peak);
+    const clamped = Math.max(-1, Math.min(1, v));
+    const mag = Math.abs(clamped);
+    if (mag <= deadzone) return 0;
+    return Math.sign(clamped) * ((mag - deadzone) / (1 - deadzone));
   }
 
   poll(dt) {
     const pad = this.getActiveGamepad();
     if (pad) {
-      const label = `TX: ${pad.id.slice(0, 24)}`;
-      if (label !== this.lastPadLabel) {
-        this.lastPadLabel = label;
-        this.cb.onTxStatus(label);
-      }
-      const ax = pad.axes || [];
-      this.sticks.col = this.shapeCollective(ax[this.cfg.colAxis] ?? 0);
-      this.sticks.yaw = this.shapeAxis(ax[this.cfg.yawAxis] ?? 0, this.cfg.yawInv, 'yawPeak');
-      this.sticks.pitch = this.shapeAxis(ax[this.cfg.pitchAxis] ?? 0, this.cfg.pitchInv, 'pitchPeak');
-      this.sticks.roll = this.shapeAxis(ax[this.cfg.rollAxis] ?? 0, this.cfg.rollInv, 'rollPeak');
+      const st = getGamepadState(pad);
+      this.processBinding(pad);
+      const rCol = st.axes[this.cfg.colAxis] ?? 0, rYaw = st.axes[this.cfg.yawAxis] ?? 0;
+      const rPitch = st.axes[this.cfg.pitchAxis] ?? 0, rRoll = st.axes[this.cfg.rollAxis] ?? 0;
 
-      const banks = Array.of(1850, 2150, 2300);
-      if (this.cfg.bankType === 'axis' && this.cfg.bankIndex >= 0) {
-        const rawB = ax[this.cfg.bankIndex] ?? 0;
-        const val = this.cfg.bankInv ? -rawB : rawB;
-        const slot = val < -0.35 ? 0 : val > 0.35 ? 2 : 1;
-        if (slot !== this.lastBankSlot) {
-          this.lastBankSlot = slot;
-          this.cb.onSetBank(banks[slot]);
-        }
-      } else if (this.cfg.bankType === 'button' && this.cfg.bankIndex >= 0) {
-        const bBtn = pad.buttons?.[this.cfg.bankIndex];
-        const pressed = Boolean(bBtn && (bBtn.pressed || bBtn.value > 0.5));
-        if (pressed && !this.lastPadBankBtn) {
-          this.bankCycle = (this.bankCycle + 1) % banks.length;
-          this.cb.onSetBank(banks[this.bankCycle]);
-        }
-        this.lastPadBankBtn = pressed;
+      if (this.calibratingAll) {
+        this.cfg.colMin = Math.min(this.cfg.colMin, rCol); this.cfg.colMax = Math.max(this.cfg.colMax, rCol);
+        this.cfg.yawPeak = Math.max(this.cfg.yawPeak, Math.abs(rYaw));
+        this.cfg.pitchPeak = Math.max(this.cfg.pitchPeak, Math.abs(rPitch));
+        this.cfg.rollPeak = Math.max(this.cfg.rollPeak, Math.abs(rRoll));
       }
 
-      if (this.cfg.holdType !== 'none' && this.cfg.holdIndex >= 0) {
-        let rawHold = false;
-        if (this.cfg.holdType === 'axis') {
-          rawHold = (ax[this.cfg.holdIndex] ?? 0) > 0.25;
-        } else {
-          const hBtn = pad.buttons?.[this.cfg.holdIndex];
-          rawHold = Boolean(hBtn && (hBtn.pressed || hBtn.value > 0.5));
-        }
-        const holdActive = this.cfg.holdInv ? !rawHold : rawHold;
-        if (holdActive !== this.lastPadHold) {
-          this.lastPadHold = holdActive;
-          this.cb.onSetHold(holdActive);
-        }
-      }
+      const span = Math.max(0.2, this.cfg.colMax - this.cfg.colMin);
+      let colNorm = ((rCol - this.cfg.colMin) / span) * 2 - 1;
+      if (this.cfg.colInv) colNorm = -colNorm;
+      colNorm = Math.max(-1, Math.min(1, colNorm));
+      if (Math.abs(colNorm) <= this.cfg.deadzone * 0.6) colNorm = 0;
 
+      const dz = this.cfg.deadzone;
+      let yawNorm = this.normalizeAxis(rYaw, this.cfg.yawPeak, dz) * (this.cfg.yawInv ? -1 : 1);
+      let pitchNorm = this.normalizeAxis(rPitch, this.cfg.pitchPeak, dz) * (this.cfg.pitchInv ? -1 : 1);
+      let rollNorm = this.normalizeAxis(rRoll, this.cfg.rollPeak, dz) * (this.cfg.rollInv ? -1 : 1);
+
+      this.sticks.col = applyExpo(colNorm, this.cfg.collectiveExpo / 100);
+      this.sticks.yaw = applyExpo(yawNorm, this.cfg.yawExpo / 100);
+      this.sticks.pitch = applyExpo(pitchNorm, this.cfg.cyclicExpo / 100);
+      this.sticks.roll = applyExpo(rollNorm, this.cfg.cyclicExpo / 100);
+
+      const holdNow = this.readSwitch(pad, 'hold');
+      if (holdNow !== this.prevHoldPressed) { this.prevHoldPressed = holdNow; this.cb.onSetHold(holdNow); }
+
+      const bankNow = this.readSwitch(pad, 'bank');
+      if (bankNow && !this.prevBankPressed) {
+        this.bankIndex = (this.bankIndex + 1) % BANK_RPMS.length;
+        this.cb.onSetBank(BANK_RPMS[this.bankIndex]);
+      }
+      this.prevBankPressed = bankNow;
+
+      this.cb.onTxStatus(`TX: ${pad.id.slice(0, 26)}`);
       return this.sticks;
     }
 
-    if (this.lastPadLabel !== 'TX: Keyboard Mode') {
-      this.lastPadLabel = 'TX: Keyboard Mode';
-      this.cb.onTxStatus('TX: Keyboard Mode');
-    }
+    this.cb.onTxStatus('TX: Keyboard Mode');
+    const rate = 5.5 * dt;
+    const tCol = (this.keys.has('KeyW') ? 1 : 0) - (this.keys.has('KeyS') ? 1 : 0);
+    const tYaw = (this.keys.has('KeyA') ? 1 : 0) - (this.keys.has('KeyD') ? 1 : 0);
+    const tPitch = (this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('ArrowDown') ? 1 : 0);
+    const tRoll = (this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('ArrowLeft') ? 1 : 0);
 
-    const step = (cur, target, rate) => cur + (target - cur) * Math.min(1, dt * rate);
-    const tCol = (this.keys.has('w') ? 1 : 0) - (this.keys.has('s') ? 1 : 0);
-    const tYaw = (this.keys.has('a') ? 1 : 0) - (this.keys.has('d') ? 1 : 0);
-    const tPitch = (this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('arrowdown') ? 1 : 0);
-    const tRoll = (this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('arrowleft') ? 1 : 0);
-
-    this.sticks.col = step(this.sticks.col, tCol, 8.5);
-    this.sticks.yaw = step(this.sticks.yaw, tYaw, 14);
-    this.sticks.pitch = step(this.sticks.pitch, tPitch, 14);
-    this.sticks.roll = step(this.sticks.roll, tRoll, 14);
+    this.sticks.col += (tCol - this.sticks.col) * Math.min(1, rate);
+    this.sticks.yaw += (tYaw - this.sticks.yaw) * Math.min(1, rate);
+    this.sticks.pitch += (tPitch - this.sticks.pitch) * Math.min(1, rate);
+    this.sticks.roll += (tRoll - this.sticks.roll) * Math.min(1, rate);
     return this.sticks;
+  }
+
+  setupKeyboard() {
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      this.keys.add(e.code);
+      if (e.repeat) return;
+      if (e.code === 'Space') this.cb.onToggleHold();
+      if (e.code === 'KeyR') this.cb.onReset();
+      if (e.code === 'KeyM') this.cb.onToggleAudio();
+      if (e.code === 'KeyF') this.cb.onToggleDrawer();
+      if (e.code === 'KeyC') this.cb.onToggleCamera?.();
+      if (e.key === '?' || e.code === 'KeyH') this.cb.onToggleHelp?.();
+      if (e.code === 'Digit1') this.cb.onSetBank(1750);
+      if (e.code === 'Digit2') this.cb.onSetBank(2150);
+      if (e.code === 'Digit3') this.cb.onSetBank(2450);
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.keys.clear());
   }
 }

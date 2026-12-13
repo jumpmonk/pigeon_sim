@@ -6,13 +6,21 @@ function createCloudTexture() {
   const half = (size - 1) * 0.5;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const r = Math.min(1, Math.hypot(x - half, y - half) / half);
-      const falloff = Math.pow(1 - r, 2.2);
+      const nx = (x - half) / half;
+      const ny = (y - half) / half;
+      const wisp = Math.sin(nx * 4.2 + ny * 3.1) * 0.055 + Math.cos(nx * 6.5 - ny * 5.4) * 0.035;
+      const r = Math.min(1, Math.max(0, Math.hypot(nx, ny) + wisp));
+
+      // Flat-topped diffuse plateau (r <= 0.35) tapering smoothly to 0 at r = 1.0 (no pinpoint center)
+      const edge = Math.max(0, Math.min(1, (1.0 - r) / 0.65));
+      const alpha = edge * edge * (3 - 2 * edge);
+      const shade = Math.round(238 + alpha * 12);
+
       const idx = (y * size + x) * 4;
-      data[idx] = 248;
-      data[idx + 1] = 251;
+      data[idx] = shade;
+      data[idx + 1] = Math.min(255, shade + 3);
       data[idx + 2] = 255;
-      data[idx + 3] = Math.round(falloff * 235);
+      data[idx + 3] = Math.round(alpha * 155);
     }
   }
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
@@ -37,15 +45,15 @@ export class CloudLayer {
       const baseX = (Math.random() - 0.5) * 760;
       const baseZ = (Math.random() - 0.5) * 760;
       cluster.position.set(baseX, 55 + Math.random() * 60, baseZ);
-      const count = 3 + Math.floor(Math.random() * 3);
+      const count = 4 + Math.floor(Math.random() * 3);
       for (let p = 0; p < count; p++) {
         const mat = new THREE.SpriteMaterial({
-          map: puffTex, transparent: true, opacity: 0.85, depthWrite: false, fog: false
+          map: puffTex, transparent: true, opacity: 0.78, depthWrite: false, fog: false
         });
         const sp = new THREE.Sprite(mat);
-        const w = 36 + Math.random() * 44;
-        sp.scale.set(w, w * (0.45 + Math.random() * 0.18), 1);
-        sp.position.set((p - count * 0.5) * 18 + (Math.random() - 0.5) * 10, (Math.random() - 0.3) * 6, (Math.random() - 0.5) * 12);
+        const w = 44 + Math.random() * 48;
+        sp.scale.set(w, w * (0.42 + Math.random() * 0.16), 1);
+        sp.position.set((p - count * 0.5) * 20 + (Math.random() - 0.5) * 14, (Math.random() - 0.35) * 7, (Math.random() - 0.5) * 14);
         cluster.add(sp);
         this.puffs.push({ sprite: sp, mat, radius: w * 0.5 });
       }
@@ -80,7 +88,7 @@ export class CloudLayer {
       const near = Math.max(16, radius * 0.65);
       const far = near + 35;
       const t = Math.max(0, Math.min(1, (dist - near) / (far - near)));
-      mat.opacity = 0.85 * t * t * (3 - 2 * t);
+      mat.opacity = 0.78 * t * t * (3 - 2 * t);
       sprite.visible = mat.opacity > 0.01;
     }
   }
