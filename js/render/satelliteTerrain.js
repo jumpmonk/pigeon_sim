@@ -56,8 +56,10 @@ export function sampleSatelliteElevation(region, wx, wz) {
   const z0 = Math.floor(gz);
   const x1 = Math.min(site.gridW - 1, x0 + 1);
   const z1 = Math.min(site.gridH - 1, z0 + 1);
-  const fx = gx - x0;
-  const fz = gz - z0;
+  const rx = gx - x0;
+  const rz = gz - z0;
+  const fx = rx * rx * (3 - 2 * rx);
+  const fz = rz * rz * (3 - 2 * rz);
 
   const h00 = site.heights[z0 * site.gridW + x0];
   const h10 = site.heights[z0 * site.gridW + x1];

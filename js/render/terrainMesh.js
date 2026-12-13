@@ -21,7 +21,7 @@ function createGroundTexture(isMars = false) {
         Math.sin(nx * 8 + ny * 6) * 7.5 +
         Math.cos(nx * 15 - ny * 12) * 5.0;
       const cobble = isMars ? Math.sin(nx * 24) * Math.cos(ny * 24) * 9.0 : 0;
-      const grit = (Math.random() - 0.5) * (isMars ? 32.0 : 18.0);
+      const grit = (Math.random() - 0.5) * (isMars ? 32.0 : 20.0);
       const v = Math.max(125, Math.min(255, (isMars ? 215 : 232) + macro + cobble + grit));
       const idx = (y * size + x) * 4;
       d[idx] = v; d[idx + 1] = v; d[idx + 2] = v; d[idx + 3] = 255;
@@ -37,7 +37,7 @@ function createGroundTexture(isMars = false) {
 
 export class TerrainMesh {
   constructor(scene) {
-    // 384x384 grid with non-linear radial spacing: ~8m detail near aircraft, stretching smoothly to 6,000m horizon
+    // 384x384 grid concentrated around the active camera: ~3.1m vertex spacing near camera, stretching to 6km horizon
     const segs = 384;
     this.geo = new THREE.PlaneGeometry(2, 2, segs, segs);
     this.geo.rotateX(-Math.PI / 2);
@@ -47,8 +47,8 @@ export class TerrainMesh {
     for (let i = 0; i < pos.count; i++) {
       const nx = pos.getX(i); // -1 .. +1
       const nz = pos.getZ(i); // -1 .. +1
-      const wx = Math.sign(nx) * (Math.abs(nx) * 1400 + Math.pow(Math.abs(nx), 3.0) * 4600);
-      const wz = Math.sign(nz) * (Math.abs(nz) * 1400 + Math.pow(Math.abs(nz), 3.0) * 4600);
+      const wx = Math.sign(nx) * (Math.abs(nx) * 600 + Math.pow(Math.abs(nx), 3.4) * 5400);
+      const wz = Math.sign(nz) * (Math.abs(nz) * 600 + Math.pow(Math.abs(nz), 3.4) * 5400);
       this.baseLocalX[i] = wx;
       this.baseLocalZ[i] = wz;
       pos.setX(i, wx);
@@ -61,7 +61,7 @@ export class TerrainMesh {
     this.marsTex = createGroundTexture(true);
     this.mat = new THREE.MeshStandardMaterial({
       map: this.procTex, bumpMap: this.procTex, roughnessMap: this.procTex,
-      bumpScale: 0.14, vertexColors: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0.03
+      bumpScale: 0.22, vertexColors: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0.03
     });
 
     this.mesh = new THREE.Mesh(this.geo, this.mat);
@@ -82,8 +82,8 @@ export class TerrainMesh {
   }
 
   update(centerX, centerZ = 12.0) {
-    const snapX = Math.round(centerX / 10) * 10;
-    const snapZ = Math.round(centerZ / 10) * 10;
+    const snapX = Math.round(centerX / 6) * 6;
+    const snapZ = Math.round(centerZ / 6) * 6;
     const region = getTerrainRegion();
     const isMars = region === 'mars_jezero';
     const satSite = (!isMars && isSatelliteRegion(region)) ? getCachedSatelliteSite(region) : null;
@@ -115,7 +115,7 @@ export class TerrainMesh {
     if (this.mat.map !== targetTex) {
       this.mat.map = targetTex;
       this.mat.bumpMap = isMars ? this.marsTex : this.procTex;
-      this.mat.bumpScale = satReady ? 0.34 : (isMars ? 0.52 : 0.14);
+      this.mat.bumpScale = satReady ? 0.45 : (isMars ? 0.52 : 0.16);
       this.mat.needsUpdate = true;
     }
 
@@ -132,8 +132,10 @@ export class TerrainMesh {
 
       if (satReady) {
         uv.setXY(i, (wx - satSite.minWx) / satSite.worldSpanX, 1.0 - (wz - satSite.minWz) / satSite.worldSpanZ);
-        const ao = Math.max(0.86, Math.min(1.04, 0.96 + (h - satSite.baseOffset) * 0.0015));
-        c.setRGB(ao, ao, ao);
+        // Add subtle rock strata & micro-crag shading so steep stretched satellite cliffs have texture
+        const strata = Math.sin(h * 0.65) * 0.045 + Math.cos(wx * 0.08 + wz * 0.08) * 0.035;
+        const ao = Math.max(0.76, Math.min(1.06, 0.96 + (h - satSite.baseOffset) * 0.0012 + strata));
+        c.setRGB(ao, ao * 0.98, ao * 0.95);
       } else {
         uv.setXY(i, wx / tileMeters, wz / tileMeters);
         const grid = (Math.abs(wx % 12) < 0.35 || Math.abs(wz % 12) < 0.35) ? 0.022 : 0;
