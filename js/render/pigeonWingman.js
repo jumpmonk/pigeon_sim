@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildPigeonRig, updatePigeonRig } from './pigeonModel.js';
+import { buildPigeon2Rig } from './pigeon2Model.js';
+import { updatePigeon2Rig } from './pigeon2Update.js';
 import { terrainHeight } from '../core/math.js';
 
 function createHenWingTexture() {
@@ -8,32 +9,28 @@ function createHenWingTexture() {
   c.height = 256;
   const g = c.getContext('2d');
 
-  // Warm silvery-buff / ash-red hen covert base
   g.fillStyle = '#9c8c84';
   g.fillRect(0, 0, 256, 256);
 
-  // Subtle checkered russet feather scallops
-  for (let y = 14; y < 185; y += 18) {
-    for (let x = 6; x < 250; x += 22) {
-      const ox = x + ((y / 18) % 2) * 11;
-      g.fillStyle = 'rgba(122, 68, 52, 0.34)';
+  for (let y = 14; y < 175; y += 18) {
+    for (let x = 0; x < 256; x += 22) {
+      g.strokeStyle = 'rgba(122, 68, 52, 0.34)';
+      g.lineWidth = 1.6;
       g.beginPath();
-      g.ellipse(ox, y, 8, 5, 0.12, 0, Math.PI * 2);
-      g.fill();
+      g.arc(x + ((y / 18) % 2) * 11, y, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+      g.stroke();
     }
   }
 
-  // Two signature chestnut / brick-red wing bars
   g.fillStyle = '#6e3526';
-  g.fillRect(0, 128, 256, 16);
-  g.fillRect(0, 158, 256, 15);
+  g.fillRect(0, 126, 256, 15);
+  g.fillRect(0, 154, 256, 14);
 
-  // Soft ash-brown primary flight tips
-  const tipGrad = g.createLinearGradient(0, 185, 0, 256);
-  tipGrad.addColorStop(0, 'rgba(92, 74, 68, 0.0)');
-  tipGrad.addColorStop(1, 'rgba(72, 56, 52, 0.88)');
-  g.fillStyle = tipGrad;
-  g.fillRect(0, 185, 256, 71);
+  const tip = g.createLinearGradient(0, 180, 0, 256);
+  tip.addColorStop(0, 'rgba(92, 74, 68, 0)');
+  tip.addColorStop(1, 'rgba(72, 56, 52, 0.90)');
+  g.fillStyle = tip;
+  g.fillRect(0, 180, 256, 76);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -45,7 +42,6 @@ function createHenNeckTexture() {
   c.width = 128;
   c.height = 128;
   const g = c.getContext('2d');
-  // Subdued hen neck sheen (mostly soft plum-gray with faint rose-violet luster)
   const grad = g.createLinearGradient(0, 0, 0, 128);
   grad.addColorStop(0.0, '#6b5350');
   grad.addColorStop(0.45, '#7a5864');
@@ -58,9 +54,25 @@ function createHenNeckTexture() {
   return tex;
 }
 
+function createHenTailTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8c7a74';
+  g.fillRect(0, 0, 64, 256);
+  g.fillStyle = '#6e3526';
+  g.fillRect(0, 205, 64, 38);
+  g.fillStyle = '#b8a9a2';
+  g.fillRect(0, 243, 64, 13);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class PigeonWingman {
   constructor(scene) {
-    this.rig = buildPigeonRig();
+    this.rig = buildPigeon2Rig();
     this.rig.flapPhase = 1.9;
     this.applyFemaleMorph();
 
@@ -82,37 +94,33 @@ export class PigeonWingman {
   applyFemaleMorph() {
     const henWingTex = createHenWingTexture();
     const henNeckTex = createHenNeckTexture();
+    const henTailTex = createHenTailTexture();
 
+    this.rig.headGroup?.scale.multiplyScalar(0.92);
     this.rig.group.traverse((obj) => {
       if (!obj.isMesh || !obj.material) return;
       const hex = obj.material.color?.getHexString?.();
       if (obj.material.map && hex === 'ffffff') {
         obj.material = obj.material.clone();
-        // Distinguish wing covert map vs neck iridescence map by roughness
         if (obj.material.roughness < 0.55) {
           obj.material.map = henNeckTex;
           obj.material.metalness = 0.12;
-        } else {
+        } else if (obj.material.side === THREE.DoubleSide) {
+          obj.material.map = henTailTex;
+        } else if (obj.material.roughness < 0.72) {
           obj.material.map = henWingTex;
+        } else {
+          obj.material.color.set('#d6ccc6');
         }
         obj.material.needsUpdate = true;
       } else if (hex === '7c8796') {
         obj.material = obj.material.clone();
         obj.material.color.set('#9c8c84');
-      } else if (hex === '8c96a4') {
-        obj.material = obj.material.clone();
-        obj.material.color.set('#b0a098');
-        obj.scale.multiplyScalar(0.90); // Trimmer hen breast
+        obj.scale.y *= 0.94;
+        obj.scale.z *= 0.92;
       } else if (hex === '3b424e') {
         obj.material = obj.material.clone();
-        obj.material.color.set('#6b5350'); // Warm russet-gray hen head
-        obj.scale.multiplyScalar(0.92);
-      } else if (hex === '535c69') {
-        obj.material = obj.material.clone();
-        obj.material.color.set('#8c7a74'); // Pale ash tail
-      } else if (hex === '1b1f26') {
-        obj.material = obj.material.clone();
-        obj.material.color.set('#6e3526'); // Chestnut tail band & primary tips
+        obj.material.color.set('#6b5350');
       }
     });
   }
@@ -182,6 +190,7 @@ export class PigeonWingman {
       grounded: heli.grounded,
       crashed: false,
       hold: heli.hold,
+      q: [this.quat.w, this.quat.x, this.quat.y, this.quat.z],
       collectiveDeg: (heli.collectiveDeg || 0) + Math.sin(this.phase * 2.1) * 0.9,
       rpm: heli.rpm,
       airspeed: Math.hypot(this.vel.x, this.vel.y, this.vel.z) + (heli.airspeed || 0) * 0.5
@@ -191,6 +200,6 @@ export class PigeonWingman {
       pitch: sticks.pitch * 0.92
     } : null;
 
-    updatePigeonRig(this.rig, wingmanProxy, safeDt * 1.06, laggedSticks);
+    updatePigeon2Rig(this.rig, wingmanProxy, safeDt * 1.06, laggedSticks);
   }
 }

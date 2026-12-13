@@ -3,13 +3,16 @@ import { terrainHeight, terrainNormal } from '../core/math.js';
 import { NOMINAL_RPM } from '../physics/aero.js';
 import { buildClassicBody, buildPro700Body } from './heliGeometries.js';
 import { buildMainBlade } from './bladeGeometry.js';
-import { buildPigeonRig, updatePigeonRig } from './pigeonModel.js';
+import { buildPigeon2Rig } from './pigeon2Model.js';
+import { updatePigeon2Rig } from './pigeon2Update.js';
 import { PigeonWingman } from './pigeonWingman.js';
+import { PigeonFlock } from './pigeonFlock.js';
 import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
 import { OspreyHunt } from './ospreyHunt.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const NORM_VEC = new THREE.Vector3();
+const BIRD_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts']);
 
 export class HeliModel {
   constructor(scene) {
@@ -51,6 +54,7 @@ export class HeliModel {
     scene.add(this.dropShadow);
 
     this.wingman = new PigeonWingman(scene);
+    this.flock = new PigeonFlock(scene);
     this.setModelStyle('pro700');
   }
 
@@ -70,7 +74,8 @@ export class HeliModel {
   }
 
   setModelStyle(style) {
-    const next = (style === 'classic' || style === 'pigeon' || style === 'pigeon_pair' || style === 'osprey' || style === 'osprey_swifts') ? style : 'pro700';
+    const mapped = style === 'pigeon_2' ? 'pigeon' : style;
+    const next = (mapped === 'classic' || BIRD_STYLES.has(mapped)) ? mapped : 'pro700';
     if (this.currentStyle === next) return;
     this.currentStyle = next;
 
@@ -81,12 +86,13 @@ export class HeliModel {
     this.ospreyRig = null;
 
     this.wingman?.setVisible(next === 'pigeon_pair');
-    if (next === 'pigeon' || next === 'pigeon_pair' || next === 'osprey' || next === 'osprey_swifts') {
+    this.flock?.setVisible(next === 'pigeon_flock');
+    if (BIRD_STYLES.has(next)) {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
       this.bodyGroup.position.y = 0;
-      if (next === 'pigeon' || next === 'pigeon_pair') {
-        this.pigeonRig = buildPigeonRig();
+      if (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') {
+        this.pigeonRig = buildPigeon2Rig();
         this.bodyGroup.add(this.pigeonRig.group);
       } else {
         this.ospreyRig = buildOspreyRig();
@@ -122,8 +128,9 @@ export class HeliModel {
     const rpmNorm = heli.rpm / NOMINAL_RPM;
     this.bladePhase += rpmNorm * 0.48;
     if (this.pigeonRig) {
-      updatePigeonRig(this.pigeonRig, heli, dt, sticks);
+      updatePigeon2Rig(this.pigeonRig, heli, dt, sticks);
       this.wingman?.update(heli, dt, sticks, this.visualScale);
+      this.flock?.update(heli, dt, sticks, this.visualScale);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
       this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);
