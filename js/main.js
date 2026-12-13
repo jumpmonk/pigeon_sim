@@ -17,6 +17,7 @@ import { SettingsPanel } from './ui/settingsPanel.js';
 
 const STATIONS = {
   gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
+  monument_valley: { label: 'Monument Valley, UT/AZ', lat: 36.99, lon: -110.10 },
   sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
   everest: { label: 'Hillary Step, Everest', lat: 27.99, lon: 86.92 },
   mariana_trench: { label: 'Mariana Trench (Challenger Deep)', lat: 11.37, lon: 142.59 }

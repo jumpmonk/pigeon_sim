@@ -1,5 +1,6 @@
 export const DEFAULT_LAUNCH_PADS = {
   gorge: { x: 15.0, z: -18.0, heading: 2.55 },
+  monument_valley: { x: -120.0, z: 140.0, heading: 2.35 },
   sahel: { x: 0, z: 12.0, heading: 0 },
   everest: { x: 0, z: 12.0, heading: 1.35 },
   mars_jezero: { x: 0, z: 12.0, heading: 1.45 },

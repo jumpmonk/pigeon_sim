@@ -1,5 +1,6 @@
 import { Q, getWindShearFactor } from '../core/math.js';
 import { ENV, HELI_700, DISK_AREA, SOLIDITY } from './constants.js';
+import { stepThermals, sampleThermalUpdraft } from './thermals.js';
 import { shapeStick } from './pidController.js';
 
 export function computeSixDofAero(heli, sticks, colRateNorm, windMph, slope, dt) {
@@ -13,10 +14,12 @@ export function computeSixDofAero(heli, sticks, colRateNorm, windMph, slope, dt)
 
   const windVx = -localWindMph * ENV.MPH_TO_MS;
   const contourHug = Math.exp(-heli.agl / 26);
+  stepThermals(dt, localWindMph);
+  stepThermals(dt);
+  const thermalUpdraft = sampleThermalUpdraft(heli.x, heli.z, heli.agl);
   const ridgeUpdraft = -windVx * slope * contourHug * 0.95;
-
   const relVx = heli.vx - windVx;
-  const relVy = heli.vy - ridgeUpdraft;
+  const relVy = heli.vy - ridgeUpdraft - thermalUpdraft;
   const relVz = heli.vz;
   const airspeed = Math.hypot(relVx, relVy, relVz);
 

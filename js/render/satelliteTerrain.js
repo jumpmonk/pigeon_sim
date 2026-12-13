@@ -4,6 +4,7 @@ const SAT_SITES = {
   gorge: { lat: 45.6801, lon: -121.3008, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
   sahel: { lat: 14.4120, lon: -3.5920, zoom: 17, baseOffset: 10.0 },
   everest: { lat: 27.9862, lon: 86.9248, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
+  monument_valley: { lat: 36.9885, lon: -110.0985, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
   mars_jezero: { lat: 18.4450, lon: 77.4500, zoom: 11, baseOffset: 14.0, isMars: true }
 };
 

@@ -9,6 +9,7 @@ const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxi
 function cloneDefaultPads() {
   return {
     gorge: { x: 15.0, z: -18.0, heading: 2.55 },
+    monument_valley: { ...DEFAULT_LAUNCH_PADS.monument_valley },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },

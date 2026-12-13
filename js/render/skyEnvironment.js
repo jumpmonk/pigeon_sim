@@ -6,6 +6,8 @@ import { MarsExplorers } from './marsExplorers.js';
 import { MarsFeatures } from './marsFeatures.js';
 import { EverestSnow } from './everestSnow.js';
 import { CloudLayer } from './cloudLayer.js';
+import { DesertThermals } from './desertThermals.js';
+import { setThermalLighting } from '../physics/thermals.js';
 
 function createSkyShaderMaterial() {
   return new THREE.ShaderMaterial({
@@ -66,10 +68,11 @@ export class SkyEnvironment {
     this.earthSunTex = createSunTexture(false);
     this.marsSunTex = createSunTexture(true);
     this.sunMat = new THREE.SpriteMaterial({
-      map: this.earthSunTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+      map: this.earthSunTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false
     });
     this.sunSprite = new THREE.Sprite(this.sunMat);
-    this.sunSprite.scale.set(95, 95, 1);
+    this.sunSprite.scale.set(1450, 1450, 1);
+    this.sunSprite.renderOrder = -1;
     scene.add(this.sunSprite);
 
     this.cloudLayer = new CloudLayer(scene);
@@ -79,6 +82,7 @@ export class SkyEnvironment {
     this.marsExplorers = new MarsExplorers(scene);
     this.marsFeatures = new MarsFeatures(scene);
     this.everestSnow = new EverestSnow(scene);
+    this.desertThermals = new DesertThermals(scene);
   }
 
   refreshTerrainFeatures() {
@@ -103,6 +107,8 @@ export class SkyEnvironment {
     this.marsFeatures.setVisible(isMars);
     this.marsExplorers.setVisible(false);
     this.everestSnow.setVisible(this.region === 'everest');
+    setThermalLighting(this.mode);
+    this.desertThermals.setVisible(!isTrench);
     this.sunMat.map = isMars ? this.marsSunTex : this.earthSunTex;
     this.sunMat.needsUpdate = true;
     const u = this.skyMat.uniforms;
@@ -143,18 +149,19 @@ export class SkyEnvironment {
     this.sunSprite.visible = isDay; this.cloudLayer.setVisible(isDay);
   }
 
-  updateCameraFade(camPos) { this.cloudLayer.updateCameraFade(camPos); }
+  updateCameraFade(camPos) { this.cloudLayer.updateCameraFade(camPos); if (camPos && this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800); }
 
   update(pilotX, pilotZ, windMph, dt, heli = null) {
     const heliX = heli?.x ?? pilotX, heliZ = heli?.z ?? pilotZ;
     this.elapsed += dt;
     this.skyDome.position.set(pilotX, 0, pilotZ);
-    this.sunSprite.position.set(pilotX + 185, 220, pilotZ + 320);
+    this.sunSprite.position.set(pilotX + 2800, 3400, pilotZ + 4800);
     this.jellyField.update(pilotX, pilotZ, windMph, this.elapsed, dt, heli);
     this.marsVolcano.update(windMph, dt);
     this.marsPlanets.update(pilotX, pilotZ, dt);
     this.marsFeatures.update(pilotX, pilotZ, windMph, dt);
     this.everestSnow.update(pilotX, pilotZ, windMph, dt);
+    this.desertThermals.update(heliX, heliZ, dt);
     this.cloudLayer.update(pilotX, pilotZ, windMph, dt);
   }
 }

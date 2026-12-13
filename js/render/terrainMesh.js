@@ -21,7 +21,7 @@ function createGroundTexture(isMars = false) {
         Math.sin(nx * 8 + ny * 6) * 7.5 +
         Math.cos(nx * 15 - ny * 12) * 5.0;
       const cobble = isMars ? Math.sin(nx * 24) * Math.cos(ny * 24) * 9.0 : 0;
-      const grit = (Math.random() - 0.5) * (isMars ? 32.0 : 16.0);
+      const grit = (Math.random() - 0.5) * (isMars ? 32.0 : 18.0);
       const v = Math.max(125, Math.min(255, (isMars ? 215 : 232) + macro + cobble + grit));
       const idx = (y * size + x) * 4;
       d[idx] = v; d[idx + 1] = v; d[idx + 2] = v; d[idx + 3] = 255;
@@ -37,16 +37,31 @@ function createGroundTexture(isMars = false) {
 
 export class TerrainMesh {
   constructor(scene) {
-    this.geo = new THREE.PlaneGeometry(12000, 12000, 256, 256);
+    // 384x384 grid with non-linear radial spacing: ~8m detail near aircraft, stretching smoothly to 6,000m horizon
+    const segs = 384;
+    this.geo = new THREE.PlaneGeometry(2, 2, segs, segs);
     this.geo.rotateX(-Math.PI / 2);
-    const count = this.geo.attributes.position.count;
-    this.geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    const pos = this.geo.attributes.position;
+    this.baseLocalX = new Float32Array(pos.count);
+    this.baseLocalZ = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const nx = pos.getX(i); // -1 .. +1
+      const nz = pos.getZ(i); // -1 .. +1
+      const wx = Math.sign(nx) * (Math.abs(nx) * 1400 + Math.pow(Math.abs(nx), 3.0) * 4600);
+      const wz = Math.sign(nz) * (Math.abs(nz) * 1400 + Math.pow(Math.abs(nz), 3.0) * 4600);
+      this.baseLocalX[i] = wx;
+      this.baseLocalZ[i] = wz;
+      pos.setX(i, wx);
+      pos.setZ(i, wz);
+    }
+
+    this.geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
 
     this.procTex = createGroundTexture(false);
     this.marsTex = createGroundTexture(true);
     this.mat = new THREE.MeshStandardMaterial({
       map: this.procTex, bumpMap: this.procTex, roughnessMap: this.procTex,
-      bumpScale: 0.12, vertexColors: true, side: THREE.DoubleSide, roughness: 0.93, metalness: 0.03
+      bumpScale: 0.14, vertexColors: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0.03
     });
 
     this.mesh = new THREE.Mesh(this.geo, this.mat);
@@ -56,6 +71,8 @@ export class TerrainMesh {
     const initPad = getLaunchPadState();
     this.lastSnapX = NaN; this.lastSnapZ = NaN; this.lastRegion = ''; this.lastSatReady = false;
     this.lastPadX = NaN; this.lastPadZ = NaN;
+    this.satPendingRegion = '';
+    this.satPendingUntil = 0;
     this.update(initPad.x, initPad.z);
   }
 
@@ -73,6 +90,21 @@ export class TerrainMesh {
     const satReady = Boolean(satSite && satSite.texture);
     const pad = getLaunchPadState();
 
+    const isSatSite = !isMars && isSatelliteRegion(region);
+    if (isSatSite && !satReady) {
+      if (this.satPendingRegion !== region) {
+        this.satPendingRegion = region;
+        this.satPendingUntil = performance.now() + 2500;
+      }
+      if (performance.now() < this.satPendingUntil) {
+        this.mesh.visible = false;
+        return false;
+      }
+    } else {
+      this.satPendingRegion = '';
+    }
+    this.mesh.visible = true;
+
     if (snapX === this.lastSnapX && snapZ === this.lastSnapZ && region === this.lastRegion &&
         satReady === this.lastSatReady && pad.x === this.lastPadX && pad.z === this.lastPadZ) return false;
 
@@ -83,7 +115,7 @@ export class TerrainMesh {
     if (this.mat.map !== targetTex) {
       this.mat.map = targetTex;
       this.mat.bumpMap = isMars ? this.marsTex : this.procTex;
-      this.mat.bumpScale = satReady ? 0.32 : (isMars ? 0.52 : 0.12);
+      this.mat.bumpScale = satReady ? 0.34 : (isMars ? 0.52 : 0.14);
       this.mat.needsUpdate = true;
     }
 
@@ -93,7 +125,8 @@ export class TerrainMesh {
     const tileMeters = isMars ? 14.0 : 7.5;
 
     for (let i = 0; i < pos.count; i++) {
-      const wx = pos.getX(i) + snapX, wz = pos.getZ(i) + snapZ;
+      const wx = this.baseLocalX[i] + snapX;
+      const wz = this.baseLocalZ[i] + snapZ;
       const h = terrainHeight(wx, wz);
       pos.setY(i, h);
 

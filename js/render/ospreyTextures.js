@@ -79,12 +79,14 @@ export function createOspreyTextures() {
   });
 
   const body = makeCanvasTex(256, 256, (g) => {
+    // White breast & belly across bottom circumference (u = 0.0..0.55 and 0.95..1.0)
     g.fillStyle = '#f4f0e7';
     g.fillRect(0, 0, 256, 256);
+    // Rich brown dorsal mantle centered at u = 0.75 (top +Y after LatheGeometry rotateZ(-PI/2))
     g.fillStyle = '#38291e';
-    g.fillRect(44, 0, 168, 256);
+    g.fillRect(140, 0, 104, 256);
     for (let y = 12; y < 245; y += 18) {
-      for (let x = 52; x < 204; x += 20) {
+      for (let x = 144; x < 240; x += 20) {
         const ox = x + ((y / 18) % 2) * 10;
         g.strokeStyle = 'rgba(214, 198, 178, 0.22)';
         g.lineWidth = 1.3;
@@ -97,7 +99,7 @@ export function createOspreyTextures() {
     neckBlend.addColorStop(0, 'rgba(244, 240, 231, 0)');
     neckBlend.addColorStop(1, 'rgba(244, 240, 231, 0.92)');
     g.fillStyle = neckBlend;
-    g.fillRect(44, 195, 168, 61);
+    g.fillRect(140, 195, 104, 61);
   });
 
   const head = makeCanvasTex(128, 128, (g) => {
