@@ -79,7 +79,7 @@ export class SkyEnvironment {
     const isMars = this.region === 'mars_jezero';
     this.marsVolcano.setVisible(isMars);
     this.marsPlanets.setVisible(isMars);
-    this.marsExplorers.setVisible(isMars);
+    this.marsExplorers.setVisible(false);
     this.everestSnow.setVisible(this.region === 'everest');
     const u = this.skyMat.uniforms;
 
