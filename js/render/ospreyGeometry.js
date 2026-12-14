@@ -17,17 +17,19 @@ export function buildContinuousSkinnedWing(side, upperMat, underMat) {
     const z = side * t * span;
     let chord, xLead, archY, sparThick;
     if (t <= wristFrac) {
-      const u = t / wristFrac;
-      chord = 0.44 + (0.34 - 0.44) * u;
-      xLead = 0.18 - 0.05 * u;
+      const u = Math.max(0, t / wristFrac);
+      // Narrower root chord (~0.29m) that swells gently into the secondary curve (~0.35m) before the carpal wrist (0.31m)
+      const rootPinch = Math.sin(Math.pow(u, 0.72) * Math.PI) * 0.055;
+      chord = 0.29 + 0.02 * u + rootPinch;
+      xLead = 0.17 - 0.04 * u;
       archY = u * 0.045;
-      sparThick = 0.024 * (1 - u * 0.25);
+      sparThick = 0.022 * (1 - u * 0.22);
     } else {
       const u = (t - wristFrac) / (1.0 - wristFrac);
-      chord = 0.34 * (1 - u * 0.86);
+      chord = 0.31 * (1 - u * 0.86);
       xLead = 0.13 - 0.25 * Math.pow(u, 1.15);
       archY = 0.045 + u * 0.015;
-      sparThick = 0.018 * (1 - u * 0.80);
+      sparThick = 0.017 * (1 - u * 0.80);
     }
     return { z, chord, xLead, archY, sparThick };
   };

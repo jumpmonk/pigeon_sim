@@ -139,9 +139,9 @@ export function buildOspreyRig() {
 
     const primaryTips = [];
     for (let f = 0; f < 6; f++) {
-      const pBlade = buildSlottedFeather(0.36 - f * 0.022, 0.028 - f * 0.0015, 0.032 - f * 0.003, primaryMat);
-      pBlade.position.set(-0.01 - f * 0.016, 0.002, -side * (0.04 + f * 0.012));
-      const baseYaw = -side * (Math.PI * 0.5 - 0.10 + f * 0.085);
+      const pBlade = buildSlottedFeather(0.19 - f * 0.015, 0.024 - f * 0.0014, 0.018 - f * 0.002, primaryMat);
+      pBlade.position.set(-0.006 - f * 0.010, 0.001, -side * (0.018 + f * 0.0045));
+      const baseYaw = -side * (Math.PI * 0.5 - 0.04 + f * 0.036);
       pBlade.rotation.y = baseYaw;
       skinned.tipBone.add(pBlade);
       primaryTips.push({ mesh: pBlade, baseYaw, idx: f });
