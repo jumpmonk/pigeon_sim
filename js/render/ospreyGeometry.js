@@ -1,5 +1,224 @@
 import * as THREE from 'three';
 
+export function buildContinuousSkinnedWing(side, upperMat, underMat) {
+  const span = 1.06;
+  const wristFrac = 0.48;
+  const segsU = 48;
+  const segsV = 18;
+
+  const positions = [];
+  const uvs = [];
+  const skinIndices = [];
+  const skinWeights = [];
+  const indices = [];
+
+  const evalStation = (t) => {
+    const z = side * t * span;
+    let chord, xLead, archY, sparThick;
+    if (t <= wristFrac) {
+      const u = t / wristFrac;
+      chord = 0.44 + (0.34 - 0.44) * u;
+      xLead = 0.18 - 0.05 * u;
+      archY = u * 0.045;
+      sparThick = 0.024 * (1 - u * 0.25);
+    } else {
+      const u = (t - wristFrac) / (1.0 - wristFrac);
+      chord = 0.34 * (1 - u * 0.86);
+      xLead = 0.13 - 0.25 * Math.pow(u, 1.15);
+      archY = 0.045 + u * 0.015;
+      sparThick = 0.018 * (1 - u * 0.80);
+    }
+    return { z, chord, xLead, archY, sparThick };
+  };
+
+  const computeSkin = (t) => {
+    if (t <= 0.42) return Array.of(0, 1, 0, 0, 1, 0, 0, 0);
+    if (t < 0.54) {
+      const u = (t - 0.42) / 0.12;
+      const w1 = u * u * (3 - 2 * u);
+      return Array.of(0, 1, 0, 0, 1 - w1, w1, 0, 0);
+    }
+    if (t < 0.85) return Array.of(1, 2, 0, 0, 1, 0, 0, 0);
+    const u = (t - 0.85) / 0.15;
+    const w2 = u * u * (3 - 2 * u);
+    return Array.of(1, 2, 0, 0, 1 - w2, w2, 0, 0);
+  };
+
+  const addSurface = (isUpper) => {
+    const baseVertex = positions.length / 3;
+    for (let iu = 0; iu <= segsU; iu++) {
+      const t = -0.06 + (iu / segsU) * 1.06;
+      const { z, chord, xLead, archY, sparThick } = evalStation(t);
+      const sk = computeSkin(t);
+
+      for (let iv = 0; iv <= segsV; iv++) {
+        const cFrac = iv / segsV;
+        const microFeather = cFrac > 0.90 ? Math.sin(t * Math.PI * 26) * 0.0025 : 0;
+        const x = xLead - cFrac * chord + microFeather;
+
+        // Airfoil camber + forward-peaked musculoskeletal leading-edge spar (peaks at 22% chord)
+        const camber = Math.sin(Math.pow(cFrac, 0.68) * Math.PI) * 0.028 * (1 - t * 0.35);
+        const sparEnvelope = Math.pow(Math.sin(Math.pow(cFrac, 0.42) * Math.PI), 1.35);
+        const upperThick = sparThick * sparEnvelope;
+        const lowerThick = sparThick * 0.32 * sparEnvelope;
+
+        const y = archY + camber + (isUpper ? upperThick : -lowerThick);
+
+        positions.push(x, y, z);
+        uvs.push(Math.max(0, t) * 0.96, 1.0 - cFrac);
+        skinIndices.push(sk[0], sk[1], sk[2], sk[3]);
+        skinWeights.push(sk[4], sk[5], sk[6], sk[7]);
+      }
+    }
+
+    const row = segsV + 1;
+    for (let iu = 0; iu < segsU; iu++) {
+      for (let iv = 0; iv < segsV; iv++) {
+        const a = baseVertex + iu * row + iv;
+        const b = a + 1;
+        const c = baseVertex + (iu + 1) * row + iv;
+        const d = c + 1;
+        if ((isUpper && side < 0) || (!isUpper && side > 0)) {
+          indices.push(a, c, b, b, c, d);
+        } else {
+          indices.push(a, b, c, b, d, c);
+        }
+      }
+    }
+  };
+
+  addSurface(true);
+  addSurface(false);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const shoulderBone = new THREE.Bone();
+  const wristBone = new THREE.Bone();
+  const tipBone = new THREE.Bone();
+
+  const wristPos = evalStation(wristFrac);
+  const tipPos = evalStation(1.0);
+  wristBone.position.set(wristPos.xLead, wristPos.archY, side * (span * wristFrac));
+  tipBone.position.set(tipPos.xLead - wristPos.xLead, tipPos.archY - wristPos.archY, side * (span * (1.0 - wristFrac)));
+
+  shoulderBone.add(wristBone);
+  wristBone.add(tipBone);
+
+  const skeleton = new THREE.Skeleton(Array.of(shoulderBone, wristBone, tipBone));
+  const mesh = new THREE.SkinnedMesh(geo, Array.of(upperMat, underMat));
+  const trisPerSurface = segsU * segsV * 6;
+  geo.addGroup(0, trisPerSurface, 0);
+  geo.addGroup(trisPerSurface, trisPerSurface, 1);
+
+  mesh.add(shoulderBone);
+  mesh.bind(skeleton);
+  mesh.frustumCulled = false;
+
+  return { mesh, shoulderBone, wristBone, tipBone };
+}
+
+export function buildSlottedFeather(length, width, curveUp, mat) {
+  const segs = 14;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const taper = Math.sin(Math.pow(1 - t, 0.72) * Math.PI * 0.5);
+    const halfW = width * 0.5 * Math.max(0.05, taper);
+    const x = t * length;
+    const y = Math.pow(t, 1.9) * curveUp;
+    const zCurve = Math.pow(t, 1.6) * -0.022;
+    positions.push(x, y, zCurve - halfW, x, y, zCurve + halfW);
+    uvs.push(0, 1 - t, 1, 1 - t);
+  }
+
+  for (let i = 0; i < segs; i++) {
+    const a = i * 2;
+    indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+
+export function buildFuselage(mat) {
+  const pts = [
+    new THREE.Vector2(0.001, -0.46), new THREE.Vector2(0.044, -0.37),
+    new THREE.Vector2(0.092, -0.22), new THREE.Vector2(0.136, -0.04),
+    new THREE.Vector2(0.156, 0.13),  new THREE.Vector2(0.146, 0.27),
+    new THREE.Vector2(0.110, 0.39),  new THREE.Vector2(0.058, 0.46),
+    new THREE.Vector2(0.001, 0.49)
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.rotateZ(-Math.PI / 2);
+  geo.scale(1.0, 0.88, 0.80);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0.02, 0.02, 0);
+  return mesh;
+}
+
+export function buildOspreyLegs(whiteMat, legMat, talonMat) {
+  const legsGroup = new THREE.Group();
+  const toes = [];
+
+  Array.of(-1, 1).forEach((side) => {
+    const zPos = side * 0.085;
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.085, 6, 12), whiteMat);
+    thigh.position.set(-0.01, -0.15, zPos);
+    thigh.rotation.z = 0.14;
+    const tarsus = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.15, 10), legMat);
+    tarsus.position.set(-0.025, -0.265, zPos);
+    tarsus.rotation.z = 0.08;
+    legsGroup.add(thigh, tarsus);
+
+    const footPivot = new THREE.Group();
+    footPivot.position.set(-0.025, -0.345, zPos);
+
+    Array.of(-0.30, 0, 0.30).forEach((splay) => {
+      const toePivot = new THREE.Group();
+      toePivot.rotation.y = splay;
+      const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.068, 4, 8), legMat);
+      toe.rotation.z = Math.PI / 2;
+      toe.position.set(0.036, 0, 0);
+      const talon = new THREE.Mesh(new THREE.ConeGeometry(0.0045, 0.026, 8), talonMat);
+      talon.rotation.z = -Math.PI * 0.72;
+      talon.position.set(0.072, -0.003, 0);
+      toePivot.add(toe, talon);
+      footPivot.add(toePivot);
+      toes.push({ pivot: toePivot, isRear: false, splay });
+    });
+
+    const rearPivot = new THREE.Group();
+    const rearToe = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.044, 4, 8), legMat);
+    rearToe.rotation.z = Math.PI / 2;
+    rearToe.position.set(-0.024, 0, 0);
+    const rearTalon = new THREE.Mesh(new THREE.ConeGeometry(0.0045, 0.026, 8), talonMat);
+    rearTalon.rotation.z = Math.PI * 0.72;
+    rearTalon.position.set(-0.048, -0.003, 0);
+    rearPivot.add(rearToe, rearTalon);
+    footPivot.add(rearPivot);
+    toes.push({ pivot: rearPivot, isRear: true, splay: 0 });
+
+    legsGroup.add(footPivot);
+  });
+
+  legsGroup.userData.toes = toes;
+  return legsGroup;
+}
+
 export function buildLoftedWingPanel(opts, side, upperMat, underMat) {
   const { span, chordRoot, chordTip, sweepBack, leadCurve, archY, uStart, uEnd } = opts;
   const segsU = 22;
@@ -58,84 +277,4 @@ export function buildLoftedWingPanel(opts, side, upperMat, underMat) {
   const panel = new THREE.Group();
   panel.add(buildSurface(true), buildSurface(false));
   return panel;
-}
-
-export function buildSlottedFeather(length, width, curveUp, mat) {
-  const segs = 12;
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-
-  for (let i = 0; i <= segs; i++) {
-    const t = i / segs;
-    const taper = Math.sin(Math.pow(1 - t, 0.72) * Math.PI * 0.5);
-    const halfW = width * 0.5 * Math.max(0.05, taper);
-    const x = t * length;
-    const y = Math.pow(t, 1.9) * curveUp;
-    const zCurve = Math.pow(t, 1.6) * -0.022;
-    positions.push(x, y, zCurve - halfW, x, y, zCurve + halfW);
-    uvs.push(0, 1 - t, 1, 1 - t);
-  }
-
-  for (let i = 0; i < segs; i++) {
-    const a = i * 2;
-    indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat);
-}
-
-export function buildFuselage(mat) {
-  const pts = [
-    new THREE.Vector2(0.001, -0.46), new THREE.Vector2(0.044, -0.37),
-    new THREE.Vector2(0.092, -0.22), new THREE.Vector2(0.136, -0.04),
-    new THREE.Vector2(0.156, 0.13),  new THREE.Vector2(0.146, 0.27),
-    new THREE.Vector2(0.110, 0.39),  new THREE.Vector2(0.058, 0.46),
-    new THREE.Vector2(0.001, 0.49)
-  ];
-  const geo = new THREE.LatheGeometry(pts, 32);
-  geo.rotateZ(-Math.PI / 2);
-  geo.scale(1.0, 0.88, 0.80);
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0.02, 0.02, 0);
-  return mesh;
-}
-
-export function buildOspreyLegs(whiteMat, legMat, talonMat) {
-  const legsGroup = new THREE.Group();
-  Array.of(-1, 1).forEach((side) => {
-    const zPos = side * 0.085;
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.085, 6, 12), whiteMat);
-    thigh.position.set(-0.01, -0.15, zPos);
-    thigh.rotation.z = 0.14;
-    const tarsus = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.15, 10), legMat);
-    tarsus.position.set(-0.025, -0.265, zPos);
-    tarsus.rotation.z = 0.08;
-    legsGroup.add(thigh, tarsus);
-
-    Array.of(-0.30, 0, 0.30).forEach((splay) => {
-      const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.068, 4, 8), legMat);
-      toe.rotation.z = Math.PI / 2;
-      toe.rotation.y = splay;
-      toe.position.set(0.015, -0.345, zPos + Math.sin(splay) * 0.024);
-      const talon = new THREE.Mesh(new THREE.ConeGeometry(0.0045, 0.026, 8), talonMat);
-      talon.rotation.z = -Math.PI * 0.72;
-      talon.position.set(0.052, -0.348, zPos + Math.sin(splay) * 0.035);
-      legsGroup.add(toe, talon);
-    });
-    const rearToe = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.044, 4, 8), legMat);
-    rearToe.rotation.z = Math.PI / 2;
-    rearToe.position.set(-0.050, -0.345, zPos);
-    const rearTalon = new THREE.Mesh(new THREE.ConeGeometry(0.0045, 0.026, 8), talonMat);
-    rearTalon.rotation.z = Math.PI * 0.72;
-    rearTalon.position.set(-0.075, -0.348, zPos);
-    legsGroup.add(rearToe, rearTalon);
-  });
-  return legsGroup;
 }
