@@ -15,7 +15,7 @@ export class TouchSticks {
     this.tilt = new TiltCyclic();
     this.left = { id: null, ox: 0, oy: 0 };
     this.right = { id: null, ox: 0, oy: 0 };
-    this.init();
+    this.lockViewportZoom(); this.init();
   }
 
   isActive() { return window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; }
@@ -65,6 +65,13 @@ export class TouchSticks {
     this.toast.classList.remove('hidden');
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.classList.add('hidden'), 5000);
+  }
+
+  lockViewportZoom() {
+    const block = (e) => { if (!e.target?.closest?.(".mobile-modal, .drawer, .help-modal")) e.preventDefault(); };
+    document.addEventListener("gesturestart", block, { passive: false });
+    document.addEventListener("gesturechange", block, { passive: false });
+    document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) block(e); }, { passive: false });
   }
 
   init() {

@@ -62,7 +62,7 @@ export class SkyEnvironment {
     this.elapsed = 0;
 
     this.skyMat = createSkyShaderMaterial();
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(13000, 64, 48), this.skyMat);
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(9000, 64, 48), this.skyMat);
     scene.add(this.skyDome);
 
     this.earthSunTex = createSunTexture(false);
@@ -149,7 +149,7 @@ export class SkyEnvironment {
     this.sunSprite.visible = isDay; this.cloudLayer.setVisible(isDay);
   }
 
-  updateCameraFade(camPos) { this.cloudLayer.updateCameraFade(camPos); if (camPos && this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800); }
+  updateCameraFade(camPos) { this.cloudLayer.updateCameraFade(camPos); if (camPos) { this.skyDome.position.copy(camPos); if (this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800); } }
 
   update(pilotX, pilotZ, windMph, dt, heli = null) {
     const heliX = heli?.x ?? pilotX, heliZ = heli?.z ?? pilotZ;
