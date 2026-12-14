@@ -247,6 +247,7 @@ const settings = new SettingsPanel(
   },
   {
     onSetLaunchHere: setLaunchPointHere,
+    onResetFlight: resetFlight,
     getTrackName: () => (audio.hasTrack ? audio.trackName.slice(0, 22) : 'None loaded'),
     onLoadTrack: (file) => {
       audio.loadAudioFile(file);

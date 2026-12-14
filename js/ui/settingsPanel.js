@@ -83,11 +83,13 @@ export class SettingsPanel {
       btn.dataset.page = p.id;
       btn.textContent = p.label;
       btn.addEventListener('click', () => {
+        const wasRadio = this.activePage === 'radio' && p.id !== 'radio';
         this.activePage = p.id;
         this.cfg.lastTuningPage = p.id;
         saveConfig(this.cfg);
         this.binder.target = null;
         this.render();
+        if (wasRadio) this.actions?.onResetFlight?.();
       });
       nav.appendChild(btn);
     });
@@ -142,7 +144,9 @@ export class SettingsPanel {
     }
     this.binder.target = null;
     this.drawer.classList.add('hidden');
+    const wasRadio = this.activePage === 'radio';
     window.__heliRadioTuningActive = false;
+    if (wasRadio) this.actions?.onResetFlight?.();
   }
 
   syncPresetDropdown() {

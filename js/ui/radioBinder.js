@@ -26,11 +26,12 @@ export class RadioBinder {
       cfg.yawPeak = 0.15; cfg.pitchPeak = 0.15; cfg.rollPeak = 0.15;
     } else {
       const c = this.panel.cfg;
-      c.colMin = Math.min(-0.45, c.colMin ?? -0.58);
-      c.colMax = Math.max(0.45, c.colMax ?? 0.58);
-      c.yawPeak = Math.max(0.45, c.yawPeak ?? 0.55);
-      c.pitchPeak = Math.max(0.45, c.pitchPeak ?? 0.55);
-      c.rollPeak = Math.max(0.45, c.rollPeak ?? 0.55);
+      const defPeak = c.radioProfile === "vbar" ? 0.72 : 0.85;
+      c.colMin = c.colMin < -0.25 ? c.colMin : -defPeak;
+      c.colMax = c.colMax > 0.25 ? c.colMax : defPeak;
+      c.yawPeak = c.yawPeak > 0.25 ? c.yawPeak : defPeak;
+      c.pitchPeak = c.pitchPeak > 0.25 ? c.pitchPeak : defPeak;
+      c.rollPeak = c.rollPeak > 0.25 ? c.rollPeak : defPeak;
       c.radioConfigured = true;
       saveConfig(c);
       this.panel.onChange(this.panel.cfg);
@@ -78,10 +79,10 @@ export class RadioBinder {
   }
 
   pollBind(pad) {
-    if (!this.target || !pad) return;
+    if (!pad || (!this.target && !this.calibrating)) return;
     const axes = pad.axes || [];
+    const cfg = this.panel.cfg;
     if (this.calibrating) {
-      const cfg = p.cfg;
       const rCol = axes[cfg.colAxis] ?? 0;
       const colDir = cfg.colInv ? -rCol : rCol;
       cfg.colMin = Number(Math.min(cfg.colMin ?? -0.15, colDir).toFixed(3));
@@ -90,9 +91,9 @@ export class RadioBinder {
         const v = Math.abs(axes[cfg[`${k}Axis`]] ?? 0);
         if (v > (cfg[`${k}Peak`] || 0.15)) cfg[`${k}Peak`] = Number(v.toFixed(3));
       });
+      return;
     }
     const btns = pad.buttons || [];
-    const cfg = this.panel.cfg;
 
     if (this.target === 'hold' || this.target === 'bank') {
       const isHold = this.target === 'hold';
