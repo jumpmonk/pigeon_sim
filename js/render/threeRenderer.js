@@ -95,7 +95,7 @@ export class ThreeRenderer {
 
     const heliGround = this.sampleRenderedGround(heli.x, heli.z);
     heli.renderedGroundY = heliGround.y;
-    this.heliModel.update(heli, heliGround, dt, sticks, { jellies: this.sky?.jellyField?.jellies, martians: this.sky?.marsExplorers?.explorers });
+    this.heliModel.update(heli, heliGround, dt, sticks, { jellies: this.sky?.jellyField?.jellies, martians: this.sky?.marsExplorers?.explorers, goats: this.sky?.everestGoats?.goats, goatField: this.sky?.everestGoats });
 
     const dx = heli.x - this.pilotPos.x, dz = heli.z - this.pilotPos.z, horizDist = Math.hypot(dx, dz);
     if (horizDist > 55) {

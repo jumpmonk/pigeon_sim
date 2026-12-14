@@ -10,6 +10,7 @@ import { PigeonFlock } from './pigeonFlock.js';
 import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
 import { buildHarpyRig } from './harpyModel.js';
 import { updateHarpyRig } from './harpyUpdate.js';
+import { HarpyHunt } from './harpyHunt.js';
 import { OspreyHunt } from './ospreyHunt.js';
 import { buildDragonflyRig } from './dragonflyModel.js';
 import { updateDragonflyRig } from './dragonflyUpdate.js';
@@ -90,9 +91,12 @@ export class HeliModel {
     this.dragonflyRig = null;
     this.dolphinRig = null;
     this.ospreyHunt?.dispose();
+    this.harpyHunt?.dispose();
+    this.harpyHunt = null;
     this.ospreyHunt = null;
     this.ospreyRig = null;
     this.harpyRig = null;
+    this.harpyHunt = null;
 
     this.wingman?.setVisible(next === 'pigeon_pair');
     this.flock?.setVisible(next === 'pigeon_flock');
@@ -112,6 +116,7 @@ export class HeliModel {
       } else if (next === 'harpy') {
         this.harpyRig = buildHarpyRig();
         this.bodyGroup.add(this.harpyRig.group);
+        this.harpyHunt = new HarpyHunt(this.scene, this.harpyRig);
       } else {
         this.ospreyRig = buildOspreyRig();
         this.bodyGroup.add(this.ospreyRig.group);
@@ -155,6 +160,7 @@ export class HeliModel {
       updateDolphinRig(this.dolphinRig, heli, dt, sticks);
     } else if (this.harpyRig) {
       updateHarpyRig(this.harpyRig, heli, dt, sticks);
+      this.harpyHunt?.update(heli, dt, sticks, jellyList);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
       this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);

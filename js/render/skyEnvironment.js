@@ -5,6 +5,7 @@ import { MarsPlanets } from './marsPlanets.js';
 import { MarsExplorers } from './marsExplorers.js';
 import { MarsFeatures } from './marsFeatures.js';
 import { EverestSnow } from './everestSnow.js';
+import { EverestGoats } from './everestGoats.js';
 import { CloudLayer } from './cloudLayer.js';
 import { DesertThermals } from './desertThermals.js';
 import { setThermalLighting } from '../physics/thermals.js';
@@ -82,6 +83,7 @@ export class SkyEnvironment {
     this.marsExplorers = new MarsExplorers(scene);
     this.marsFeatures = new MarsFeatures(scene);
     this.everestSnow = new EverestSnow(scene);
+    this.everestGoats = new EverestGoats(scene);
     this.desertThermals = new DesertThermals(scene);
   }
 
@@ -107,6 +109,7 @@ export class SkyEnvironment {
     this.marsFeatures.setVisible(isMars);
     this.marsExplorers.setVisible(false);
     this.everestSnow.setVisible(this.region === 'everest');
+    this.everestGoats.setVisible(this.region === 'everest');
     setThermalLighting(this.mode);
     this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley');
     this.sunMat.map = isMars ? this.marsSunTex : this.earthSunTex;
@@ -161,6 +164,7 @@ export class SkyEnvironment {
     this.marsPlanets.update(pilotX, pilotZ, dt);
     this.marsFeatures.update(pilotX, pilotZ, windMph, dt);
     this.everestSnow.update(pilotX, pilotZ, windMph, dt);
+    this.everestGoats.update(heliX, heliZ, dt);
     this.desertThermals.update(heliX, heliZ, dt);
     this.cloudLayer.update(pilotX, pilotZ, windMph, dt);
   }
