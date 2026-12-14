@@ -6,35 +6,43 @@ import { buildContinuousSkinnedWing, buildSlottedFeather, buildFuselage, buildOs
 export function buildOspreyRig() {
   const tex = createOspreyTextures();
   const group = new THREE.Group();
+  const isMobile = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
+  const makePlumageMat = (opts) => {
+    if (isMobile) {
+      const { sheen, sheenRoughness, sheenColor, clearcoat, ...stdOpts } = opts;
+      return new THREE.MeshStandardMaterial(stdOpts);
+    }
+    return new THREE.MeshPhysicalMaterial(opts);
+  };
 
-  const bodyMat = new THREE.MeshPhysicalMaterial({
+  const bodyMat = makePlumageMat({
     map: tex.body, bumpMap: tex.featherBump, bumpScale: 0.004,
     roughness: 0.76, metalness: 0.03, sheen: 0.35, sheenRoughness: 0.75, sheenColor: new THREE.Color('#e8dfd1')
   });
-  const headMat = new THREE.MeshPhysicalMaterial({
+  const headMat = makePlumageMat({
     map: tex.head, roughness: 0.70, sheen: 0.30, sheenRoughness: 0.7, sheenColor: new THREE.Color('#f4f0e7')
   });
-  const upperWingMat = new THREE.MeshPhysicalMaterial({
+  const upperWingMat = makePlumageMat({
     map: tex.upperWing, bumpMap: tex.featherBump, bumpScale: 0.007,
     roughness: 0.64, metalness: 0.06, sheen: 0.45, sheenRoughness: 0.65, sheenColor: new THREE.Color('#8c7662')
   });
-  const underWingMat = new THREE.MeshPhysicalMaterial({
+  const underWingMat = makePlumageMat({
     map: tex.underWing, bumpMap: tex.featherBump, bumpScale: 0.005,
     roughness: 0.70, metalness: 0.02, sheen: 0.35, sheenRoughness: 0.7, sheenColor: new THREE.Color('#fffbeb')
   });
-  const primaryMat = new THREE.MeshPhysicalMaterial({
+  const primaryMat = makePlumageMat({
     map: tex.primary, bumpMap: tex.featherBump, bumpScale: 0.006,
     roughness: 0.62, side: THREE.DoubleSide, sheen: 0.40, sheenRoughness: 0.6
   });
-  const tailMat = new THREE.MeshPhysicalMaterial({
+  const tailMat = makePlumageMat({
     map: tex.tail, bumpMap: tex.featherBump, bumpScale: 0.005,
     roughness: 0.72, side: THREE.DoubleSide, sheen: 0.30, sheenRoughness: 0.7
   });
   const whiteMat = new THREE.MeshStandardMaterial({ color: '#dfd6c7', roughness: 0.82 });
-  const beakMat = new THREE.MeshPhysicalMaterial({ color: '#14161b', roughness: 0.24, metalness: 0.22, clearcoat: 0.45 });
+  const beakMat = makePlumageMat({ color: '#14161b', roughness: 0.24, metalness: 0.22, clearcoat: 0.45 });
   const cereMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.48 });
   const legMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.56 });
-  const talonMat = new THREE.MeshPhysicalMaterial({ color: '#0f1115', roughness: 0.22, clearcoat: 0.5 });
+  const talonMat = makePlumageMat({ color: '#0f1115', roughness: 0.22, clearcoat: 0.5 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.42, roughness: 0.14 });
   const pupilMat = new THREE.MeshBasicMaterial({ color: '#090b0e' });
 

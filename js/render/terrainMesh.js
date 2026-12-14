@@ -31,14 +31,16 @@ function createGroundTexture(isMars = false) {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.MirroredRepeatWrapping;
   tex.wrapT = THREE.MirroredRepeatWrapping;
-  tex.anisotropy = 8;
+  const isMobTex = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
+  tex.anisotropy = isMobTex ? 2 : 8;
   return tex;
 }
 
 export class TerrainMesh {
   constructor(scene) {
     // 384x384 grid concentrated around the active camera: ~3.1m vertex spacing near camera, stretching to 6km horizon
-    const segs = 384;
+    const isMobile = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
+    const segs = isMobile ? 192 : 384;
     this.geo = new THREE.PlaneGeometry(2, 2, segs, segs);
     this.geo.rotateX(-Math.PI / 2);
     const pos = this.geo.attributes.position;

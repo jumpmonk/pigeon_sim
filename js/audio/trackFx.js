@@ -94,11 +94,9 @@ export class TrackFx {
     this.feedback.gain.setTargetAtTime(heli.hold ? 0.52 : 0.36 + elevMag * 0.18, now, 0.06);
 
     // 4. Left Stick Rudder -> Subtle Vinyl / Tape Pitch & Speed Bend (±8%)
-    if (trackEl && !trackEl.paused) {
+    if (trackEl && typeof trackEl.setPlaybackRate === "function") {
       const targetRate = Math.abs(sticks.yaw) > 0.08 ? 1.0 + sticks.yaw * 0.08 : 1.0;
-      if (Math.abs(trackEl.playbackRate - targetRate) > 0.003) {
-        trackEl.playbackRate = targetRate;
-      }
+      trackEl.setPlaybackRate(targetRate);
     }
   }
 }

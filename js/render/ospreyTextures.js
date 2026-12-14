@@ -7,7 +7,8 @@ function makeCanvasTex(w, h, drawFn, isData = false) {
   drawFn(c.getContext('2d'), w, h);
   const tex = new THREE.CanvasTexture(c);
   if (!isData) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  const isMobile = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
+  tex.anisotropy = isMobile ? 2 : 8;
   return tex;
 }
 

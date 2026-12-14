@@ -3,8 +3,9 @@ import * as THREE from 'three';
 export function buildContinuousSkinnedWing(side, upperMat, underMat) {
   const span = 1.06;
   const wristFrac = 0.48;
-  const segsU = 48;
-  const segsV = 18;
+  const isMobile = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
+  const segsU = isMobile ? 28 : 48;
+  const segsV = isMobile ? 10 : 18;
 
   const positions = [];
   const uvs = [];
