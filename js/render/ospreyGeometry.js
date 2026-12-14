@@ -155,19 +155,49 @@ export function buildSlottedFeather(length, width, curveUp, mat) {
 }
 
 export function buildFuselage(mat) {
+  // Sleek, streamlined Osprey torso (-0.38 tail base to +0.37 throat/neck blend)
   const pts = [
-    new THREE.Vector2(0.001, -0.46), new THREE.Vector2(0.044, -0.37),
-    new THREE.Vector2(0.092, -0.22), new THREE.Vector2(0.136, -0.04),
-    new THREE.Vector2(0.156, 0.13),  new THREE.Vector2(0.146, 0.27),
-    new THREE.Vector2(0.110, 0.39),  new THREE.Vector2(0.058, 0.46),
-    new THREE.Vector2(0.001, 0.49)
+    new THREE.Vector2(0.001, -0.38),
+    new THREE.Vector2(0.040, -0.30),
+    new THREE.Vector2(0.076, -0.18),
+    new THREE.Vector2(0.112, -0.04),
+    new THREE.Vector2(0.132,  0.09),
+    new THREE.Vector2(0.122,  0.20),
+    new THREE.Vector2(0.092,  0.29),
+    new THREE.Vector2(0.056,  0.34),
+    new THREE.Vector2(0.001,  0.37)
   ];
-  const geo = new THREE.LatheGeometry(pts, 32);
+  const geo = new THREE.LatheGeometry(pts, 36);
   geo.rotateZ(-Math.PI / 2);
-  geo.scale(1.0, 0.88, 0.80);
+
+  // Asymmetric sculpting: sleek lateral width, gentle pectoral keel depth, smooth neck taper
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+
+    const t = Math.max(0, Math.min(1, (x + 0.38) / 0.75)); // 0 = tail, 1 = chest
+    const chestWeight = Math.sin(Math.pow(t, 1.35) * Math.PI);
+
+    if (y >= 0) {
+      y *= 0.78;
+    } else {
+      // Moderate pectoral depth without bulbous overhang
+      const keelFactor = 0.84 + chestWeight * 0.24 - (1 - t) * 0.14;
+      y *= keelFactor;
+    }
+
+    // Slender, aerodynamic lateral profile (~26% slimmer across the chest)
+    z *= (0.74 + chestWeight * 0.04) * (y < 0 ? 0.88 : 1.0);
+
+    const centerlineY = (t - 0.5) * 0.028 - Math.sin(t * Math.PI) * 0.010;
+    pos.setXYZ(i, x, y + centerlineY, z);
+  }
+
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0.02, 0.02, 0);
+  mesh.position.set(0.01, 0.02, 0);
   return mesh;
 }
 

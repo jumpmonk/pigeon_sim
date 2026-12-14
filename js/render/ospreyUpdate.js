@@ -164,12 +164,13 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
 
   const flightPosture = 1.0 - fold;
   if (rig.neckPivot) {
+    // Keep neck tucked into shoulders in flight for a continuous raptor silhouette (no exposed cylinder step)
     rig.neckPivot.position.set(
-      0.28 + flightPosture * 0.024,
-      0.056 - flightPosture * 0.036 - rig.scanBlend * (inAir ? 0.018 : 0.004) + (inAir ? -wave * 0.007 * (1 - fold) * (1 - stoop) : 0),
+      0.225 + flightPosture * 0.012,
+      0.062 - flightPosture * 0.012 - rig.scanBlend * (inAir ? 0.010 : 0.004) + (inAir ? -wave * 0.005 * (1 - fold) * (1 - stoop) : 0),
       0
     );
-    rig.headGroup.rotation.set(lookTilt, lookYaw, 0.04 - flightPosture * 0.18 + preyPitchDown);
+    rig.headGroup.rotation.set(lookTilt, lookYaw, 0.02 - flightPosture * 0.10 + preyPitchDown * 0.85);
   }
 
   const bankFlare = Math.min(0.45, Math.abs(rollCmd) * 0.35 + Math.abs(heli.wx || 0) * 0.12);
@@ -180,8 +181,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   rig.tailGroup.rotation.set(rollCmd * 0.25 * (1 - fold) * (1 - stoop), 0, 0.04 + pitchCmd * 0.42 * (1 - fold) * (1 - stoop) + slowSplay * 0.24);
   rig.tailGroup.scale.set(1.0, 1.0, tailFlare);
   rig.tailFeathers?.forEach((tf) => {
-    const spreadAngle = Math.max(0.05, 0.17 + flareAmount * 0.72 - stoop * 0.08 - fold * 0.09);
+    const spreadAngle = Math.max(0.05, 0.16 + flareAmount * 0.42 - stoop * 0.08 - fold * 0.09);
     tf.mesh.rotation.y = Math.PI + tf.norm * spreadAngle;
-    tf.mesh.position.z = tf.norm * (0.042 + flareAmount * 0.055);
+    tf.mesh.position.z = tf.norm * (0.022 + flareAmount * 0.018);
   });
 }

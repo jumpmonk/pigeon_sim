@@ -50,24 +50,24 @@ export function buildOspreyRig() {
 
   // Head & Neck with independent world-space gaze stabilization group
   const neckPivot = new THREE.Group();
-  neckPivot.position.set(0.28, 0.042, 0);
+  neckPivot.position.set(0.225, 0.058, 0);
 
   const neckPts = [
-    new THREE.Vector2(0.001, -0.22), new THREE.Vector2(0.072, -0.17),
-    new THREE.Vector2(0.092, -0.07), new THREE.Vector2(0.084, 0.03),
-    new THREE.Vector2(0.068, 0.11),  new THREE.Vector2(0.056, 0.16),
+    new THREE.Vector2(0.001, -0.20), new THREE.Vector2(0.052, -0.15),
+    new THREE.Vector2(0.082, -0.07), new THREE.Vector2(0.084, 0.02),
+    new THREE.Vector2(0.068, 0.10),  new THREE.Vector2(0.054, 0.16),
     new THREE.Vector2(0.001, 0.18)
   ];
   const neckGeo = new THREE.LatheGeometry(neckPts, 28);
-  neckGeo.scale(0.92, 1.0, 0.84);
+  neckGeo.scale(0.95, 1.0, 0.88);
   neckGeo.computeVertexNormals();
   const neck = new THREE.Mesh(neckGeo, whiteMat);
-  neck.position.set(0.03, 0.005, 0);
-  neck.rotation.z = -1.18;
+  neck.position.set(0.015, 0.002, 0);
+  neck.rotation.z = -1.32;
   neckPivot.add(neck);
 
   const headGroup = new THREE.Group();
-  headGroup.position.set(0.145, 0.032, 0);
+  headGroup.position.set(0.128, 0.036, 0);
 
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.082, 24, 18), headMat);
   skull.scale.set(1.48, 0.84, 0.82);
@@ -116,14 +116,14 @@ export function buildOspreyRig() {
 
   // Broad 12-feather barred tail fan with individual feather spread
   const tailGroup = new THREE.Group();
-  tailGroup.position.set(-0.41, 0.024, 0);
+  tailGroup.position.set(-0.25, 0.024, 0);
   tailGroup.rotation.z = 0.04;
   const tailFeathers = [];
   for (let i = 0; i < 12; i++) {
     const norm = (i / 11) * 2 - 1;
-    const fMesh = buildSlottedFeather(0.50 - Math.abs(norm) * 0.045, 0.058, -0.014, tailMat);
+    const fMesh = buildSlottedFeather(0.52 - Math.abs(norm) * 0.045, 0.062, -0.014, tailMat);
     fMesh.rotation.y = Math.PI + norm * 0.17;
-    fMesh.position.set(0, (1 - Math.abs(norm)) * 0.010, norm * 0.042);
+    fMesh.position.set(0.02, (1 - Math.abs(norm)) * 0.008, norm * 0.022);
     tailGroup.add(fMesh);
     tailFeathers.push({ mesh: fMesh, norm });
   }
