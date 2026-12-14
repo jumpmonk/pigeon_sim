@@ -147,13 +147,7 @@ export function buildRadioPage(panel) {
       panel.colRawEl = epInfo;
       epInfo.className = 'radio-card-sub';
       epInfo.textContent = `Endpoints: ${Math.round((panel.cfg.colMin ?? -0.85) * 100)}% to +${Math.round((panel.cfg.colMax ?? 0.85) * 100)}%`;
-      const epBtns = document.createElement('div');
-      epBtns.className = 'radio-card-btns';
-      epBtns.append(
-        makeBtn('Set Min (-)', '', () => panel.binder.captureColEndpoint('min')),
-        makeBtn('Set Max (+)', 'active-ok', () => panel.binder.captureColEndpoint('max'))
-      );
-      epBar.append(epInfo, epBtns);
+      epBar.append(epInfo);
       card.append(head, mRow, epBar);
     } else {
       card.append(head, mRow);
@@ -282,24 +276,14 @@ export function buildRadioPage(panel) {
   const rPct = Math.round((panel.cfg.rollPeak || 0.55) * 100);
   const pPct = Math.round((panel.cfg.pitchPeak || 0.55) * 100);
   const yPct = Math.round((panel.cfg.yawPeak || 0.55) * 100);
-  epTxt.textContent = `Peaks R:${rPct}% P:${pPct}% Y:${yPct}%`;
+  const isCal = Boolean(panel.binder?.calibrating);
+  epTxt.style.color = isCal ? 'var(--accent-amber)' : '';
+  epTxt.textContent = isCal ? 'Stir sticks to all 4 corners until bars hit ±100%, then click Done' : `Peaks R:${rPct}% P:${pPct}% Y:${yPct}%`;
 
   const resetEpBtn = makeBtn(
-    panel._epResetDone ? 'Endpoints Reset ✓' : 'Reset Endpoints',
-    panel._epResetDone ? 'active-ok' : '',
-    () => {
-      ['colPeak', 'yawPeak', 'pitchPeak', 'rollPeak'].forEach((k) => { panel.cfg[k] = 0.52; });
-      panel.cfg.colMin = -0.55;
-      panel.cfg.colMax = 0.55;
-      panel._epResetDone = true;
-      panel.updateField('rollPeak', 0.52);
-      panel.render();
-      clearTimeout(panel._epResetTimer);
-      panel._epResetTimer = setTimeout(() => {
-        panel._epResetDone = false;
-        if (panel.activePage === 'radio') panel.render();
-      }, 1600);
-    }
+    isCal ? 'Done Calibrating ✓' : 'Calibrate Endpoints',
+    isCal ? 'active-warn' : 'active-ok',
+    () => panel.binder.toggleCalibration()
   );
 
   epRow.append(epTxt, makeBtn('Level Heli', '', () => { window.__heliLevelRequest = true; }), resetEpBtn);

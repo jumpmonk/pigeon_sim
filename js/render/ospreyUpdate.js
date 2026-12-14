@@ -22,7 +22,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
 
   const colDrive = Math.max(0, (colNorm + 0.35) / 1.35);
   const baseHz = (!inAir ? 0.45 : heli.hold ? 0.38 : (1.35 + Math.pow(colDrive, 1.35) * 1.85) * Math.max(0.5, Math.min(1.05, rpmNorm))) * 0.80;
-  const flapHz = baseHz * (1 - therm * 0.72);
+  const flapHz = baseHz;
   rig.flapPhase = ((rig.flapPhase || 0) + safeDt * flapHz * Math.PI * 2) % (Math.PI * 200);
   rig.scanTime = ((rig.scanTime || 0) + safeDt) % 628.318;
   const phase = rig.flapPhase;
@@ -33,7 +33,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   rig.foldBlend = (rig.foldBlend ?? targetFold) + (targetFold - (rig.foldBlend ?? targetFold)) * (1 - Math.exp(-safeDt * 6.5));
   const fold = rig.foldBlend;
 
-  const flapAmp = isGliding ? 0.03 : (0.42 + colDrive * 0.54) * (1 - therm * 0.65);
+  const flapAmp = isGliding ? 0.03 : (0.42 + colDrive * 0.54);
   const wave = Math.sin(phase);
   const wristWave = Math.sin(phase - 0.58);
 

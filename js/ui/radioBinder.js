@@ -6,6 +6,7 @@ export class RadioBinder {
     this.target = null;
     this.baseAxes = [];
     this.baseBtns = [];
+    this.calibrating = false;
   }
 
   getActivePad() {
@@ -16,7 +17,29 @@ export class RadioBinder {
     return null;
   }
 
+  toggleCalibration() {
+    this.calibrating = !this.calibrating;
+    if (this.calibrating) {
+      this.target = null;
+      const cfg = this.panel.cfg;
+      cfg.colMin = -0.15; cfg.colMax = 0.15;
+      cfg.yawPeak = 0.15; cfg.pitchPeak = 0.15; cfg.rollPeak = 0.15;
+    } else {
+      const c = this.panel.cfg;
+      c.colMin = Math.min(-0.45, c.colMin ?? -0.58);
+      c.colMax = Math.max(0.45, c.colMax ?? 0.58);
+      c.yawPeak = Math.max(0.45, c.yawPeak ?? 0.55);
+      c.pitchPeak = Math.max(0.45, c.pitchPeak ?? 0.55);
+      c.rollPeak = Math.max(0.45, c.rollPeak ?? 0.55);
+      c.radioConfigured = true;
+      saveConfig(c);
+      this.panel.onChange(this.panel.cfg);
+    }
+    this.panel.render();
+  }
+
   start(target) {
+    this.calibrating = false;
     const pad = this.getActivePad();
     if (!pad) return;
     this.target = target;
@@ -57,6 +80,17 @@ export class RadioBinder {
   pollBind(pad) {
     if (!this.target || !pad) return;
     const axes = pad.axes || [];
+    if (this.calibrating) {
+      const cfg = p.cfg;
+      const rCol = axes[cfg.colAxis] ?? 0;
+      const colDir = cfg.colInv ? -rCol : rCol;
+      cfg.colMin = Number(Math.min(cfg.colMin ?? -0.15, colDir).toFixed(3));
+      cfg.colMax = Number(Math.max(cfg.colMax ?? 0.15, colDir).toFixed(3));
+      Array.of("yaw", "pitch", "roll").forEach((k) => {
+        const v = Math.abs(axes[cfg[`${k}Axis`]] ?? 0);
+        if (v > (cfg[`${k}Peak`] || 0.15)) cfg[`${k}Peak`] = Number(v.toFixed(3));
+      });
+    }
     const btns = pad.buttons || [];
     const cfg = this.panel.cfg;
 

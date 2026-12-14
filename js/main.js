@@ -358,14 +358,23 @@ function frame(now) {
   renderer.render(heli, windMph, frameDt, sticks);
   hud.update(heli);
   
+  requestAnimationFrame(frame);
+}
+
 const welcomeOverlay = document.getElementById('welcomeOverlay');
 if (welcomeOverlay) {
-  const dismissWelcome = () => { welcomeOverlay.classList.add('hidden'); if (touchSticks.isActive()) { window.scrollTo(0, 60); document.documentElement.requestFullscreen?.().catch(() => {}); } if (cfg.audioMode !== 'off') audio.ensureContext(); };
+  const dismissWelcome = () => {
+    welcomeOverlay.classList.add('hidden');
+    if (touchSticks.isActive()) {
+      window.scrollTo(0, 60);
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+    if (cfg.audioMode !== 'off') audio.ensureContext();
+  };
   welcomeOverlay.addEventListener('click', dismissWelcome);
   document.getElementById('welcomeEnterBtn')?.addEventListener('click', dismissWelcome);
   window.addEventListener('keydown', dismissWelcome, { once: true });
 }
-
 
 const helpModal = document.getElementById('helpModal');
 const helpBtn = document.getElementById('helpBtn');
@@ -386,8 +395,5 @@ helpModal?.addEventListener('click', (e) => { if (e.target === helpModal) toggle
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && helpModal && !helpModal.classList.contains('hidden')) toggleHelp(false);
 });
-
-requestAnimationFrame(frame);
-}
 
 requestAnimationFrame(frame);
