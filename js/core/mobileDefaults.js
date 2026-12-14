@@ -10,7 +10,7 @@ export function isMobileTouch() {
 export function getMobileDefaultOverrides() {
   return isMobileTouch()
     ? {
-        region: 'gorge',
+        region: 'monument_valley',
         heliModel: 'osprey',
         scaleId: 'g3_11',
         audioMode: 'music',
