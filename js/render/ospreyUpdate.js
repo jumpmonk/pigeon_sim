@@ -16,7 +16,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const therm = rig.thermalBlend;
 
   const noseWorld = heli.q ? Q.rotateVec(heli.q, Array.of(1, 0, 0)) : Array.of(1, 0, 0);
-  const diveRatio = inAir ? Math.max(0, Math.min(1, (-noseWorld[1] - 0.866) / 0.10)) : 0;
+  const diveRatio = inAir ? Math.max(0, Math.min(1, (-noseWorld[1] - 0.70) / 0.25)) : 0;
   rig.stoopBlend = (rig.stoopBlend ?? 0) + (diveRatio - (rig.stoopBlend ?? 0)) * (1 - Math.exp(-safeDt * 12.0));
   const stoop = rig.stoopBlend;
 

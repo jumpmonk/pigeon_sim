@@ -159,7 +159,10 @@ function updateHoldUi() {
   touchSticks?.setHoldActive(heli.hold);
 }
 
+let crashResetAt = 0;
+
 function resetFlight() {
+  crashResetAt = 0;
   heli.reset();
   renderer.resetCamera(heli);
   updateHoldUi();
@@ -344,15 +347,22 @@ function frame(now) {
     if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed) {
       const nose = Q.rotateVec(heli.q, Array.of(1, 0, 0));
       const diveFactor = Math.max(0, Math.min(1, (-nose[1] - 0.70) / 0.28));
-      if (diveFactor > 0 && heli.airspeed < 35.5) {
-        const headroom = Math.max(0, 1 - heli.airspeed / 35.5);
-        const boost = diveFactor * headroom * 16.5 * FIXED_DT;
+      if (diveFactor > 0 && heli.airspeed < 44.7) {
+        const headroom = Math.max(0, 1 - heli.airspeed / 44.7);
+        const boost = diveFactor * headroom * 26.0 * FIXED_DT;
         heli.vx += nose[0] * boost;
         heli.vy += nose[1] * boost;
         heli.vz += nose[2] * boost;
       }
     }
     accumulator -= FIXED_DT;
+  }
+
+  if (heli.crashed) {
+    if (!crashResetAt) crashResetAt = now + 2000;
+    else if (now >= crashResetAt) resetFlight();
+  } else {
+    crashResetAt = 0;
   }
 
   audio.sync(heli, sticks);

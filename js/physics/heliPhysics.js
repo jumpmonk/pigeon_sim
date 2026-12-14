@@ -81,7 +81,10 @@ export class HeliPhysics {
     this.vx = 0;
     this.vy = 0;
     this.vz = 0;
-    this.levelAttitude(pad.heading);
+    const offDeg = 20 + Math.random() * 20;
+    const offSign = Math.random() < 0.5 ? -1 : 1;
+    const launchHeading = pad.heading + Math.PI + (offSign * offDeg * ENV.DEG_TO_RAD);
+    this.levelAttitude(launchHeading);
     this.rpm = this.targetRpm;
     this.hold = false;
     this.collectiveDeg = 0;
@@ -215,7 +218,6 @@ export class HeliPhysics {
       this.crashed = true;
       this.rpm = 0;
       this.vx = 0; this.vy = 0; this.vz = 0;
-      this.statusMsg = 'PILOT STRIKE • Press [R] or Cycle Hold to Reset';
       return;
     }
 

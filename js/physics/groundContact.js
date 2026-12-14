@@ -77,12 +77,8 @@ export function resolveGroundTouchdown(heli, dt, groundY, verticalLift) {
   } else {
     heli.crashed = true;
     heli.rpm = 0;
-    const sink = Math.abs(heli.vy).toFixed(1);
     heli.vx = 0;
     heli.vy = 0;
     heli.vz = 0;
-    heli.statusMsg = slopeCos <= 0.78
-      ? 'ROLLOVER — Terrain too steep to land! Press R to reset'
-      : `ROTOR STRIKE / IMPACT (Sink: ${sink} m/s) — Press R to reset`;
   }
 }
