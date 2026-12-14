@@ -66,7 +66,7 @@ export const SECTIONS_BY_PAGE = {
             ['pro700', 'Pro 700-Class (Q700 Orange / Carbon)'],
             ['classic', 'Classic Pod & Boom (Amber)'],
             ['pigeon', 'Rock Pigeon (Articulated Bird)'],
-            ['pigeon_pair', 'Rock Pigeon (Pair • Trailing Wingman)'], ['pigeon_flock', 'Rock Pigeon (Flock • 11 Birds)'], ['dragonfly', 'Dragonfly (Green Darner)'], ['dolphin', 'Bottlenose Dolphin']
+            ['pigeon_pair', 'Rock Pigeon (Pair • Trailing Wingman)'], ['pigeon_flock', 'Rock Pigeon (Flock • 11 Birds)'], ['harpy', 'Harpy Eagle (Forest Raptor)'], ['dragonfly', 'Dragonfly (Green Darner)'], ['dolphin', 'Bottlenose Dolphin']
           ]
         },
         { id: 'heliScale', type: 'range', label: 'Visual Heli Scale', desc: 'Visual aircraft size only (does not alter physics)', min: 1.0, max: 1.8, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` },

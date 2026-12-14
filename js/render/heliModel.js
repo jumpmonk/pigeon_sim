@@ -8,6 +8,8 @@ import { updatePigeon2Rig } from './pigeon2Update.js';
 import { PigeonWingman } from './pigeonWingman.js';
 import { PigeonFlock } from './pigeonFlock.js';
 import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
+import { buildHarpyRig } from './harpyModel.js';
+import { updateHarpyRig } from './harpyUpdate.js';
 import { OspreyHunt } from './ospreyHunt.js';
 import { buildDragonflyRig } from './dragonflyModel.js';
 import { updateDragonflyRig } from './dragonflyUpdate.js';
@@ -16,7 +18,7 @@ import { updateDolphinRig } from './dolphinUpdate.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const NORM_VEC = new THREE.Vector3();
-const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'dragonfly', 'dolphin']);
+const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
 
 export class HeliModel {
   constructor(scene) {
@@ -90,6 +92,7 @@ export class HeliModel {
     this.ospreyHunt?.dispose();
     this.ospreyHunt = null;
     this.ospreyRig = null;
+    this.harpyRig = null;
 
     this.wingman?.setVisible(next === 'pigeon_pair');
     this.flock?.setVisible(next === 'pigeon_flock');
@@ -106,6 +109,9 @@ export class HeliModel {
       } else if (next === 'dolphin') {
         this.dolphinRig = buildDolphinRig();
         this.bodyGroup.add(this.dolphinRig.group);
+      } else if (next === 'harpy') {
+        this.harpyRig = buildHarpyRig();
+        this.bodyGroup.add(this.harpyRig.group);
       } else {
         this.ospreyRig = buildOspreyRig();
         this.bodyGroup.add(this.ospreyRig.group);
@@ -147,6 +153,8 @@ export class HeliModel {
       updateDragonflyRig(this.dragonflyRig, heli, dt, sticks);
     } else if (this.dolphinRig) {
       updateDolphinRig(this.dolphinRig, heli, dt, sticks);
+    } else if (this.harpyRig) {
+      updateHarpyRig(this.harpyRig, heli, dt, sticks);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
       this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);
