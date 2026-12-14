@@ -14,6 +14,7 @@ import { MobileMenu } from './ui/mobileMenu.js';
 import { AudioEngine } from './audio/audioEngine.js';
 import { HudController } from './ui/hud.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
+import { initWelcomePigeon } from './ui/welcomePigeon.js';
 
 const STATIONS = {
   gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
@@ -372,6 +373,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+initWelcomePigeon();
 const welcomeOverlay = document.getElementById('welcomeOverlay');
 if (welcomeOverlay) {
   const dismissWelcome = () => {
