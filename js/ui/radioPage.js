@@ -169,10 +169,10 @@ export function buildRadioPage(panel) {
   hSub.className = 'radio-card-sub';
   hSub.style.color = isBindH ? 'var(--accent-amber)' : '';
   hSub.textContent = isBindH
-    ? 'Flip Throttle Hold switch now...'
+    ? 'Flip Throttle Hold switch to ON (active) now...'
     : (panel.cfg.holdType !== 'none' && (panel.cfg.holdIndex ?? -1) >= 0)
       ? `${panel.cfg.holdType === 'axis' ? 'Axis' : 'Button'} ${panel.cfg.holdIndex}`
-      : 'Unbound (Spacebar only)';
+      : 'Unbound (Keyboard [Space])';
   hLeft.append(hTitle, hSub);
 
   const hPill = document.createElement('span');
@@ -212,12 +212,12 @@ export function buildRadioPage(panel) {
   bSub.className = 'radio-card-sub';
   bSub.style.color = isBindB ? 'var(--accent-amber)' : '';
   bSub.textContent = isBindB
-    ? 'Flip Headspeed switch now...'
+    ? 'Leave Throttle Hold OFF • Flip Headspeed switch now...'
     : panel.cfg.bankType === 'axis'
       ? `3-Pos Axis ${panel.cfg.bankIndex} (1850 / 2150 / 2300)`
       : panel.cfg.bankType === 'button'
         ? `Button ${panel.cfg.bankIndex} (1850 / 2150 / 2300)`
-        : 'Unbound (Fixed Governor)';
+        : 'Unbound (Keyboard [1 / 2 / 3])';
   bLeft.append(bTitle, bSub);
 
   const bPill = document.createElement('span');

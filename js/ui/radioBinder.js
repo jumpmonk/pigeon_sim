@@ -96,7 +96,10 @@ export class RadioBinder {
 
     if (this.target === 'hold' || this.target === 'bank') {
       const isHold = this.target === 'hold';
+      const otherType = isHold ? cfg.bankType : cfg.holdType;
+      const otherIdx = isHold ? cfg.bankIndex : cfg.holdIndex;
       for (let i = 0; i < btns.length; i++) {
+        if (otherType === 'button' && otherIdx === i) continue;
         const pressed = btns[i].pressed || btns[i].value > 0.5;
         if (pressed !== this.baseBtns[i]) {
           if (isHold) { cfg.holdType = 'button'; cfg.holdIndex = i; cfg.holdInv = !pressed; }
@@ -105,6 +108,7 @@ export class RadioBinder {
         }
       }
       for (let i = 0; i < axes.length; i++) {
+        if (otherType === 'axis' && otherIdx === i) continue;
         const cur = axes[i] ?? 0;
         const base = this.baseAxes[i] ?? 0;
         if (Math.abs(cur - base) > 0.35) {
