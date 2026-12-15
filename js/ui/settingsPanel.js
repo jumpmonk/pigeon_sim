@@ -21,7 +21,7 @@ export class SettingsPanel {
     this.bindEvents();
     this.syncPresetDropdown();
     this.render();
-    this.startMonitorLoop();
+    // pollMonitor driven by main.js frame loop
   }
 
   get bindTarget() {

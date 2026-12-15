@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { terrainHeight } from '../core/math.js';
-import { getLaunchPadState, getPilotStandPos } from '../core/launchPad.js';
 import { TerrainMesh } from './terrainMesh.js';
 import { HeliModel } from './heliModel.js';
 import { WindField } from './windField.js';
 import { SkyEnvironment } from './skyEnvironment.js';
 import { SwiftMurmuration } from './swiftMurmuration.js';
 import { FollowCamera } from './followCamera.js';
+import { PilotCamera } from './pilotCamera.js';
 
 const DOWN_VEC = new THREE.Vector3(0, -1, 0);
 const RAY_ORIGIN = new THREE.Vector3();
@@ -21,8 +21,8 @@ export class ThreeRenderer {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.4, 14000);
-    const stand = getPilotStandPos(10.0);
-    this.pilotPos = new THREE.Vector3(stand.x, terrainHeight(stand.x, stand.z) + 1.95, stand.z);
+    this.pilotCam = new PilotCamera();
+    this.pilotPos = this.pilotCam.pilotPos;
     this.camZoom = 1.0;
     this.cameraMode = 'pilot';
     this.followCam = new FollowCamera();
@@ -68,9 +68,7 @@ export class ThreeRenderer {
   }
 
   resetCamera(heli) {
-    const stand = getPilotStandPos(10.0);
-    const ground = this.sampleRenderedGround(stand.x, stand.z);
-    this.pilotPos.set(stand.x, Math.max(terrainHeight(stand.x, stand.z), ground.y) + 1.95, stand.z);
+    this.pilotCam.reset((x, z) => this.sampleRenderedGround(x, z));
     if (heli?.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
   }
 
@@ -97,49 +95,15 @@ export class ThreeRenderer {
     heli.renderedGroundY = heliGround.y;
     this.heliModel.update(heli, heliGround, dt, sticks, { jellies: this.sky?.jellyField?.jellies, martians: this.sky?.marsExplorers?.explorers, goats: this.sky?.everestGoats?.goats, goatField: this.sky?.everestGoats });
 
-    const dx = heli.x - this.pilotPos.x, dz = heli.z - this.pilotPos.z, horizDist = Math.hypot(dx, dz);
-    if (horizDist > 55) {
-      const pull = 1 - Math.exp(-dt * 2.5);
-      const nextX = this.pilotPos.x + (dx / horizDist) * (horizDist - 55) * pull;
-      const nextZ = this.pilotPos.z + (dz / horizDist) * (horizDist - 55) * pull;
-      const pad = getLaunchPadState();
-      const nextGround = this.sampleRenderedGround(nextX, nextZ);
-      if (nextGround.y >= terrainHeight(pad.x, pad.z) - 2.5 && (!nextGround.normal || nextGround.normal.y >= 0.86)) {
-        this.pilotPos.x = nextX; this.pilotPos.z = nextZ;
-      }
-    }
-
-    const analyticalY = terrainHeight(this.pilotPos.x, this.pilotPos.z);
-    const pilotGround = this.sampleRenderedGround(this.pilotPos.x, this.pilotPos.z);
-    const smoothGroundY = analyticalY * 0.65 + Math.max(analyticalY, pilotGround.y) * 0.35;
-    const targetEyeY = smoothGroundY + 1.95;
-    const eyeLerp = 1 - Math.exp(-Math.min(0.05, dt) * 4.5);
-    this.pilotPos.y += (targetEyeY - this.pilotPos.y) * eyeLerp;
-    if (this.pilotPos.y < analyticalY + 1.55) this.pilotPos.y = analyticalY + 1.55;
-    if (heli.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
-
     if (this.cameraMode === 'follow') {
       this.followCam.update(this.camera, heli, dt, this.heliModel?.visualScale || 1.35);
       const naturalFov = Math.max(28, Math.min(82, 64 / this.camZoom));
       if (Math.abs(this.camera.fov - naturalFov) > 0.05) { this.camera.fov = naturalFov; this.camera.updateProjectionMatrix(); }
     } else {
-      this.camera.position.copy(this.pilotPos);
-      const naturalFov = Math.max(20, Math.min(72, 52 / this.camZoom));
-      if (Math.abs(this.camera.fov - naturalFov) > 0.05) { this.camera.fov = naturalFov; this.camera.updateProjectionMatrix(); }
-      // Prevent Three.js lookAt() 180-deg zenith gimbal flip when climbing overhead
-      const ldx = heli.x - this.pilotPos.x;
-      const ldy = heli.y - this.pilotPos.y;
-      const ldz = heli.z - this.pilotPos.z;
-      const horizR = Math.hypot(ldx, ldz);
-      if (horizR > 0.25) {
-        this.lastPilotHorizDir = { x: ldx / horizR, z: ldz / horizR };
-      }
-      const hDir = this.lastPilotHorizDir || { x: 0, z: 1 };
-      const zenithBlend = Math.max(0, Math.min(1, (Math.abs(ldy) / Math.max(0.1, horizR) - 2.5) / 4.0));
-      this.camera.up.set(-hDir.x * zenithBlend, 1.0 - zenithBlend * 0.85, -hDir.z * zenithBlend).normalize();
-      this.camera.lookAt(heli.x, heli.y, heli.z);
+      this.pilotCam.update(this.camera, heli, dt, this.camZoom);
     }
 
+    if (heli.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
     this.sky.updateCameraFade(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
