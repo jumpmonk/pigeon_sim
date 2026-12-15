@@ -22,8 +22,6 @@ export const PRESETS = {
   }
 };
 
-export function getPresetValues(presetKey, radioProfile = 'spektrum') {
-  const base = (PRESETS[presetKey] || PRESETS.smack).values;
-  if (radioProfile !== 'vbar') return { ...base };
-  return { ...base, style: Math.min(100, base.style + 18), collectivePop: Math.min(170, base.collectivePop + 10), collectiveExpo: -35, cyclicExpo: Math.max(0, Math.round(base.cyclicExpo * 0.45)), yawExpo: Math.max(0, Math.round(base.yawExpo * 0.45)) };
+export function getPresetValues(presetKey) {
+  return { ...(PRESETS[presetKey] || PRESETS.smack).values };
 }

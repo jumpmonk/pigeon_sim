@@ -4,7 +4,7 @@ import { getMobileDefaultOverrides } from './mobileDefaults.js';
 export { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues };
 
 const STORAGE_KEY = 'sim_audio_config_v6';
-const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'deadzone', 'radioProfile', 'radioConfigured', 'audioMode', 'scaleId', 'lastTuningPage');
+const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'deadzone', 'radioConfigured', 'audioMode', 'scaleId', 'lastTuningPage');
 
 function cloneDefaultPads() {
   return {
@@ -24,7 +24,7 @@ export const DEFAULT_CONFIG = {
   colAxis: 1, colInv: false, colMin: -0.58, colMax: 0.58, yawAxis: 0, yawInv: false, yawPeak: 0.55,
   pitchAxis: 3, pitchInv: false, pitchPeak: 0.55, rollAxis: 2, rollInv: false, rollPeak: 0.55,
   holdType: 'button', holdIndex: 4, holdInv: false, bankType: 'none', bankIndex: -1, bankInv: false,
-  deadzone: 0.04, radioProfile: 'spektrum'
+  deadzone: 0.04
 };
 
 export function getLaunchPad(cfg) {
@@ -58,7 +58,7 @@ export function saveConfig(cfg) {
 export function resetConfig(currentCfg = null) {
   const preserved = {};
   if (currentCfg) PRESERVED_KEYS.forEach((k) => { if (currentCfg[k] !== undefined) preserved[k] = currentCfg[k]; });
-  const presetValues = getPresetValues('smack', preserved.radioProfile || DEFAULT_CONFIG.radioProfile);
+  const presetValues = getPresetValues('smack');
   const next = { ...DEFAULT_CONFIG, ...getMobileDefaultOverrides(), ...presetValues, launchPads: cloneDefaultPads(), ...preserved };
   saveConfig(next);
   return next;

@@ -103,7 +103,7 @@ export class SettingsPanel {
       if (this.activePage === 'heli') {
         const targetPreset = PRESETS[this.cfg.preset] ? this.cfg.preset : 'smack';
         this.cfg.preset = targetPreset;
-        Object.assign(this.cfg, getPresetValues(targetPreset, this.cfg.radioProfile));
+        Object.assign(this.cfg, getPresetValues(targetPreset));
         saveConfig(this.cfg);
       } else {
         const fresh = resetConfig(this.cfg);
@@ -117,7 +117,7 @@ export class SettingsPanel {
       const key = e.target.value;
       if (PRESETS[key]) {
         this.cfg.preset = key;
-        Object.assign(this.cfg, getPresetValues(key, this.cfg.radioProfile));
+        Object.assign(this.cfg, getPresetValues(key));
         saveConfig(this.cfg);
         this.render();
         this.onChange(this.cfg);

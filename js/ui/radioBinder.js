@@ -26,7 +26,7 @@ export class RadioBinder {
       cfg.yawPeak = 0.15; cfg.pitchPeak = 0.15; cfg.rollPeak = 0.15;
     } else {
       const c = this.panel.cfg;
-      const defPeak = c.radioProfile === "vbar" ? 0.72 : 0.85;
+      const defPeak = 0.85;
       c.colMin = c.colMin < -0.25 ? c.colMin : -defPeak;
       c.colMax = c.colMax > 0.25 ? c.colMax : defPeak;
       c.yawPeak = c.yawPeak > 0.25 ? c.yawPeak : defPeak;
@@ -174,10 +174,6 @@ export class RadioBinder {
           const scale = 1.0 / Math.max(0.35, Number(p.cfg[`${k}Peak`]) || 0.55);
           const uiSign = (k === 'yaw' || k === 'pitch') ? -1 : 1;
           shaped = Math.max(-1, Math.min(1, (p.cfg[`${k}Inv`] ? -raw : raw) * uiSign * scale));
-        }
-        if (p.cfg.radioProfile === 'vbar') {
-          const mag = Math.abs(shaped);
-          shaped = Math.sign(shaped) * Math.min(1, mag * 1.22 - Math.pow(mag, 3) * 0.22);
         }
         const el = p.monEls[k];
         if (el) {
