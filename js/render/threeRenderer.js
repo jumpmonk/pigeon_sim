@@ -109,9 +109,13 @@ export class ThreeRenderer {
       }
     }
 
+    const analyticalY = terrainHeight(this.pilotPos.x, this.pilotPos.z);
     const pilotGround = this.sampleRenderedGround(this.pilotPos.x, this.pilotPos.z);
-    const minEyeY = Math.max(terrainHeight(this.pilotPos.x, this.pilotPos.z), pilotGround.y) + 1.95;
-    this.pilotPos.y = this.pilotPos.y < minEyeY ? minEyeY : this.pilotPos.y + (minEyeY - this.pilotPos.y) * (1 - Math.exp(-dt * 6.0));
+    const smoothGroundY = analyticalY * 0.65 + Math.max(analyticalY, pilotGround.y) * 0.35;
+    const targetEyeY = smoothGroundY + 1.95;
+    const eyeLerp = 1 - Math.exp(-Math.min(0.05, dt) * 4.5);
+    this.pilotPos.y += (targetEyeY - this.pilotPos.y) * eyeLerp;
+    if (this.pilotPos.y < analyticalY + 1.55) this.pilotPos.y = analyticalY + 1.55;
     if (heli.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
 
     if (this.cameraMode === 'follow') {
@@ -119,10 +123,20 @@ export class ThreeRenderer {
       const naturalFov = Math.max(28, Math.min(82, 64 / this.camZoom));
       if (Math.abs(this.camera.fov - naturalFov) > 0.05) { this.camera.fov = naturalFov; this.camera.updateProjectionMatrix(); }
     } else {
-      this.camera.up.set(0, 1, 0);
       this.camera.position.copy(this.pilotPos);
       const naturalFov = Math.max(20, Math.min(72, 52 / this.camZoom));
       if (Math.abs(this.camera.fov - naturalFov) > 0.05) { this.camera.fov = naturalFov; this.camera.updateProjectionMatrix(); }
+      // Prevent Three.js lookAt() 180-deg zenith gimbal flip when climbing overhead
+      const ldx = heli.x - this.pilotPos.x;
+      const ldy = heli.y - this.pilotPos.y;
+      const ldz = heli.z - this.pilotPos.z;
+      const horizR = Math.hypot(ldx, ldz);
+      if (horizR > 0.25) {
+        this.lastPilotHorizDir = { x: ldx / horizR, z: ldz / horizR };
+      }
+      const hDir = this.lastPilotHorizDir || { x: 0, z: 1 };
+      const zenithBlend = Math.max(0, Math.min(1, (Math.abs(ldy) / Math.max(0.1, horizR) - 2.5) / 4.0));
+      this.camera.up.set(-hDir.x * zenithBlend, 1.0 - zenithBlend * 0.85, -hDir.z * zenithBlend).normalize();
       this.camera.lookAt(heli.x, heli.y, heli.z);
     }
 

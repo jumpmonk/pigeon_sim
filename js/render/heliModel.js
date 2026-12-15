@@ -149,7 +149,10 @@ export class HeliModel {
     this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
 
     const rpmNorm = heli.rpm / NOMINAL_RPM;
-    this.bladePhase += rpmNorm * 0.48;
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    // Irrational angular rate avoids 60Hz wagon-wheel stroboscopic lock while scaling cleanly with RPM
+    const visualOmega = heli.rpm > 650 ? (19.5 + rpmNorm * 14.37) : ((heli.rpm * Math.PI * 2) / 60);
+    this.bladePhase = (this.bladePhase + visualOmega * safeDt) % (Math.PI * 200);
     if (this.pigeonRig) {
       updatePigeon2Rig(this.pigeonRig, heli, dt, sticks);
       this.wingman?.update(heli, dt, sticks, this.visualScale);
@@ -170,11 +173,12 @@ export class HeliModel {
 
     const baseDisc = this.currentStyle === 'pro700' ? '#94a3b8' : '#6b9ac4';
     this.discMat.color.set(heli.crashed ? '#c96a6a' : heli.hold ? '#d99b52' : baseDisc);
-    this.discMat.opacity = heli.rpm > 250 ? Math.min(0.090, 0.030 + rpmNorm * 0.040) : 0.015;
+    const blurBlend = Math.max(0, Math.min(1, (heli.rpm - 320) / 580));
+    this.discMat.opacity = 0.012 + blurBlend * (0.068 + rpmNorm * 0.028);
 
     this.tailDiscMat.opacity = heli.rpm > 250 ? Math.min(0.05, 0.015 + rpmNorm * 0.025) : 0.01;
-    this.tailBladeMat.opacity = heli.rpm > 250 ? 0.20 : 0.75;
-    const bladeAlpha = heli.rpm > 250 ? Math.max(0.165, 1.0 - rpmNorm * 0.835) : 1.0;
+    this.tailBladeMat.opacity = 0.18 + (1 - blurBlend) * 0.62;
+    const bladeAlpha = Math.max(0.11, 1.0 - blurBlend * 0.89);
     this.bladesGroup.traverse((obj) => { if (obj.isMesh && obj.material) obj.material.opacity = bladeAlpha; });
 
     const groundY = renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z);

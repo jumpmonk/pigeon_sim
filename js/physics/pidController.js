@@ -16,6 +16,7 @@ export class AxisRatePid {
     this.filteredD = 0;
     this.prevTarget = 0;
     this.actuator = 0;
+    this.holdAngleErr = 0;
   }
 
   reset() {
@@ -24,9 +25,10 @@ export class AxisRatePid {
     this.filteredD = 0;
     this.prevTarget = 0;
     this.actuator = 0;
+    this.holdAngleErr = 0;
   }
 
-  update(measuredRate, rawStick, maxRateRad, expoPct, style, auth, dt) {
+  update(measuredRate, rawStick, maxRateRad, expoPct, style, auth, dt, suppressI = false) {
     if (auth <= 0.01 || dt <= 0) {
       this.reset();
       return 0;
@@ -45,12 +47,14 @@ export class AxisRatePid {
 
     const err = targetRate - measuredRate;
 
-    if (isCentered) {
+    if (isCentered && !suppressI) {
+      this.holdAngleErr = Math.max(-0.45, Math.min(0.45, this.holdAngleErr + err * dt));
       this.integral += err * dt;
-      const maxI = (this.maxTorque * auth * 0.45) / Math.max(1e-3, ki);
+      const maxI = (this.maxTorque * auth * 0.35) / Math.max(1e-3, ki);
       this.integral = Math.max(-maxI, Math.min(maxI, this.integral));
     } else {
-      this.integral *= Math.max(0, 1 - dt * 28);
+      this.holdAngleErr = 0;
+      this.integral = 0;
     }
 
     const rawDeriv = -(measuredRate - this.prevMeasured) / dt;
@@ -64,8 +68,10 @@ export class AxisRatePid {
     this.prevTarget = targetRate;
 
     const availTorque = this.maxTorque * auth;
+    const kHold = this.inertia * bandwidth * (2.8 + s * 4.2);
     const rawTorque =
       kp * err +
+      kHold * this.holdAngleErr +
       ki * this.integral +
       kd * this.filteredD +
       kff * targetAccel * stopBoost;

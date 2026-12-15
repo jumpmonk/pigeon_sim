@@ -62,7 +62,13 @@ export class CloudLayer {
     }
   }
 
-  setVisible(v) { this.group.visible = Boolean(v); }
+  setVisible(v, density = 1.0) {
+    this.group.visible = Boolean(v);
+    const keepCount = Math.round(this.clouds.length * Math.max(0, Math.min(1, density)));
+    for (let i = 0; i < this.clouds.length; i++) {
+      this.clouds[i].group.visible = i < keepCount;
+    }
+  }
 
   update(pilotX, pilotZ, windMph, dt) {
     if (!this.group.visible) return;
@@ -81,6 +87,7 @@ export class CloudLayer {
     if (!this.group.visible || !camPos) return;
     for (let i = 0; i < this.puffs.length; i++) {
       const { sprite, mat, radius } = this.puffs[i];
+      if (!sprite.parent.visible) continue;
       const cx = sprite.parent.position.x + sprite.position.x;
       const cy = sprite.parent.position.y + sprite.position.y;
       const cz = sprite.parent.position.z + sprite.position.z;

@@ -136,7 +136,8 @@ export class Mode2Input {
       if (Math.abs(colNorm) <= this.cfg.deadzone * 0.6) colNorm = 0;
 
       const dz = this.cfg.deadzone;
-      let yawNorm = this.normalizeAxis(rYaw, this.cfg.yawPeak, dz) * (this.cfg.yawInv ? -1 : 1);
+      const yawDz = Math.abs(colNorm) > 0.78 ? Math.min(0.14, dz * 1.8) : dz;
+      let yawNorm = this.normalizeAxis(rYaw, this.cfg.yawPeak, yawDz) * (this.cfg.yawInv ? -1 : 1);
       let pitchNorm = this.normalizeAxis(rPitch, this.cfg.pitchPeak, dz) * (this.cfg.pitchInv ? -1 : 1);
       let rollNorm = this.normalizeAxis(rRoll, this.cfg.rollPeak, dz) * (this.cfg.rollInv ? -1 : 1);
 

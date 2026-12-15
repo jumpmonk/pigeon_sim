@@ -52,35 +52,39 @@ export function computeSixDofAero(heli, sticks, colRateNorm, windMph, slope, dt)
   const alphaDeg = alpha * ENV.RAD_TO_DEG;
   const absAlphaDeg = Math.abs(alphaDeg);
 
-  const stallLimitDeg = alphaDeg >= 0 ? HELI_700.STALL_DEG_POS : HELI_700.STALL_DEG_NEG;
-  const effAlphaRad = absAlphaDeg <= stallLimitDeg
+  const stallLimitDeg = 15.5;
+  const stallExcessDeg = Math.max(0, absAlphaDeg - stallLimitDeg);
+  // Real airfoil stall collapse: once past critical AoA, Cl drops steeply instead of floating
+  const stallDrop = stallExcessDeg > 0 ? Math.min(0.64, stallExcessDeg * 0.044) : 0;
+  const effAlphaRad = stallExcessDeg <= 0
     ? alpha
-    : Math.sign(alpha) * (stallLimitDeg - (absAlphaDeg - stallLimitDeg) * 0.45) * ENV.DEG_TO_RAD;
+    : Math.sign(alpha) * (stallLimitDeg * (1.0 - stallDrop)) * ENV.DEG_TO_RAD;
 
   // Vortex Ring State (VRS) when settling steeply into own downwash at low edgewise speed
   const settlingSpeed = Math.max(0, -vAxial);
   let vrsEfficiency = 1.0;
   let vrsPowerLoss = 0;
-  if (settlingSpeed > 2.2 && settlingSpeed < 8.8 && edgewiseSpeed < 6.5 && heli.collectiveDeg > -1.0) {
-    const sinkBell = Math.sin(((settlingSpeed - 2.2) / 6.6) * Math.PI);
-    const speedWashout = 1 - edgewiseSpeed / 6.5;
+  if (settlingSpeed > 2.0 && settlingSpeed < 9.5 && edgewiseSpeed < 7.0 && heli.collectiveDeg > -1.0) {
+    const sinkBell = Math.sin(((settlingSpeed - 2.0) / 7.5) * Math.PI);
+    const speedWashout = 1 - edgewiseSpeed / 7.0;
     const vrsSeverity = Math.max(0, sinkBell * speedWashout * auto.vrsPenalty);
-    vrsEfficiency = Math.max(0.66, 1 - vrsSeverity * 0.30);
-    vrsPowerLoss = vrsSeverity * 12.0 * rpmSq;
+    vrsEfficiency = Math.max(0.55, 1 - vrsSeverity * 0.42);
+    vrsPowerLoss = vrsSeverity * 18.0 * rpmSq;
   }
 
-  const groundEffect = heli.agl < 3.2 ? 1 + (1 - heli.agl / 3.2) * 0.22 : 1.0;
+  const groundEffect = heli.agl < 2.8 ? 1 + (1 - heli.agl / 2.8) * 0.18 : 1.0;
 
-  // Blade-Element Thrust (Newtons): under-power thrust unchanged; autorotation flare boost kept realistic (0.22 max)
+  // Blade-Element Thrust (Newtons): stricter stall & realistic autorotation cushion
   const ct = (SOLIDITY * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
   const upwardDiskFlow = Math.max(0, -vAxial);
-  const flareCap = heli.hold ? 0.22 : 0.38;
-  const flareSlope = heli.hold ? 1.15 : 1.55;
-  const flareThrustBoost = upwardDiskFlow > 0
+  const flareCap = heli.hold ? 0.10 : 0.34;
+  const flareSlope = heli.hold ? 0.65 : 1.45;
+  const flareThrustBoost = upwardDiskFlow > 0 && stallExcessDeg <= 1.0
     ? 1 + Math.min(flareCap, (upwardDiskFlow / vBlade75) * flareSlope * auto.flareGain)
     : 1.0;
+  const thrustMult = heli.hold ? 0.94 : 1.06;
   const steadyThrustN =
-    0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * (ct * 1.08) * groundEffect * flareThrustBoost * vrsEfficiency;
+    0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * (ct * thrustMult) * groundEffect * flareThrustBoost * vrsEfficiency;
   heli.lastThrustN = steadyThrustN;
 
   // Unsteady collective pitch feedforward bite
@@ -128,51 +132,48 @@ export function computeSixDofAero(heli, sticks, colRateNorm, windMph, slope, dt)
     -heli.wz * (2.4 * dampFactor)
   );
 
-  // Smooth, Symmetric Upright & Inverted Autorotation / Flare Torque Balance (only active in Throttle Hold)
+  // Realistic Tumbling Autorotation Energy Balance (only active in Throttle Hold)
   const qRotor = 0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * HELI_700.ROTOR_RADIUS * SOLIDITY;
-  const smoothThrustSign = Math.tanh(pitchRad * 18);
-
-  // 1. Symmetric Blade-Element Autorotative Drive (upright & inverted)
-  const rawInflowAngle = Math.atan2(-vAxial, vBlade75);
-  const rawAlpha = pitchRad + rawInflowAngle;
-  const rawAlphaDeg = rawAlpha * ENV.RAD_TO_DEG;
-  const rawStallDeg = rawAlphaDeg >= 0 ? HELI_700.STALL_DEG_POS : HELI_700.STALL_DEG_NEG;
-  const effRawAlpha = Math.abs(rawAlphaDeg) <= rawStallDeg
-    ? rawAlpha
-    : Math.sign(rawAlpha) * (rawStallDeg - (absAlphaDeg - rawStallDeg) * 0.45) * ENV.DEG_TO_RAD;
-
   const absPitchDeg = Math.abs(heli.collectiveDeg);
-  const pitchAutoWindow = Math.max(0, 1.25 - Math.max(0, absPitchDeg - 5.0) * 0.12);
-  const driveAlignment = Math.sin(rawInflowAngle) * effRawAlpha;
-  const bemtDriveTorque = driveAlignment > 0
-    ? qRotor * HELI_700.CL_ALPHA * driveAlignment * 0.16 * pitchAutoWindow * auto.windmillGain
+
+  // 1. Windmilling Drive: ONLY builds RPM when blade pitch is unloaded into negative/auto angle (-1.5° to -6.5° upright, or inverted equivalent)
+  // Leaving pitch near 0° or positive while falling gives zero windmilling drive
+  const isUnloadedIntoFlow = (vAxial < -1.2 && heli.collectiveDeg < -1.2) || (vAxial > 1.2 && heli.collectiveDeg > 1.2);
+  const autoSweetSpot = isUnloadedIntoFlow
+    ? Math.max(0, 1.0 - Math.pow((absPitchDeg - 4.0) / 3.2, 2))
     : 0;
 
-  // 2. Smooth Momentum Flare Energy Transfer (upright & inverted)
-  const flareFlow = Math.max(0, -vAxial * smoothThrustSign);
-  const flareInflowRatio = flareFlow / vBlade75;
-  const advanceRatio = edgewiseSpeed / vTip;
-  const flareSurgeTorque =
-    qRotor * flareInflowRatio * (0.055 + advanceRatio * 0.36) * auto.flareGain;
+  const rawInflowAngle = Math.atan2(-vAxial, vBlade75);
+  const driveAlignment = Math.abs(Math.sin(rawInflowAngle)) * Math.min(0.24, Math.abs(effAlphaRad));
+  const bemtDriveTorque = autoSweetSpot > 0 && stallExcessDeg <= 2.0
+    ? qRotor * HELI_700.CL_ALPHA * driveAlignment * 0.160 * autoSweetSpot * auto.windmillGain
+    : 0;
 
-  // 3. Rotor Drag + Touchdown Pitch Energy Extraction + Mechanical Drivetrain Friction
-  const profileTorque = qRotor * (HELI_700.CD0 * 0.085) * auto.dragScale;
-  const inducedTorque = qRotor * (Math.sin(pitchRad) ** 2) * 0.42 * auto.dragScale;
-  const stallExcess = Math.max(0, absAlphaDeg - stallLimitDeg);
-  const stallTorque = (stallExcess * stallExcess * 0.85) * auto.dragScale * rpmSq;
-  const cyclicTorque = Math.hypot(heli.wx, heli.wz) * (0.16 + Math.abs(sticks.col) * 0.36) * rpmSq;
-  const opposingFlow = Math.max(0, vAxial * smoothThrustSign);
-  const opposingInflowTorque = qRotor * (opposingFlow / vBlade75) * 0.08;
-  // Constant tail-belt / bearing drag pulls final touchdown RPM cleanly below 1,000 RPM
-  const mechanicalFrictionTorque = heli.rpm > 20 ? 0.24 * auto.dragScale : 0;
+  // 2. Presenting the Disk to Momentum (Flare / Tumble Catch):
+  // Transfers linear kinetic energy into RPM ONLY when disk face catches airflow AND collective pitch is kept low (< 5.5°)
+  const diskCatchSpeed = Math.abs(vAxial);
+  const lowPitchGate = Math.max(0, 1.0 - Math.max(0, absPitchDeg - 3.5) / 5.5);
+  const flareInflowRatio = diskCatchSpeed / vBlade75;
+  const advanceRatio = edgewiseSpeed / vTip;
+  const flareSurgeTorque = diskCatchSpeed > 2.0 && lowPitchGate > 0
+    ? qRotor * flareInflowRatio * (0.029 + advanceRatio * 0.247) * lowPitchGate * auto.flareGain
+    : 0;
+
+  // 3. Aggressive Collective Pitch Bleed, Stall Drag & Tumble Rate Drag
+  const profileTorque = qRotor * (HELI_700.CD0 * 0.160) * auto.dragScale;
+  const inducedTorque = qRotor * (Math.sin(pitchRad) ** 2) * 0.718 * auto.dragScale;
+  const stallTorque = (stallExcessDeg * stallExcessDeg * 1.55) * auto.dragScale * rpmSq;
+  const tumbleRate = Math.hypot(heli.wx, heli.wz);
+  const cyclicTorque = tumbleRate * (0.34 + Math.abs(sticks.col) * 0.78) * rpmSq;
+  const mechanicalFrictionTorque = heli.rpm > 20 ? 0.44 * auto.dragScale : 0;
 
   const rawRotorTorqueNm =
     (bemtDriveTorque + flareSurgeTorque) -
-    (profileTorque + inducedTorque + stallTorque + cyclicTorque + opposingInflowTorque + mechanicalFrictionTorque + vrsPowerLoss);
+    (profileTorque + inducedTorque + stallTorque + cyclicTorque + mechanicalFrictionTorque + vrsPowerLoss);
 
-  // Smooth first-order rotational torque response
+  // Fast, responsive rotational inertia feedback so you feel every collective mistake immediately
   const prevAutoTorque = Number.isFinite(heli.autoTorqueNm) ? heli.autoTorqueNm : rawRotorTorqueNm;
-  heli.autoTorqueNm = prevAutoTorque + (rawRotorTorqueNm - prevAutoTorque) * Math.min(1, dt * 8);
+  heli.autoTorqueNm = prevAutoTorque + (rawRotorTorqueNm - prevAutoTorque) * Math.min(1, dt * 14);
 
   const netAutoRpmRate = ((heli.autoTorqueNm / HELI_700.ROTOR_INERTIA) * 60) / (2 * Math.PI);
 

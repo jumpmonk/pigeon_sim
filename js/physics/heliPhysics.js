@@ -167,7 +167,8 @@ export class HeliPhysics {
     const maxYawRad = this.yawRateDeg * ENV.DEG_TO_RAD;
 
     const tauRoll = this.fbl.roll.update(this.wx, sticks.roll, maxCyclicRad, this.cyclicExpo, this.style, auth, dt);
-    const tauYaw = this.fbl.yaw.update(this.wy, sticks.yaw, maxYawRad, this.yawExpo, this.style, auth, dt);
+    const cyclicFlipping = Math.hypot(this.wx, this.wz) > 1.8;
+    const tauYaw = this.fbl.yaw.update(this.wy, sticks.yaw, maxYawRad, this.yawExpo, this.style, auth, dt, cyclicFlipping);
     const tauPitch = this.fbl.pitch.update(this.wz, -sticks.pitch, maxCyclicRad, this.cyclicExpo, this.style, auth, dt);
 
     this.wx += ((tauRoll + aero.aeroDampTorque[0]) / HELI_700.IXX) * dt;
