@@ -15,7 +15,8 @@ export class TouchSticks {
     this.tilt = new TiltCyclic();
     this.left = { id: null, ox: 0, oy: 0 };
     this.right = { id: null, ox: 0, oy: 0 };
-    this.lockViewportZoom(); this.init();
+    this.lockViewportZoom();
+    this.init();
   }
 
   isActive() { return window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; }
@@ -68,10 +69,23 @@ export class TouchSticks {
   }
 
   lockViewportZoom() {
-    const block = (e) => { if (!e.target?.closest?.(".mobile-modal, .drawer, .help-modal")) e.preventDefault(); };
-    document.addEventListener("gesturestart", block, { passive: false });
-    document.addEventListener("gesturechange", block, { passive: false });
-    document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) block(e); }, { passive: false });
+    const block = (e) => { if (!e.target?.closest?.('.mobile-modal, .drawer, .help-modal')) e.preventDefault(); };
+    document.addEventListener('gesturestart', block, { passive: false });
+    document.addEventListener('gesturechange', block, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) block(e); }, { passive: false });
+  }
+
+  resetAll() {
+    this.left.id = null;
+    this.right.id = null;
+    this.sticks.col = 0;
+    this.sticks.yaw = 0;
+    this.sticks.pitch = 0;
+    this.sticks.roll = 0;
+    const dotL = document.getElementById('gdL');
+    const dotR = document.getElementById('gdR');
+    if (dotL) dotL.style.transform = 'translate(-50%, -50%)';
+    if (dotR) dotR.style.transform = 'translate(-50%, -50%)';
   }
 
   init() {
@@ -84,6 +98,9 @@ export class TouchSticks {
     });
     this.bindZone(document.getElementById('tzL'), document.getElementById('grL'), this.left, document.getElementById('gdL'), (nx, ny) => { this.sticks.yaw = -nx; this.sticks.col = -ny; });
     this.bindZone(this.rightZone, document.getElementById('grR'), this.right, document.getElementById('gdR'), (nx, ny) => { if (!this.tiltMode) { this.sticks.roll = nx; this.sticks.pitch = -ny; } });
+
+    window.addEventListener('blur', () => this.resetAll());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.resetAll(); });
   }
 
   bindZone(el, ringEl, st, dot, onMove) {
@@ -96,18 +113,33 @@ export class TouchSticks {
       if (dot) dot.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
       onMove(this.shapeAxis(x / rad), this.shapeAxis(y / rad));
     };
+    const release = (e) => {
+      if (e && st.id !== null && e.pointerId !== undefined && e.pointerId !== st.id) return;
+      st.id = null;
+      if (dot) dot.style.transform = 'translate(-50%, -50%)';
+      onMove(0, 0);
+    };
     el.addEventListener('pointerdown', (e) => {
-      if (st.id !== null) return;
-      e.preventDefault(); el.setPointerCapture(e.pointerId); st.id = e.pointerId;
+      e.preventDefault();
+      // If a prior pointer was orphaned by iOS Safari edge gesture, override it immediately
+      if (st.id !== null) release();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      st.id = e.pointerId;
       const rect = ringEl?.getBoundingClientRect();
       const rcx = rect ? rect.left + rect.width * 0.5 : e.clientX, rcy = rect ? rect.top + rect.height * 0.5 : e.clientY;
       const near = rect && Math.hypot(e.clientX - rcx, e.clientY - rcy) <= rect.width * 0.55;
       st.ox = near ? rcx : e.clientX; st.oy = near ? rcy : e.clientY;
       move(e.clientX, e.clientY);
     });
-    el.addEventListener('pointermove', (e) => { if (e.pointerId === st.id) { e.preventDefault(); move(e.clientX, e.clientY); } });
-    const end = (e) => { if (e.pointerId === st.id) { st.id = null; if (dot) dot.style.transform = 'translate(-50%, -50%)'; onMove(0, 0); } };
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId === st.id) {
+        if (e.buttons === 0 && e.pressure === 0) { release(e); return; }
+        e.preventDefault();
+        move(e.clientX, e.clientY);
+      }
+    });
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
   }
 }
