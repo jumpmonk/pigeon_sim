@@ -2,46 +2,13 @@ import { saveConfig } from '../core/config.js';
 
 export const BANK_RPMS = Array.of(1850, 2150, 2300);
 
-function collectStateButtons(states, outSet) {
-  if (!Array.isArray(states)) return;
-  states.forEach((st) => {
-    if (!st) return;
-    if (Array.isArray(st.pressed)) st.pressed.forEach((b) => outSet.add(b));
-    else if (st.type === 'button' && st.index >= 0) outSet.add(st.index);
-  });
-}
-
-function collectStateAxes(states, outSet) {
-  if (!Array.isArray(states)) return;
-  states.forEach((st) => {
-    if (!st) return;
-    if (st.auxAxes) {
-      Object.entries(st.auxAxes).forEach(([k, v]) => { if (Math.abs(v) > 0.25) outSet.add(Number(k)); });
-    } else if (st.type === 'axis' && st.index >= 0) {
-      outSet.add(st.index);
-    }
-  });
-}
-
-export function getNonStickSnapshot(pad, cfg, domain = 'bank') {
+export function getNonStickSnapshot(pad, cfg) {
   const btns = pad.buttons || [];
   const axes = pad.axes || [];
-  const ignoreBtns = new Set();
   const stickAxes = new Set([cfg.colAxis, cfg.yawAxis, cfg.pitchAxis, cfg.rollAxis]);
-
-  if (domain === 'bank') {
-    if (cfg.holdType === 'button' && (cfg.holdIndex ?? -1) >= 0) ignoreBtns.add(cfg.holdIndex);
-    if (cfg.holdType === 'axis' && (cfg.holdIndex ?? -1) >= 0) stickAxes.add(cfg.holdIndex);
-    collectStateButtons(cfg.holdStates, ignoreBtns);
-    collectStateAxes(cfg.holdStates, stickAxes);
-  } else if (domain === 'hold') {
-    collectStateButtons(cfg.bankStates, ignoreBtns);
-    collectStateAxes(cfg.bankStates, stickAxes);
-  }
 
   const pressed = [];
   for (let i = 0; i < btns.length; i++) {
-    if (ignoreBtns.has(i)) continue;
     if (btns[i]?.pressed || (btns[i]?.value ?? 0) > 0.5) pressed.push(i);
   }
 
@@ -54,49 +21,72 @@ export function getNonStickSnapshot(pad, cfg, domain = 'bank') {
   return { pressed, auxAxes };
 }
 
-export function scoreSnapshot(live, st) {
-  const targetPressed = Array.isArray(st.pressed)
-    ? st.pressed
-    : (st.type === 'button' && st.index >= 0 ? [st.index] : []);
-  const targetAxes = st.auxAxes
-    ? st.auxAxes
-    : (st.type === 'axis' && st.index >= 0 ? { [st.index]: st.val } : {});
+// Find only the buttons and axes that vary across the 3 captured slots of THIS switch
+function getRelevantControls(states) {
+  const valid = states.filter((st) => st && Array.isArray(st.pressed));
+  const relBtns = new Set();
+  const relAxes = new Set();
 
-  let btnDiff = 0;
-  const allBtns = new Set([...live.pressed, ...targetPressed]);
-  allBtns.forEach((b) => {
-    if (live.pressed.includes(b) !== targetPressed.includes(b)) btnDiff += 10;
-  });
+  for (let i = 0; i < valid.length; i++) {
+    for (let j = i + 1; j < valid.length; j++) {
+      const a = valid[i], b = valid[j];
+      a.pressed.forEach((btn) => { if (!b.pressed.includes(btn)) relBtns.add(btn); });
+      b.pressed.forEach((btn) => { if (!a.pressed.includes(btn)) relBtns.add(btn); });
 
-  let axisDiff = 0;
-  Object.keys(targetAxes).forEach((k) => {
-    const idx = Number(k);
-    if (live.auxAxes[idx] !== undefined) {
-      axisDiff += Math.abs(live.auxAxes[idx] - targetAxes[idx]);
+      Object.keys(a.auxAxes || {}).forEach((ax) => {
+        if (Math.abs((a.auxAxes[ax] ?? 0) - (b.auxAxes?.[ax] ?? 0)) > 0.18) relAxes.add(Number(ax));
+      });
     }
-  });
+  }
 
-  return btnDiff + axisDiff;
+  // Fallback when only 1 slot is captured so far
+  if (valid.length === 1) {
+    valid[0].pressed.forEach((btn) => relBtns.add(btn));
+    Object.entries(valid[0].auxAxes || {}).forEach(([ax, val]) => {
+      if (Math.abs(val) > 0.25) relAxes.add(Number(ax));
+    });
+  }
+
+  return { relBtns, relAxes };
 }
 
-export function evaluateBankSlot(pad, cfg) {
-  const states = Array.isArray(cfg?.bankStates) ? cfg.bankStates : null;
-  if (!pad || !states || !states.some(Boolean)) return -1;
+export function evaluateDomainSlot(pad, cfg, states) {
+  if (!pad || !Array.isArray(states) || !states.some(Boolean)) return -1;
 
-  const live = getNonStickSnapshot(pad, cfg, 'bank');
+  const live = getNonStickSnapshot(pad, cfg);
+  const { relBtns, relAxes } = getRelevantControls(states);
+
   let bestSlot = -1;
   let bestScore = Infinity;
 
   for (let s = 0; s < 3; s++) {
     const st = states[s];
-    if (!st) continue;
-    const score = scoreSnapshot(live, st);
-    if (score < bestScore) {
-      bestScore = score;
+    if (!st || !Array.isArray(st.pressed)) continue;
+
+    let btnDiff = 0;
+    relBtns.forEach((b) => {
+      if (live.pressed.includes(b) !== st.pressed.includes(b)) btnDiff += 10;
+    });
+
+    let axisDiff = 0;
+    relAxes.forEach((ax) => {
+      if (live.auxAxes[ax] !== undefined && st.auxAxes?.[ax] !== undefined) {
+        axisDiff += Math.abs(live.auxAxes[ax] - st.auxAxes[ax]);
+      }
+    });
+
+    const total = btnDiff + axisDiff;
+    if (total < bestScore) {
+      bestScore = total;
       bestSlot = s;
     }
   }
+
   return bestScore < 5 ? bestSlot : -1;
+}
+
+export function evaluateBankSlot(pad, cfg) {
+  return evaluateDomainSlot(pad, cfg, cfg?.bankStates);
 }
 
 export function captureBankSlot(pad, cfg, slotIndex) {
@@ -104,21 +94,23 @@ export function captureBankSlot(pad, cfg, slotIndex) {
   if (!Array.isArray(cfg.bankStates) || cfg.bankStates.length !== 3) {
     cfg.bankStates = [null, null, null];
   }
-  cfg.bankStates[slotIndex] = getNonStickSnapshot(pad, cfg, 'bank');
+  cfg.bankStates[slotIndex] = getNonStickSnapshot(pad, cfg);
   cfg.radioConfigured = true;
   saveConfig(cfg);
 }
 
-export function formatSnapLabel(st) {
-  if (!st) return 'Unset';
-  if (Array.isArray(st.pressed)) {
-    if (st.pressed.length > 0) return st.pressed.map((b) => `B${b}`).join('+');
-    const movedAxis = Object.entries(st.auxAxes || {}).find(([, v]) => Math.abs(v) > 0.25);
-    if (movedAxis) return `A${movedAxis[0]}:${movedAxis[1] >= 0 ? '+' : ''}${movedAxis[1].toFixed(2)}`;
-    return 'Neutral';
+export function formatSnapLabel(st, allStates = []) {
+  if (!st || !Array.isArray(st.pressed)) return 'Unset';
+  const { relBtns, relAxes } = getRelevantControls(allStates);
+  const shownBtns = relBtns.size > 0 ? st.pressed.filter((b) => relBtns.has(b)) : st.pressed;
+  if (shownBtns.length > 0) return shownBtns.map((b) => `B${b}`).join('+');
+
+  for (const ax of relAxes) {
+    const v = st.auxAxes?.[ax];
+    if (v !== undefined) return `A${ax}:${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
   }
-  if (st.type === 'button') return `B${st.index}`;
-  if (st.type === 'axis') return `A${st.index} (${st.val})`;
+  const anyMoved = Object.entries(st.auxAxes || {}).find(([, v]) => Math.abs(v) > 0.25);
+  if (anyMoved) return `A${anyMoved[0]}:${anyMoved[1] >= 0 ? '+' : ''}${anyMoved[1].toFixed(2)}`;
   return 'Neutral';
 }
 
@@ -177,7 +169,7 @@ export function buildBankCard(panel) {
     const meta = document.createElement('span');
     meta.className = 'radio-card-sub';
     meta.style.fontSize = '0.66rem';
-    meta.textContent = `${rpm} • ${formatSnapLabel(st)}`;
+    meta.textContent = `${rpm} • ${formatSnapLabel(st, states)}`;
 
     col.append(btn, meta);
     grid.appendChild(col);

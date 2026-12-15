@@ -1,5 +1,5 @@
 import { saveConfig } from '../core/config.js';
-import { getNonStickSnapshot, formatSnapLabel, scoreSnapshot } from './bankCapture.js';
+import { getNonStickSnapshot, evaluateDomainSlot, formatSnapLabel } from './bankCapture.js';
 
 export const HOLD_MODES = [
   { slot: 0, name: 'Fly', desc: 'Governor' },
@@ -8,23 +8,7 @@ export const HOLD_MODES = [
 ];
 
 export function evaluateHoldSlot(pad, cfg) {
-  const states = Array.isArray(cfg?.holdStates) ? cfg.holdStates : null;
-  if (!pad || !states || !states.some(Boolean)) return -1;
-
-  const live = getNonStickSnapshot(pad, cfg, 'hold');
-  let bestSlot = -1;
-  let bestScore = Infinity;
-
-  for (let s = 0; s < 3; s++) {
-    const st = states[s];
-    if (!st) continue;
-    const score = scoreSnapshot(live, st);
-    if (score < bestScore) {
-      bestScore = score;
-      bestSlot = s;
-    }
-  }
-  return bestScore < 5 ? bestSlot : -1;
+  return evaluateDomainSlot(pad, cfg, cfg?.holdStates);
 }
 
 export function captureHoldSlot(pad, cfg, slotIndex) {
@@ -32,7 +16,7 @@ export function captureHoldSlot(pad, cfg, slotIndex) {
   if (!Array.isArray(cfg.holdStates) || cfg.holdStates.length !== 3) {
     cfg.holdStates = [null, null, null];
   }
-  cfg.holdStates[slotIndex] = getNonStickSnapshot(pad, cfg, 'hold');
+  cfg.holdStates[slotIndex] = getNonStickSnapshot(pad, cfg);
   cfg.radioConfigured = true;
   saveConfig(cfg);
 }
@@ -94,7 +78,7 @@ export function buildHoldCard(panel) {
     const meta = document.createElement('span');
     meta.className = 'radio-card-sub';
     meta.style.fontSize = '0.66rem';
-    meta.textContent = `${desc} • ${formatSnapLabel(st)}`;
+    meta.textContent = `${desc} • ${formatSnapLabel(st, states)}`;
 
     col.append(btn, meta);
     grid.appendChild(col);
