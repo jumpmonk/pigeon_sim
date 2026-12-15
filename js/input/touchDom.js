@@ -3,7 +3,7 @@ export function buildTouchOverlayDom(cb, onZero) {
   const root = document.createElement('div');
   root.className = 'touch-overlay';
   root.innerHTML = `
-    <div class="touch-top-actions">
+    <div class="touch-top-actions" style="z-index:26;pointer-events:auto;">
       <button type="button" id="mHoldBtn" class="touch-pill">Hold</button>
       <button type="button" id="mResetBtn" class="touch-pill">Reset</button>
       <button type="button" id="mCamBtn" class="touch-pill">Cam</button>
@@ -16,10 +16,12 @@ export function buildTouchOverlayDom(cb, onZero) {
     <div id="tzR" class="touch-zone right"><div id="grR" class="gimbal-ring"><div class="gimbal-cross-v"></div><div class="gimbal-cross-h"></div><div class="gimbal-center-ring"></div><div id="gdR" class="gimbal-dot"></div></div></div>`;
   document.querySelector('.viewport-wrap')?.appendChild(root);
 
-  const syncRingSize = () => {
+  const syncLayout = () => {
     const isPortrait = window.innerHeight > window.innerWidth;
     const size = isPortrait ? 165 : 236;
     const centerSize = isPortrait ? 27 : 38;
+    root.style.width = `${window.innerWidth}px`;
+    root.style.height = `${window.innerHeight}px`;
     root.querySelectorAll('.gimbal-ring').forEach((r) => {
       r.style.width = `${size}px`;
       r.style.height = `${size}px`;
@@ -29,15 +31,31 @@ export function buildTouchOverlayDom(cb, onZero) {
       c.style.height = `${centerSize}px`;
     });
   };
-  syncRingSize();
-  window.addEventListener('resize', syncRingSize);
-  window.addEventListener('orientationchange', () => setTimeout(syncRingSize, 60));
+  syncLayout();
+  window.addEventListener('resize', syncLayout);
+  window.addEventListener('orientationchange', () => setTimeout(syncLayout, 80));
 
-  document.getElementById('mHoldBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); cb.onToggleHold?.(); });
-  document.getElementById('mResetBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); cb.onReset?.(); });
-  document.getElementById('mCamBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); cb.onToggleCamera?.(); });
-  document.getElementById('mZeroBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); onZero(); });
-  document.getElementById('mMenuBtn')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); cb.onOpenMenu?.(); });
+  const bindTap = (id, fn) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    let lastTap = 0;
+    const trigger = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const now = performance.now();
+      if (now - lastTap < 220) return;
+      lastTap = now;
+      fn();
+    };
+    btn.addEventListener('pointerdown', trigger);
+    btn.addEventListener('click', trigger);
+  };
+
+  bindTap('mHoldBtn', () => cb.onToggleHold?.());
+  bindTap('mResetBtn', () => cb.onReset?.());
+  bindTap('mCamBtn', () => cb.onToggleCamera?.());
+  bindTap('mZeroBtn', () => onZero());
+  bindTap('mMenuBtn', () => cb.onOpenMenu?.());
 
   return {
     root,

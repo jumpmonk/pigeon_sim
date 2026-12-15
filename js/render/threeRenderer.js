@@ -74,8 +74,9 @@ export class ThreeRenderer {
 
   resize() {
     const rect = this.canvas.parentElement?.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect?.width || window.innerWidth));
-    const h = Math.max(1, Math.floor(rect?.height || (window.innerHeight - 110)));
+    const vv = window.visualViewport;
+    const w = Math.max(1, Math.floor(vv?.width || rect?.width || window.innerWidth));
+    const h = Math.max(1, Math.floor(vv?.height || rect?.height || (window.innerHeight - 110)));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();

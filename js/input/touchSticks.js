@@ -8,7 +8,7 @@ export class TouchSticks {
     this.cb = cb;
     this.sticks = { col: 0, yaw: 0, pitch: 0, roll: 0 };
     this.sensitivity = 1.0;
-    this.expo = 0.65;
+    this.expo = 0.78;
     this.deadzone = 0.03;
     this.radius = 118;
     this.tiltMode = false;
@@ -48,7 +48,7 @@ export class TouchSticks {
   }
 
   setSensitivity(v) { this.sensitivity = Math.max(0.5, Math.min(1.4, Number(v) || 1.0)); }
-  setExpo(v) { this.expo = Math.max(0, Math.min(0.85, Number(v) ?? 0.65)); this.tilt.setExpo(this.expo); }
+  setExpo(v) { this.expo = Math.max(0, Math.min(0.90, Number(v) ?? 0.78)); this.tilt.setExpo(this.expo); }
   setTiltMaxDeg(deg) { this.tilt.setMaxTiltDeg(deg); }
   setHoldActive(a) { this.holdBtn?.classList.toggle('active', Boolean(a)); }
   setHidden(h) { this.root?.classList.toggle('hidden', Boolean(h)); }

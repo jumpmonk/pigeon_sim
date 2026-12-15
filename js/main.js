@@ -271,7 +271,7 @@ let mobileMenu = null;
 const touchSticks = new TouchSticks({ onToggleHold: () => setHold(!heli.hold), onReset: resetFlight,
   onToggleCamera: toggleCameraMode, onOpenMenu: () => mobileMenu?.open() });
 touchSticks.setSensitivity(cfg.touchSensitivity || 1.0);
-touchSticks.setExpo((cfg.touchExpo ?? 65) / 100);
+touchSticks.setExpo((cfg.touchExpo ?? 78) / 100);
 touchSticks.setTiltMaxDeg(cfg.touchTiltDeg ?? 28);
 mobileMenu = new MobileMenu(cfg, { onSensitivityChange: (v) => touchSticks.setSensitivity(v), onExpoChange: (v) => touchSticks.setExpo(v), onTiltModeChange: (en) => touchSticks.setTiltMode(en), onTiltDegChange: (deg) => touchSticks.setTiltMaxDeg(deg), onOpenAdvanced: () => settings.toggle(), onOpenHelp: () => toggleHelp(true) });
 const input = new Mode2Input(cfg, {
@@ -322,7 +322,10 @@ if (regionSel) {
   });
 }
 
-window.addEventListener('resize', () => { renderer.resize(); if (touchSticks.isActive()) setTimeout(() => window.scrollTo(0, 60), 120); });
+const onViewportChange = () => { renderer.resize(); setTimeout(() => renderer.resize(), 180); };
+window.addEventListener('resize', onViewportChange);
+window.addEventListener('orientationchange', onViewportChange);
+window.visualViewport?.addEventListener('resize', onViewportChange);
 resetFlight();
 syncWeather(activeRegion);
 syncRegionAssets(activeRegion);

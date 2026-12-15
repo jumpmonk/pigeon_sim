@@ -14,7 +14,10 @@ export function getMobileDefaultOverrides() {
         heliModel: 'osprey',
         scaleId: 'chopin_nocturne',
         audioMode: 'music',
-        cameraMode: 'follow'
+        cameraMode: 'follow',
+        touchExpo: 78,
+        touchTiltDeg: 28,
+        touchSensitivity: 1.0
       }
     : {};
 }
