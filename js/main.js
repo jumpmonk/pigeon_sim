@@ -154,7 +154,7 @@ async function syncWeather(regionId) {
   }
 }
 
-function updateHoldUi() {
+function updateHoldUi() { holdBtn.textContent = heli.hold ? (heli.bailout ? 'Hold: Auto [Space]' : 'Hold: Off [Space]') : 'Hold [Space]'; holdBtn.classList.toggle('active-warn', heli.hold); touchSticks?.setHoldActive(heli.hold); } function _unusedHoldUi() {
   holdBtn.textContent = 'Hold [Space]';
   holdBtn.classList.toggle('active-warn', heli.hold);
   touchSticks?.setHoldActive(heli.hold);
@@ -182,14 +182,14 @@ function setLaunchPointHere() {
   renderer.resetCamera(heli);
 }
 
-function setHold(next) {
+function setHold(next, bailout = true) {
   const val = Boolean(next);
   if (heli.hold !== val) {
     if (heli.hold && !val && heli.crashed) {
       resetFlight();
       return;
     }
-    heli.hold = val;
+    heli.hold = val; if (val) { heli.bailout = Boolean(bailout); } else { heli.spoolRate = heli.bailout ? 37.5 : 4.25; heli.bailout = false; }
     updateHoldUi();
   }
 }
@@ -277,7 +277,7 @@ mobileMenu = new MobileMenu(cfg, { onSensitivityChange: (v) => touchSticks.setSe
 const input = new Mode2Input(cfg, {
   onTxStatus: (txt) => { txStatus.textContent = txt; },
   onToggleHold: () => setHold(!heli.hold),
-  onSetHold: (v) => setHold(v),
+  onSetHold: (v, b) => setHold(v, b),
   onReset: resetFlight,
   onToggleAudio: toggleAudio,
   onToggleDrawer: () => settings.toggle(),

@@ -4,7 +4,7 @@ import { getMobileDefaultOverrides } from './mobileDefaults.js';
 export { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues };
 
 const STORAGE_KEY = 'sim_audio_config_v6';
-const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'bankStates', 'bankStates', 'deadzone', 'radioConfigured', 'audioMode', 'scaleId', 'lastTuningPage');
+const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'bankStates', 'holdStates', 'bankStates', 'deadzone', 'radioConfigured', 'audioMode', 'scaleId', 'lastTuningPage');
 
 function cloneDefaultPads() {
   return {
@@ -24,7 +24,7 @@ export const DEFAULT_CONFIG = {
   colAxis: 1, colInv: false, colMin: -0.58, colMax: 0.58, yawAxis: 0, yawInv: false, yawPeak: 0.55,
   pitchAxis: 3, pitchInv: false, pitchPeak: 0.55, rollAxis: 2, rollInv: false, rollPeak: 0.55,
   holdType: 'button', holdIndex: 4, holdInv: false, bankType: 'none', bankIndex: -1, bankInv: false,
-  bankStates: [null, null, null],
+  bankStates: [null, null, null], holdStates: [null, null, null],
   deadzone: 0.04
 };
 

@@ -2,14 +2,42 @@ import { saveConfig } from '../core/config.js';
 
 export const BANK_RPMS = Array.of(1850, 2150, 2300);
 
-function getNonStickSnapshot(pad, cfg) {
+function collectStateButtons(states, outSet) {
+  if (!Array.isArray(states)) return;
+  states.forEach((st) => {
+    if (!st) return;
+    if (Array.isArray(st.pressed)) st.pressed.forEach((b) => outSet.add(b));
+    else if (st.type === 'button' && st.index >= 0) outSet.add(st.index);
+  });
+}
+
+function collectStateAxes(states, outSet) {
+  if (!Array.isArray(states)) return;
+  states.forEach((st) => {
+    if (!st) return;
+    if (st.auxAxes) {
+      Object.entries(st.auxAxes).forEach(([k, v]) => { if (Math.abs(v) > 0.25) outSet.add(Number(k)); });
+    } else if (st.type === 'axis' && st.index >= 0) {
+      outSet.add(st.index);
+    }
+  });
+}
+
+export function getNonStickSnapshot(pad, cfg, domain = 'bank') {
   const btns = pad.buttons || [];
   const axes = pad.axes || [];
   const ignoreBtns = new Set();
-  if (cfg.holdType === 'button' && (cfg.holdIndex ?? -1) >= 0) ignoreBtns.add(cfg.holdIndex);
-
   const stickAxes = new Set([cfg.colAxis, cfg.yawAxis, cfg.pitchAxis, cfg.rollAxis]);
-  if (cfg.holdType === 'axis' && (cfg.holdIndex ?? -1) >= 0) stickAxes.add(cfg.holdIndex);
+
+  if (domain === 'bank') {
+    if (cfg.holdType === 'button' && (cfg.holdIndex ?? -1) >= 0) ignoreBtns.add(cfg.holdIndex);
+    if (cfg.holdType === 'axis' && (cfg.holdIndex ?? -1) >= 0) stickAxes.add(cfg.holdIndex);
+    collectStateButtons(cfg.holdStates, ignoreBtns);
+    collectStateAxes(cfg.holdStates, stickAxes);
+  } else if (domain === 'hold') {
+    collectStateButtons(cfg.bankStates, ignoreBtns);
+    collectStateAxes(cfg.bankStates, stickAxes);
+  }
 
   const pressed = [];
   for (let i = 0; i < btns.length; i++) {
@@ -26,49 +54,48 @@ function getNonStickSnapshot(pad, cfg) {
   return { pressed, auxAxes };
 }
 
+export function scoreSnapshot(live, st) {
+  const targetPressed = Array.isArray(st.pressed)
+    ? st.pressed
+    : (st.type === 'button' && st.index >= 0 ? [st.index] : []);
+  const targetAxes = st.auxAxes
+    ? st.auxAxes
+    : (st.type === 'axis' && st.index >= 0 ? { [st.index]: st.val } : {});
+
+  let btnDiff = 0;
+  const allBtns = new Set([...live.pressed, ...targetPressed]);
+  allBtns.forEach((b) => {
+    if (live.pressed.includes(b) !== targetPressed.includes(b)) btnDiff += 10;
+  });
+
+  let axisDiff = 0;
+  Object.keys(targetAxes).forEach((k) => {
+    const idx = Number(k);
+    if (live.auxAxes[idx] !== undefined) {
+      axisDiff += Math.abs(live.auxAxes[idx] - targetAxes[idx]);
+    }
+  });
+
+  return btnDiff + axisDiff;
+}
+
 export function evaluateBankSlot(pad, cfg) {
   const states = Array.isArray(cfg?.bankStates) ? cfg.bankStates : null;
   if (!pad || !states || !states.some(Boolean)) return -1;
 
-  const live = getNonStickSnapshot(pad, cfg);
+  const live = getNonStickSnapshot(pad, cfg, 'bank');
   let bestSlot = -1;
   let bestScore = Infinity;
 
   for (let s = 0; s < 3; s++) {
     const st = states[s];
     if (!st) continue;
-
-    // Support both new full-snapshot format and legacy { type, index } format
-    const targetPressed = Array.isArray(st.pressed)
-      ? st.pressed
-      : (st.type === 'button' && st.index >= 0 ? [st.index] : []);
-    const targetAxes = st.auxAxes
-      ? st.auxAxes
-      : (st.type === 'axis' && st.index >= 0 ? { [st.index]: st.val } : {});
-
-    // Button mismatch penalty (exact match = 0)
-    let btnDiff = 0;
-    const allBtns = new Set([...live.pressed, ...targetPressed]);
-    allBtns.forEach((b) => {
-      if (live.pressed.includes(b) !== targetPressed.includes(b)) btnDiff += 10;
-    });
-
-    // Axis distance across non-stick axes
-    let axisDiff = 0;
-    Object.keys(targetAxes).forEach((k) => {
-      const idx = Number(k);
-      if (live.auxAxes[idx] !== undefined) {
-        axisDiff += Math.abs(live.auxAxes[idx] - targetAxes[idx]);
-      }
-    });
-
-    const totalScore = btnDiff + axisDiff;
-    if (totalScore < bestScore) {
-      bestScore = totalScore;
+    const score = scoreSnapshot(live, st);
+    if (score < bestScore) {
+      bestScore = score;
       bestSlot = s;
     }
   }
-
   return bestScore < 5 ? bestSlot : -1;
 }
 
@@ -77,14 +104,12 @@ export function captureBankSlot(pad, cfg, slotIndex) {
   if (!Array.isArray(cfg.bankStates) || cfg.bankStates.length !== 3) {
     cfg.bankStates = [null, null, null];
   }
-
-  const snap = getNonStickSnapshot(pad, cfg);
-  cfg.bankStates[slotIndex] = snap;
+  cfg.bankStates[slotIndex] = getNonStickSnapshot(pad, cfg, 'bank');
   cfg.radioConfigured = true;
   saveConfig(cfg);
 }
 
-function formatSnapLabel(st) {
+export function formatSnapLabel(st) {
   if (!st) return 'Unset';
   if (Array.isArray(st.pressed)) {
     if (st.pressed.length > 0) return st.pressed.map((b) => `B${b}`).join('+');

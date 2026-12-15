@@ -86,7 +86,7 @@ export class HeliPhysics {
     const launchHeading = pad.heading + Math.PI + (offSign * offDeg * ENV.DEG_TO_RAD);
     this.levelAttitude(launchHeading);
     this.rpm = this.targetRpm;
-    this.hold = false;
+    this.hold = false; this.bailout = false; this.spoolRate = 28.0;
     this.collectiveDeg = 0;
     this.inducedVel = 0;
     this.crashed = false;
@@ -189,7 +189,7 @@ export class HeliPhysics {
     this.upright = this.mastWorld[1] >= 0;
 
     if (!this.hold) {
-      this.rpm = Math.max(0, Math.min(2850, this.rpm + (this.targetRpm - this.rpm) * 28.0 * dt));
+      this.rpm = Math.max(0, Math.min(2850, this.rpm + (this.targetRpm - this.rpm) * (this.spoolRate || 28.0) * dt));
     } else {
       this.rpm = Math.max(0, Math.min(2850, this.rpm + aero.netAutoRpmRate * dt));
     }

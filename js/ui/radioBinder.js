@@ -1,12 +1,12 @@
 import { saveConfig } from '../core/config.js';
 import { BANK_RPMS, evaluateBankSlot, captureBankSlot } from './bankCapture.js';
+import { evaluateHoldSlot, captureHoldSlot } from './holdCapture.js';
 
 export class RadioBinder {
   constructor(panel) {
     this.panel = panel;
     this.target = null;
     this.baseAxes = [];
-    this.baseBtns = [];
     this.calibrating = false;
   }
 
@@ -21,6 +21,12 @@ export class RadioBinder {
 
   captureBankState(slotIndex) {
     captureBankSlot(this.getActivePad(), this.panel.cfg, slotIndex);
+    this.panel.onChange(this.panel.cfg);
+    this.panel.render();
+  }
+
+  captureHoldState(slotIndex) {
+    captureHoldSlot(this.getActivePad(), this.panel.cfg, slotIndex);
     this.panel.onChange(this.panel.cfg);
     this.panel.render();
   }
@@ -50,7 +56,6 @@ export class RadioBinder {
     if (!pad) return;
     this.target = target;
     this.baseAxes = Array.from(pad.axes || []);
-    this.baseBtns = Array.from(pad.buttons || [], (b) => Boolean(b?.pressed || (b?.value ?? 0) > 0.5));
     this.panel.render();
   }
 
@@ -66,7 +71,7 @@ export class RadioBinder {
 
   pollBind(pad) {
     if (!pad || (!this.target && !this.calibrating)) return;
-    const axes = pad.axes || [], btns = pad.buttons || [], cfg = this.panel.cfg;
+    const axes = pad.axes || [], cfg = this.panel.cfg;
     if (this.calibrating) {
       const colDir = cfg.colInv ? -(axes[cfg.colAxis] ?? 0) : (axes[cfg.colAxis] ?? 0);
       cfg.colMin = Number(Math.min(cfg.colMin ?? -0.15, colDir).toFixed(3));
@@ -75,23 +80,6 @@ export class RadioBinder {
         const v = Math.abs(axes[cfg[`${k}Axis`]] ?? 0);
         if (v > (cfg[`${k}Peak`] || 0.15)) cfg[`${k}Peak`] = Number(v.toFixed(3));
       });
-      return;
-    }
-
-    if (this.target === 'hold') {
-      for (let i = 0; i < btns.length; i++) {
-        const pressed = Boolean(btns[i]?.pressed || (btns[i]?.value ?? 0) > 0.5);
-        if (pressed !== this.baseBtns[i]) {
-          cfg.holdType = 'button'; cfg.holdIndex = i; cfg.holdInv = !pressed;
-          return this.finish();
-        }
-      }
-      for (let i = 0; i < axes.length; i++) {
-        if (Math.abs((axes[i] ?? 0) - (this.baseAxes[i] ?? 0)) > 0.35) {
-          cfg.holdType = 'axis'; cfg.holdIndex = i; cfg.holdInv = (axes[i] ?? 0) < (this.baseAxes[i] ?? 0);
-          return this.finish();
-        }
-      }
       return;
     }
 
@@ -149,11 +137,18 @@ export class RadioBinder {
       });
     }
 
-    if (p.holdStateEl && p.cfg.holdType !== 'none' && (p.cfg.holdIndex ?? -1) >= 0) {
-      const rawHold = p.cfg.holdType === 'axis' ? (axes[p.cfg.holdIndex] ?? 0) > 0.25 : Boolean(pad.buttons?.[p.cfg.holdIndex]?.pressed || (pad.buttons?.[p.cfg.holdIndex]?.value ?? 0) > 0.5);
-      const active = p.cfg.holdInv ? !rawHold : rawHold;
-      p.holdStateEl.textContent = active ? 'HOLD ON' : 'OFF';
-      p.holdStateEl.className = `status-pill ${active ? 'on' : ''}`;
+    if (p.holdStateEl) {
+      const hSlot = evaluateHoldSlot(pad, p.cfg);
+      if (hSlot >= 0) {
+        const labels = ['FLY', 'AUTO', 'OFF'];
+        p.holdStateEl.textContent = labels[hSlot];
+        p.holdStateEl.className = `status-pill ${hSlot === 0 ? 'ok' : 'on'}`;
+      } else if (p.cfg.holdType !== 'none' && (p.cfg.holdIndex ?? -1) >= 0) {
+        const rawHold = p.cfg.holdType === 'axis' ? (axes[p.cfg.holdIndex] ?? 0) > 0.25 : Boolean(pad.buttons?.[p.cfg.holdIndex]?.pressed || (pad.buttons?.[p.cfg.holdIndex]?.value ?? 0) > 0.5);
+        const active = p.cfg.holdInv ? !rawHold : rawHold;
+        p.holdStateEl.textContent = active ? 'HOLD ON' : 'FLY';
+        p.holdStateEl.className = `status-pill ${active ? 'on' : 'ok'}`;
+      }
     }
 
     if (p.bankStateEl) {

@@ -1,4 +1,5 @@
 import { buildBankCard } from './bankCapture.js';
+import { buildHoldCard } from './holdCapture.js';
 
 const CHANNELS = [
   { key: 'col', label: 'Collective', prompt: 'Push Collective FULL UP (+)' },
@@ -105,50 +106,8 @@ export function buildRadioPage(panel) {
     sec.appendChild(card);
   });
 
-  // Throttle Hold Card
-  const isBindH = panel.bindTarget === 'hold';
-  const hCard = document.createElement('div');
-  hCard.className = `radio-card ${isBindH ? 'binding' : ''}`.trim();
-  const hHead = document.createElement('div');
-  hHead.className = 'radio-card-head';
-  const hLeft = document.createElement('div');
-  const hTitle = document.createElement('div');
-  hTitle.className = 'radio-card-title';
-  hTitle.textContent = 'Throttle Hold';
-  const hSub = document.createElement('div');
-  hSub.className = 'radio-card-sub';
-  hSub.style.color = isBindH ? 'var(--accent-amber)' : '';
-  hSub.textContent = isBindH
-    ? 'Flip Throttle Hold switch to ON (active) now...'
-    : (panel.cfg.holdType !== 'none' && (panel.cfg.holdIndex ?? -1) >= 0)
-      ? `${panel.cfg.holdType === 'axis' ? 'Axis' : 'Button'} ${panel.cfg.holdIndex}`
-      : 'Unbound (Keyboard [Space])';
-  hLeft.append(hTitle, hSub);
-
-  const hPill = document.createElement('span');
-  hPill.className = 'status-pill';
-  hPill.textContent = 'OFF';
-  panel.holdStateEl = hPill;
-
-  const hBtns = document.createElement('div');
-  hBtns.className = 'radio-card-btns';
-  if (isBindH) {
-    hBtns.append(hPill, makeBtn('Cancel', '', () => panel.cancelBind()));
-  } else {
-    hBtns.append(
-      hPill,
-      makeBtn('Bind', 'active-ok', () => panel.startBind('hold', 'Flip Throttle Hold switch')),
-      makeBtn(panel.cfg.holdInv ? 'Rev' : 'Norm', panel.cfg.holdInv ? 'active-warn' : '', () => {
-        panel.updateField('holdInv', !panel.cfg.holdInv);
-        panel.render();
-      })
-    );
-  }
-  hHead.append(hLeft, hBtns);
-  hCard.appendChild(hHead);
-  sec.appendChild(hCard);
-
-  // Headspeed 3-Button Capture Card
+  // 3-Position Throttle Hold / Motor Card + 3-Position Headspeed Card
+  sec.appendChild(buildHoldCard(panel));
   sec.appendChild(buildBankCard(panel));
 
   // Deadzone & Endpoints Card

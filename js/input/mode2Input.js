@@ -1,5 +1,5 @@
-import { saveConfig } from '../core/config.js';
 import { BANK_RPMS, evaluateBankSlot } from '../ui/bankCapture.js';
+import { evaluateHoldSlot } from '../ui/holdCapture.js';
 
 function applyExpo(v, expo) {
   const e = Math.max(-0.95, Math.min(0.95, Number(expo) || 0));
@@ -13,7 +13,7 @@ export class Mode2Input {
     this.keys = new Set();
     this.sticks = { col: 0, yaw: 0, pitch: 0, roll: 0 };
     this.calibratingAll = false;
-    this.prevHoldPressed = false;
+    this.prevHoldState = '';
     this.bankIndex = -1;
     this.lastPadIndex = -1;
     this.setupKeyboard();
@@ -34,8 +34,8 @@ export class Mode2Input {
     return connected[0].pad;
   }
 
-  readSwitch(pad, prefix) {
-    const type = this.cfg[`${prefix}Type`], idx = this.cfg[`${prefix}Index`], inv = this.cfg[`${prefix}Inv`];
+  readLegacyHold(pad) {
+    const type = this.cfg.holdType, idx = this.cfg.holdIndex, inv = this.cfg.holdInv;
     if (type === 'none' || idx < 0) return false;
     const raw = type === 'axis' ? (pad.axes[idx] ?? 0) > 0.25 : Boolean(pad.buttons[idx]?.pressed || (pad.buttons[idx]?.value ?? 0) > 0.5);
     return inv ? !raw : raw;
@@ -80,8 +80,22 @@ export class Mode2Input {
       this.sticks.pitch = applyExpo(pitchNorm, this.cfg.cyclicExpo / 100);
       this.sticks.roll = applyExpo(rollNorm, this.cfg.cyclicExpo / 100);
 
-      const holdNow = this.readSwitch(pad, 'hold');
-      if (holdNow !== this.prevHoldPressed) { this.prevHoldPressed = holdNow; this.cb.onSetHold(holdNow); }
+      const hSlot = evaluateHoldSlot(pad, this.cfg);
+      let holdActive = false;
+      let bailoutReady = false;
+      if (hSlot >= 0) {
+        holdActive = hSlot !== 0;
+        bailoutReady = hSlot === 1;
+      } else {
+        holdActive = this.readLegacyHold(pad);
+        bailoutReady = holdActive;
+      }
+
+      const stateSig = `${holdActive}:${bailoutReady}`;
+      if (stateSig !== this.prevHoldState) {
+        this.prevHoldState = stateSig;
+        this.cb.onSetHold(holdActive, bailoutReady);
+      }
 
       const nextBankSlot = evaluateBankSlot(pad, this.cfg);
       if (nextBankSlot !== -1 && nextBankSlot !== this.bankIndex) {
