@@ -1,4 +1,5 @@
-import { getPresetValues } from '../core/config.js';
+import { buildBankCard } from './bankCapture.js';
+
 const CHANNELS = [
   { key: 'col', label: 'Collective', prompt: 'Push Collective FULL UP (+)' },
   { key: 'yaw', label: 'Tail Rudder', prompt: 'Push Rudder FULL RIGHT (+)' },
@@ -20,7 +21,6 @@ export function buildRadioPage(panel) {
   sec.className = 'tuning-section';
   panel.monEls = {};
 
-  // Live USB Transmitter Connection Card
   const txCard = document.createElement('div');
   txCard.className = 'radio-card';
   const txHead = document.createElement('div');
@@ -36,11 +36,11 @@ export function buildRadioPage(panel) {
 
   const txSub = document.createElement('div');
   txSub.className = 'radio-card-sub';
+  txSub.style.wordBreak = 'break-word';
   txSub.textContent = 'Move any stick or flip a switch if browser has not woken USB HID yet.';
   panel.txSubEl = txSub;
   txCard.append(txHead, txSub);
   sec.appendChild(txCard);
-
 
   CHANNELS.forEach((ch) => {
     const isBind = panel.bindTarget === ch.key;
@@ -148,52 +148,8 @@ export function buildRadioPage(panel) {
   hCard.appendChild(hHead);
   sec.appendChild(hCard);
 
-  // Headspeed Bank Switch Card
-  const isBindB = panel.bindTarget === 'bank';
-  const bCard = document.createElement('div');
-  bCard.className = `radio-card ${isBindB ? 'binding' : ''}`.trim();
-  const bHead = document.createElement('div');
-  bHead.className = 'radio-card-head';
-  const bLeft = document.createElement('div');
-  const bTitle = document.createElement('div');
-  bTitle.className = 'radio-card-title';
-  bTitle.textContent = 'Headspeed Switch';
-  const bSub = document.createElement('div');
-  bSub.className = 'radio-card-sub';
-  bSub.style.color = isBindB ? 'var(--accent-amber)' : '';
-  bSub.textContent = isBindB
-    ? 'Leave Throttle Hold OFF • Flip Headspeed switch now...'
-    : panel.cfg.bankType === 'axis'
-      ? `3-Pos Axis ${panel.cfg.bankIndex} (1850 / 2150 / 2300)`
-      : panel.cfg.bankType === 'button'
-        ? `Button ${panel.cfg.bankIndex} (1850 / 2150 / 2300)`
-        : 'Unbound (Keyboard [1 / 2 / 3])';
-  bLeft.append(bTitle, bSub);
-
-  const bPill = document.createElement('span');
-  bPill.className = 'status-pill ok';
-  bPill.textContent = `${panel.cfg.rpm} RPM`;
-  panel.bankStateEl = bPill;
-
-  const bBtns = document.createElement('div');
-  bBtns.className = 'radio-card-btns';
-  if (isBindB) {
-    bBtns.append(bPill, makeBtn('Cancel', '', () => panel.cancelBind()));
-  } else {
-    bBtns.append(
-      bPill,
-      makeBtn('Bind', 'active-ok', () => panel.startBind('bank', 'Flip Headspeed switch')),
-      makeBtn('Clear', '', () => {
-        panel.cfg.bankType = 'none';
-        panel.cfg.bankIndex = -1;
-        panel.updateField('bankType', 'none');
-        panel.render();
-      })
-    );
-  }
-  bHead.append(bLeft, bBtns);
-  bCard.appendChild(bHead);
-  sec.appendChild(bCard);
+  // Headspeed 3-Button Capture Card
+  sec.appendChild(buildBankCard(panel));
 
   // Deadzone & Endpoints Card
   const dzCard = document.createElement('div');
