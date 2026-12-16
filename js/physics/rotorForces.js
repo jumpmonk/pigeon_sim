@@ -21,7 +21,7 @@ export class RotorForces {
 
     // 1. Collective pitch servo (single smoothing stage)
     const prevCol = this.servoCol;
-    const servoFreq = 58 + s * 62;
+    const servoFreq = 68 + s * 72;
     this.servoCol += (cmd.col - this.servoCol) * Math.min(1, dt * servoFreq);
     const rawColRate = dt > 0 ? (this.servoCol - prevCol) / dt : 0;
     this.colRate += (rawColRate - this.colRate) * Math.min(1, dt * 42);
@@ -97,7 +97,7 @@ export class RotorForces {
 
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
     const ct = (SOLIDITY * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
-    const thrustMult = heli.hold ? 0.68 : 0.78;
+    const thrustMult = heli.hold ? 0.72 : 0.84;
     const steadyThrustN =
       0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
 

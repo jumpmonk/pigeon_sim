@@ -6,7 +6,7 @@ const DT = 1 / 120;
 
 function makeHeli({ inverted = false, rpm = 2300, agl = 30 } = {}) {
   const h = new HeliPhysics();
-  h.applyConfig({ rpm, style: 85, maxCollectiveDeg: 14.0, cyclicRate: 565, yawRate: 765, collectiveExpo: 0, cyclicExpo: 30, yawExpo: 50 });
+  h.applyConfig({ rpm, style: 85, maxCollectiveDeg: 14.0, cyclicRate: 490, yawRate: 765, collectiveExpo: 0, cyclicExpo: 32, yawExpo: 50 });
   h.reset();
   h.grounded = false;
   h.x = 0;
@@ -131,7 +131,7 @@ for (let i = 0; i < Math.round(totalT / DT); i++) {
   prevCmd = rollStick;
   prevResp = hFreq.wx;
 }
-const maxExpectedWx = (0.8 * (1 - 0.30) + Math.pow(0.8, 3) * 0.30) * (565 * Math.PI / 180) * (2300 / 2250);
+const maxExpectedWx = (0.8 * (1 - 0.30) + Math.pow(0.8, 3) * 0.30) * (490 * Math.PI / 180) * (2300 / 2250);
 const gainPct = (peakResp / Math.max(1e-4, maxExpectedWx)) * 100;
 const avgLagMs = lagCount > 0 ? lagMsSum / lagCount : 0;
 console.log('8. CYCLIC 2.0 Hz TIC-TOC / PIRO-STIR TRACKING');
