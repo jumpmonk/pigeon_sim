@@ -16,6 +16,7 @@ import { buildDragonflyRig } from './dragonflyModel.js';
 import { updateDragonflyRig } from './dragonflyUpdate.js';
 import { buildDolphinRig } from './dolphinModel.js';
 import { updateDolphinRig } from './dolphinUpdate.js';
+import { DolphinBeachBall } from './dolphinBall.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const NORM_VEC = new THREE.Vector3();
@@ -90,6 +91,8 @@ export class HeliModel {
     this.pigeonRig = null;
     this.dragonflyRig = null;
     this.dolphinRig = null;
+    this.dolphinBall?.dispose();
+    this.dolphinBall = null;
     this.ospreyHunt?.dispose();
     this.harpyHunt?.dispose();
     this.harpyHunt = null;
@@ -113,6 +116,7 @@ export class HeliModel {
       } else if (next === 'dolphin') {
         this.dolphinRig = buildDolphinRig();
         this.bodyGroup.add(this.dolphinRig.group);
+        this.dolphinBall = new DolphinBeachBall(this.scene);
       } else if (next === 'harpy') {
         this.harpyRig = buildHarpyRig();
         this.bodyGroup.add(this.harpyRig.group);
@@ -165,6 +169,7 @@ export class HeliModel {
       updateDragonflyRig(this.dragonflyRig, heli, dt, sticks);
     } else if (this.dolphinRig) {
       updateDolphinRig(this.dolphinRig, heli, dt, sticks);
+      this.dolphinBall?.update(heli, dt, sticks, this.visualScale);
     } else if (this.harpyRig) {
       updateHarpyRig(this.harpyRig, heli, dt, sticks);
       this.harpyHunt?.update(heli, dt, sticks, jellyList);
