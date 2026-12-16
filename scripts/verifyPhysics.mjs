@@ -350,15 +350,19 @@ console.log(`   End Mast Vector: [${mastWorldEnd.map((v) => v.toFixed(3)).join('
 console.log(`   Path Exit Vel: vx=${hKnife.vx.toFixed(2)} m/s, vz=${hKnife.vz.toFixed(2)} m/s, vy=${hKnife.vy.toFixed(2)} m/s`);
 
 // Hard CI assertions on key FBL-V2 invariants
-if (typeof symDelta === 'number' && symDelta >= 0.05) {
-  console.error(`FAIL: Hover symmetry delta ${symDelta.toFixed(4)} deg >= 0.05 deg`);
+const symDelta = Math.abs(Math.abs(upHover.colDeg) - Math.abs(invHover.colDeg));
+const skewDeg = offAxisTiltDeg;
+
+if (!Number.isFinite(symDelta) || symDelta >= 0.05) {
+  console.error(`FAIL: Hover symmetry delta ${symDelta} deg >= 0.05 deg`);
   process.exit(1);
 }
-if (typeof skewDeg === 'number' && skewDeg >= 5.0) {
-  console.error(`FAIL: Half-piroflip off-axis skew ${skewDeg.toFixed(2)} deg >= 5.0 deg`);
+if (!Number.isFinite(skewDeg) || skewDeg >= 5.0) {
+  console.error(`FAIL: Half-piroflip off-axis skew ${skewDeg} deg >= 5.0 deg`);
   process.exit(1);
 }
-if (typeof maxParasiticYaw === 'number' && maxParasiticYaw >= 0.05) {
-  console.error(`FAIL: Parasitic yaw coupling ${maxParasiticYaw.toFixed(4)} deg/s >= 0.05 deg/s`);
+if (!Number.isFinite(maxParasiticYaw) || maxParasiticYaw >= 0.05) {
+  console.error(`FAIL: Parasitic yaw coupling ${maxParasiticYaw} deg/s >= 0.05 deg/s`);
   process.exit(1);
 }
+console.log(`\nHard CI gates verified: symDelta=${symDelta.toFixed(4)} deg, skewDeg=${skewDeg.toFixed(2)} deg, parasiticYaw=${maxParasiticYaw.toFixed(4)} deg/s`);
