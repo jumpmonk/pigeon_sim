@@ -18,7 +18,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const therm = rig.thermalBlend;
 
   const noseWorld = heli.q ? Q.rotateVec(heli.q, Array.of(1, 0, 0)) : Array.of(1, 0, 0);
-  const rawDive = inAir ? Math.max(0, Math.min(1, (-noseWorld[1] - 0.72) / 0.23)) : 0;
+  const plungingDown = (heli.vy || 0) < -7.5;
+  const rawDive = (inAir && plungingDown) ? Math.max(0, Math.min(1, (-noseWorld[1] - 0.80) / 0.16)) : 0;
   if (rawDive > 0.15) {
     rig.diveHoldTime = (rig.diveHoldTime ?? 0) + safeDt;
   } else {
@@ -34,12 +35,14 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const colDrive = Math.max(0, (effCol + 0.30) / 1.30);
   const hoverPowerBoost = inAir && speed < 4.5 && effCol > 0.08 ? (1 - speed / 4.5) * 0.85 : 0;
   const climbBurstBoost = Math.max(0, (effCol - 0.38) / 0.62) * 1.35;
+  const horizSpeed = Math.hypot(heli.vx || 0, heli.vz || 0);
+  const translateTempoScale = inAir ? (1.0 - 0.36 * Math.min(1, horizSpeed / 14.0)) : 1.0;
   const rpmScale = Math.max(0.55, Math.min(1.12, rpmNorm));
   const baseHz = !inAir
     ? 0.45
     : heli.hold
       ? 0.35
-      : (2.25 + Math.pow(colDrive, 1.15) * 1.75 + hoverPowerBoost + climbBurstBoost) * rpmScale;
+      : (2.15 + Math.pow(colDrive, 1.15) * 1.65 + hoverPowerBoost + climbBurstBoost) * rpmScale * translateTempoScale;
 
   rig.flapPhase = ((rig.flapPhase || 0) + safeDt * baseHz * Math.PI * 2) % (Math.PI * 200);
   rig.scanTime = ((rig.scanTime || 0) + safeDt) % 628.318;
@@ -91,11 +94,11 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
 
   // Speed-coupled wing stiffness: slow flight uses deep wrist whip; fast distance flight locks inner & outer wing together
   const cruiseLock = inAir ? Math.max(0, Math.min(1, (speed - 3.5) / 11.0)) : 0.0;
-  const wristLag = 0.66 * (1 - cruiseLock) + 0.24 * cruiseLock;
+  const wristLag = 0.36 * (1 - cruiseLock) + 0.14 * cruiseLock;
 
   // 2. Two-jointed whip in hover -> unified whole-wing rowing stroke at distance speed
   const cruiseShallow = 1.0 - cruiseLock * 0.38;
-  const powerAmp = (0.36 + colDrive * 0.52 + (hoverPowerBoost + climbBurstBoost) * 0.08) * cruiseShallow;
+  const powerAmp = (0.46 + colDrive * 0.62 + (hoverPowerBoost + climbBurstBoost) * 0.10) * (1.0 - cruiseLock * 0.22);
   const flapAmp = powerAmp * (1 - glide) + 0.015 * glide;
   const innerWave = Math.sin(asymPhase);
   const wristWave = Math.sin(asymPhase - wristLag);
@@ -113,8 +116,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
     const pitchAoa = pitchCmd * 0.32;
 
     // Characteristic Osprey high-shoulder gull arch + carpal droop (-w.side lifts wing UP)
-    const gullArch = -w.side * ((isGliding ? 0.23 : 0.19) + therm * 0.12);
-    const gullDroop = w.side * ((isGliding ? 0.14 : 0.08) + therm * 0.10);
+    const gullArch = -w.side * ((isGliding ? 0.24 : 0.22) + therm * 0.12);
+    const gullDroop = w.side * ((isGliding ? 0.26 : 0.22) + therm * 0.10);
     const thermalCamberAoa = therm * 0.18;
     const thermalWristCup = therm * 0.16;
 
@@ -123,24 +126,27 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
     const rowSweepInner = -w.side * (innerWave * flapAmp * 0.32 * slowFactor) * activeFlap;
     const wristAftBase = -w.side * (isGliding ? 0.18 : 0.10);
     // Flex carpal wrist backward during upstroke recovery to slash drag, extend forward on downstroke
-    const foldGain = 0.58 * (1 - cruiseLock) + 0.20 * cruiseLock;
+    const foldGain = 0.28 * (1 - cruiseLock) + 0.10 * cruiseLock;
     const wristRecoveryFold = w.side * (upRecover * flapAmp * foldGain + Math.max(0, -wristWave) * (0.14 * (1 - cruiseLock) + 0.04 * cruiseLock)) * activeFlap;
     const wristDownExtend = -w.side * (downStroke * flapAmp * 0.20) * activeFlap;
 
     // 4. Propulsive AoA Bite: strong pronation (leading-edge down) on downstroke even when hinge stroke is shallow
-    const biteAuthority = (0.34 + colDrive * 0.28) * (0.75 + cruiseLock * 0.55);
+    const biteAuthority = (0.46 + colDrive * 0.36) * (0.80 + cruiseLock * 0.55);
     const innerTwist = (-downStroke * 0.34 + upStroke * 0.22) * biteAuthority * activeFlap;
     const outerTwist = (-Math.max(0, wristVel) * 0.54 + upRecover * 0.36) * biteAuthority * activeFlap;
 
     // Shallow inner humerus excursion vs. deep sweeping outer hand-wing
-    const innerGain = 0.44 * (1 - cruiseLock) + 0.66 * cruiseLock;
-    const clampedInner = Math.max(-0.55 - cruiseLock * 0.25, Math.min(0.45 + cruiseLock * 0.35, innerWave));
-    const baseFlyPx = w.side * (clampedInner * flapAmp * innerGain - 0.12) + rollDihedral + gullArch;
+    const innerUp = Math.max(0, innerWave) * 0.68;
+    const innerDown = Math.min(0, innerWave) * 0.28;
+    const innerAsym = innerUp + innerDown;
+    const baseFlyPx = w.side * (innerAsym * flapAmp) + rollDihedral + gullArch;
     const baseFlyPy = pitchSweep + (isGliding ? w.side * 0.08 : 0.0) - w.side * therm * 0.04 + rowSweepInner;
     const baseFlyPz = 0.04 + pitchAoa + rollFeather + thermalCamberAoa + innerTwist;
 
-    const outerGain = 0.84 * (1 - cruiseLock) + 0.44 * cruiseLock;
-    const baseFlyOx = w.side * (wristWave * flapAmp * outerGain) - rollCmd * 0.12 + gullDroop;
+    const outerUp = Math.max(0, wristWave) * 0.34;
+    const outerDown = Math.min(0, wristWave) * (1.28 * (1 - cruiseLock * 0.25));
+    const outerAsym = outerUp + outerDown;
+    const baseFlyOx = w.side * (outerAsym * flapAmp) - rollCmd * 0.12 + gullDroop * (1 - Math.max(0, wristWave) * 0.85);
     const baseFlyOy = wristAftBase + wristRecoveryFold + wristDownExtend;
     const baseFlyOz = pitchAoa * 0.7 + rollFeather * 0.75 + thermalWristCup + outerTwist;
 
@@ -209,8 +215,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
 
   // 5. Torso Heave & Pitch Counter-Oscillation (body rises slightly on power downstroke)
   const wave = innerWave;
-  const bodyHeave = inAir ? (-innerWave * flapAmp * 0.032) * (1 - fold) * (1 - stoop) * activeFlap : 0;
-  const bodyPitchBob = inAir ? (strokeVel * flapAmp * 0.038) * (1 - fold) * (1 - stoop) * activeFlap : 0;
+  const bodyHeave = inAir ? (-innerWave * flapAmp * 0.052) * (1 - fold) * (1 - stoop) * activeFlap : 0;
+  const bodyPitchBob = inAir ? (strokeVel * flapAmp * 0.056) * (1 - fold) * (1 - stoop) * activeFlap : 0;
   rig.group.position.set(0, bodyHeave, 0);
   rig.group.rotation.set(0, 0, bodyPitchBob);
 

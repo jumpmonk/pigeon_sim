@@ -108,8 +108,8 @@ export function buildHarpyRig() {
 
     const primaryTips = [];
     for (let f = 0; f < 6; f++) {
-      const pBlade = buildSlottedFeather(0.48 - f * 0.034, 0.062 - f * 0.003, 0.046 - f * 0.004, primaryMat);
-      pBlade.position.set(-0.012 - f * 0.036, 0.002, -side * (0.024 + f * 0.015));
+      const pBlade = buildSlottedFeather(0.56 - f * 0.036, 0.074 - f * 0.003, 0.048 - f * 0.004, primaryMat);
+      pBlade.position.set(0.035 - f * 0.034, 0.002, -side * (0.055 + f * 0.012));
       const baseYaw = -side * (Math.PI * 0.5 - 0.22 + f * 0.095);
       pBlade.rotation.y = baseYaw;
       skinned.tipBone.add(pBlade);

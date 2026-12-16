@@ -22,29 +22,30 @@ export function buildHarpyWing(side, upperMat, underMat) {
       const bulge = Math.sin(Math.pow(u, 0.75) * Math.PI) * 0.115;
       chord = 0.54 + 0.10 * u + bulge;
       xLead = 0.27 - 0.03 * u;
-      archY = u * 0.025;
-      sparThick = 0.034 * (1 - u * 0.18);
+      archY = u * 0.032;
+      sparThick = 0.058 * (1 - u * 0.22);
     } else {
       const u = (t - wristFrac) / (1.0 - wristFrac);
-      // Broad rounded paddle tip rather than narrow pointed gull tip
-      const paddle = Math.pow(Math.max(0, 1 - Math.pow(u, 2.35)), 0.42);
-      chord = Math.max(0.24, 0.68 * paddle);
+      // Smooth rounded forest-raptor paddle tip tapering cleanly into the slotted primaries
+      const paddle = Math.pow(Math.max(0, 1 - Math.pow(u, 1.75)), 0.55);
+      chord = Math.max(0.11, 0.68 * paddle);
       xLead = 0.24 - 0.28 * Math.pow(u, 1.35);
-      archY = 0.025 + u * 0.012;
-      sparThick = 0.028 * (1 - u * 0.72);
+      archY = 0.032 + u * 0.010;
+      sparThick = 0.042 * (1 - u * 0.76);
     }
     return { z, chord, xLead, archY, sparThick };
   };
 
   const computeSkin = (t) => {
-    if (t <= 0.40) return Array.of(0, 1, 0, 0, 1, 0, 0, 0);
-    if (t < 0.52) {
-      const u = (t - 0.40) / 0.12;
+    // Broad overlapping feather fan across the carpal wrist (0.34..0.60) prevents trailing-edge step creases
+    if (t <= 0.34) return Array.of(0, 1, 0, 0, 1, 0, 0, 0);
+    if (t < 0.60) {
+      const u = (t - 0.34) / 0.26;
       const w1 = u * u * (3 - 2 * u);
       return Array.of(0, 1, 0, 0, 1 - w1, w1, 0, 0);
     }
-    if (t < 0.84) return Array.of(1, 2, 0, 0, 1, 0, 0, 0);
-    const u = (t - 0.84) / 0.16;
+    if (t < 0.88) return Array.of(1, 2, 0, 0, 1, 0, 0, 0);
+    const u = (t - 0.88) / 0.12;
     const w2 = u * u * (3 - 2 * u);
     return Array.of(1, 2, 0, 0, 1 - w2, w2, 0, 0);
   };
@@ -59,8 +60,9 @@ export function buildHarpyWing(side, upperMat, underMat) {
       for (let iv = 0; iv <= segsV; iv++) {
         const cFrac = iv / segsV;
         const x = xLead - cFrac * chord;
-        const camber = Math.sin(Math.pow(cFrac, 0.65) * Math.PI) * 0.034 * (1 - t * 0.25);
-        const sparEnv = Math.pow(Math.sin(Math.pow(cFrac, 0.44) * Math.PI), 1.3);
+        // Prominent leading-edge humerus/forearm muscle ridge (peaks at ~20% chord), flattening into stiff flight feathers aft
+        const camber = Math.sin(Math.pow(cFrac, 0.55) * Math.PI) * 0.038 * (1 - t * 0.22);
+        const sparEnv = Math.pow(Math.sin(Math.pow(cFrac, 0.36) * Math.PI), 1.85);
         const y = archY + camber + (isUpper ? sparThick * sparEnv : -sparThick * 0.30 * sparEnv);
 
         positions.push(x, y, z);

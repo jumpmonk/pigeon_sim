@@ -13,20 +13,32 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const agl = Math.max(0, heli.agl ?? (inAir ? 5.0 : 0));
 
   const noseWorld = heli.q ? Q.rotateVec(heli.q, Array.of(1, 0, 0)) : Array.of(1, 0, 0);
-  const rawDive = inAir ? Math.max(0, Math.min(1, (-noseWorld[1] - 0.72) / 0.23)) : 0;
-  rig.stoopBlend = (rig.stoopBlend ?? 0) + (rawDive - (rig.stoopBlend ?? 0)) * (1 - Math.exp(-safeDt * 8.0));
+  const plungingDown = (heli.vy || 0) < -7.5;
+  const rawDive = (inAir && plungingDown) ? Math.max(0, Math.min(1, (-noseWorld[1] - 0.80) / 0.16)) : 0;
+  if (rawDive > 0.15) {
+    rig.diveHoldTime = (rig.diveHoldTime ?? 0) + safeDt;
+  } else {
+    rig.diveHoldTime = Math.max(0, (rig.diveHoldTime ?? 0) - safeDt * 4.0);
+  }
+  const diveRatio = rig.diveHoldTime >= 0.85 ? rawDive : 0;
+  rig.stoopBlend = (rig.stoopBlend ?? 0) + (diveRatio - (rig.stoopBlend ?? 0)) * (1 - Math.exp(-safeDt * 8.0));
   const stoop = rig.stoopBlend;
 
-  // Heavy, muscular Harpy flap tempo: ~2.1 Hz steady, 3.6 Hz power/takeoff burst, short forest glides
-  const colDrive = Math.max(0, (colNorm + 0.28) / 1.28);
-  const burstBoost = Math.max(0, (colNorm - 0.30) / 0.70) * 1.15;
-  const baseHz = !inAir ? 0.35 : heli.hold ? 0.30 : (1.85 + Math.pow(colDrive, 1.15) * 1.45 + burstBoost) * Math.max(0.55, Math.min(1.1, rpmNorm));
+  // Heavy, muscular Harpy flap tempo: slower 6DOF cruise pace with deeper wingspan power
+  const isUpright = heli.upright !== false;
+  const effCol = isUpright ? colNorm : -colNorm;
+  const vy = heli.vy || 0;
+  const colDrive = Math.max(0, (effCol + 0.28) / 1.28);
+  const burstBoost = Math.max(0, (effCol - 0.30) / 0.70) * 1.15;
+  const horizSpeed = Math.hypot(heli.vx || 0, heli.vz || 0);
+  const translateTempoScale = inAir ? (1.0 - 0.40 * Math.min(1, horizSpeed / 14.0)) : 1.0;
+  const baseHz = !inAir ? 0.35 : heli.hold ? 0.30 : (1.72 + Math.pow(colDrive, 1.15) * 1.38 + burstBoost) * Math.max(0.55, Math.min(1.1, rpmNorm)) * translateTempoScale;
 
   rig.flapPhase = ((rig.flapPhase || 0) + safeDt * baseHz * Math.PI * 2) % (Math.PI * 200);
   rig.scanTime = ((rig.scanTime || 0) + safeDt) % 628.318;
   const phase = rig.flapPhase;
 
-  const isGliding = inAir && (heli.hold || (speed > 5.2 && colNorm <= 0.14 && (heli.vy || 0) < 0.9));
+  const isGliding = inAir && (heli.hold || effCol < -0.16 || (speed > 5.2 && effCol <= 0.14 && (isUpright ? vy < 0.9 : vy > -0.9)));
   const targetGlide = isGliding ? 1.0 : 0.0;
   rig.glideBlend = (rig.glideBlend ?? targetGlide) + (targetGlide - (rig.glideBlend ?? targetGlide)) * (1 - Math.exp(-safeDt * 6.5));
   const glide = rig.glideBlend;
@@ -46,21 +58,23 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const downStroke = Math.max(0, strokeVel);
   const upStroke = Math.max(0, -strokeVel);
 
-  const powerAmp = (0.46 + colDrive * 0.52) * (1 - Math.min(0.28, speed / 32.0));
+  const cruiseLock = inAir ? Math.max(0, Math.min(1, (speed - 3.5) / 11.0)) : 0.0;
+  const powerAmp = (0.56 + colDrive * 0.72) * (1.0 - cruiseLock * 0.20);
   const flapAmp = powerAmp * (1 - glide) + 0.015 * glide;
   const activeFlap = 1.0 - glide;
 
-  // Landing / braking flare drive: slow speed + aft pitch or low AGL sweeps wings strongly forward like a parachute
-  const slowBrake = inAir ? Math.max(0, Math.min(1, (10.5 - speed) / 8.0)) : 0;
-  const pitchFlare = inAir ? Math.max(0, pitchCmd) * 0.85 : 0;
-  const groundFlare = inAir ? Math.max(0, Math.min(1, (4.5 - agl) / 3.8)) * slowBrake : 0;
-  const rawFlareSweep = Math.min(1.0, (slowBrake * 0.55 + pitchFlare + groundFlare * 0.65) * (1 - fold) * (1 - stoop));
+  // Pitched deceleration flare: sweeps wings forward only when pitching aft (pitchCmd > 0) to brake forward speed or flare near ground
+  const fwdVelFactor = inAir ? Math.max(0, Math.min(1, (speed - 2.0) / 8.0)) : 0;
+  const pitchDecel = inAir ? Math.max(0, pitchCmd - 0.08) * (0.45 + fwdVelFactor * 0.85) : 0;
+  const groundFlare = inAir ? Math.max(0, Math.min(1, (3.2 - agl) / 2.8)) * Math.max(0, pitchCmd) * 0.65 : 0;
+  const rawFlareSweep = Math.min(1.0, (pitchDecel + groundFlare) * (1 - fold) * (1 - stoop));
   rig.flareSweepBlend = (rig.flareSweepBlend ?? rawFlareSweep) + (rawFlareSweep - (rig.flareSweepBlend ?? rawFlareSweep)) * (1 - Math.exp(-safeDt * 6.5));
   const flareSweep = rig.flareSweepBlend;
 
+  const wristLag = 0.38 * (1 - cruiseLock) + 0.15 * cruiseLock;
   const innerWave = Math.sin(asymPhase);
-  const wristWave = Math.sin(asymPhase - 0.56);
-  const wristVel = Math.cos(asymPhase - 0.56);
+  const wristWave = Math.sin(asymPhase - wristLag);
+  const wristVel = Math.cos(asymPhase - wristLag);
   const upRecover = Math.max(0, -wristVel);
 
   Array.of(rig.leftWing, rig.rightWing).forEach((w) => {
@@ -72,27 +86,30 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
     // Flat, broad forest-canopy soaring posture (less M-kink than Osprey)
     const flatDihedral = -w.side * (isGliding ? 0.06 : 0.08);
 
-    // BREAST-STROKE SWEEP: reach far forward (+w.side = -1 -> +Y rot) at top of stroke, pull deep down & aft through power stroke
-    const flareForwardInner = -w.side * (flareSweep * 0.56);
-    const reachForward = -w.side * (Math.max(0, innerWave) * flapAmp * (0.64 + flareSweep * 0.35)) * activeFlap + flareForwardInner;
-    const pullBack = w.side * (Math.max(0, -innerWave) * flapAmp * 0.48) * activeFlap;
+    // Subtle stroke-plane sweep; pronounced forward parachute sweep reserved for pitched decel (flareSweep)
+    const flareForwardInner = -w.side * (flareSweep * 0.58);
+    const reachForward = -w.side * (Math.max(0, innerWave) * flapAmp * (0.26 + flareSweep * 0.32)) * activeFlap + flareForwardInner;
+    const pullBack = w.side * (Math.max(0, -innerWave) * flapAmp * 0.24) * activeFlap;
     const breastSweep = reachForward + pullBack;
 
-    // Deep carpal elbow/wrist scoop on pull & tuck on recovery
-    const flareCupWrist = -w.side * (flareSweep * 0.42);
-    const wristBreastScoop = -w.side * (downStroke * flapAmp * (0.42 + flareSweep * 0.30)) * activeFlap + flareCupWrist;
-    const wristRecoveryTuck = w.side * (upRecover * flapAmp * 0.68) * activeFlap;
+    const flareCupWrist = -w.side * (flareSweep * 0.44);
+    const wristBreastScoop = -w.side * (downStroke * flapAmp * (0.18 + flareSweep * 0.28)) * activeFlap + flareCupWrist;
+    const wristRecoveryTuck = w.side * (upRecover * flapAmp * (0.34 * (1 - cruiseLock * 0.45))) * activeFlap;
 
     // Strong pronation bite on downstroke, supination feathering on upstroke
-    const bite = 0.42 + colDrive * 0.30;
-    const innerTwist = (-downStroke * 0.36 + upStroke * 0.24) * bite * activeFlap;
-    const outerTwist = (-Math.max(0, wristVel) * 0.52 + upRecover * 0.38) * bite * activeFlap;
+    const bite = (0.54 + colDrive * 0.40) * (0.85 + cruiseLock * 0.45);
+    const innerTwist = (-downStroke * 0.34 + upStroke * 0.20) * bite * activeFlap;
+    const outerTwist = (-Math.max(0, wristVel) * 0.14 + upRecover * 0.10) * bite * activeFlap;
 
-    const baseFlyPx = w.side * (innerWave * flapAmp * 0.62) + rollDihedral + flatDihedral;
+    const innerUp = Math.max(0, innerWave) * 0.64;
+    const innerDown = Math.min(0, innerWave) * 0.46;
+    const baseFlyPx = w.side * ((innerUp + innerDown) * flapAmp) + rollDihedral + flatDihedral;
     const baseFlyPy = pitchSweep + breastSweep;
     const baseFlyPz = 0.05 + pitchAoa + flareSweep * 0.24 + rollFeather + innerTwist;
 
-    const baseFlyOx = w.side * (wristWave * flapAmp * 0.78) - rollCmd * 0.12;
+    const outerUp = Math.max(0, wristWave) * 0.14;
+    const outerDown = Math.min(0, wristWave) * (0.74 * (1 - cruiseLock * 0.25));
+    const baseFlyOx = w.side * ((outerUp + outerDown) * flapAmp) - rollCmd * 0.12;
     const baseFlyOy = wristBreastScoop + wristRecoveryTuck;
     const baseFlyOz = pitchAoa * 0.7 + rollFeather * 0.75 + outerTwist;
 
@@ -130,14 +147,15 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
     );
 
     if (w.tipBone) {
-      const tipArch = -w.side * (0.04 + Math.max(0, wristVel) * flapAmp * 0.36 - upRecover * flapAmp * 0.20) * (1 - fold) * (1 - stoop);
-      w.tipBone.rotation.set(tipArch, 0, (pitchAoa * 0.3 + outerTwist * 0.4) * (1 - fold));
+      // Keep outer manus bone rigid; only subtle upward primary-tip flex under peak downstroke load
+      const tipLoadFlex = -w.side * (0.02 + Math.max(0, wristVel) * flapAmp * 0.08) * (1 - fold) * (1 - stoop);
+      w.tipBone.rotation.set(tipLoadFlex, 0, (pitchAoa * 0.15 + outerTwist * 0.18) * (1 - fold));
     }
 
     w.primaryTips?.forEach((pItem) => {
       const pBlade = pItem.mesh || pItem;
       const idx = pItem.idx ?? 0;
-      pBlade.rotation.z = inAir ? (Math.max(0, wristVel) * (0.16 + idx * 0.025) - upRecover * 0.05) * activeFlap * (1 - fold) : 0;
+      pBlade.rotation.z = inAir ? (Math.max(0, wristVel) * (0.24 + idx * 0.035) - upRecover * 0.08) * activeFlap * (1 - fold) : 0;
       if (pItem.baseYaw !== undefined) {
         const foldTuckYaw = w.side * fold * (0.44 - idx * 0.035);
         const spread = (downStroke * 0.045 - upRecover * 0.03) * (0.5 + idx * 0.12) * activeFlap;
@@ -147,9 +165,9 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   });
 
   // Heavy torso surge & heave from breast-stroke power pull
-  const bodyHeave = inAir ? (-innerWave * flapAmp * 0.042) * (1 - fold) * (1 - stoop) * activeFlap : 0;
-  const bodySurge = inAir ? (downStroke * flapAmp * 0.035) * (1 - fold) * (1 - stoop) * activeFlap : 0;
-  const bodyPitchBob = inAir ? (strokeVel * flapAmp * 0.048) * (1 - fold) * (1 - stoop) * activeFlap : 0;
+  const bodyHeave = inAir ? (-innerWave * flapAmp * 0.068) * (1 - fold) * (1 - stoop) * activeFlap : 0;
+  const bodySurge = inAir ? (downStroke * flapAmp * 0.048) * (1 - fold) * (1 - stoop) * activeFlap : 0;
+  const bodyPitchBob = inAir ? (strokeVel * flapAmp * 0.066) * (1 - fold) * (1 - stoop) * activeFlap : 0;
   rig.group.position.set(bodySurge, bodyHeave, 0);
   rig.group.rotation.set(0, 0, bodyPitchBob);
 
