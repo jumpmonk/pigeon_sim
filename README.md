@@ -1,6 +1,6 @@
 # PIGEON SIM
 
-[![CI & Deploy](https://github.com/pigeon_sim/actions/workflows/ci.yml/badge.svg)](https://github.com/pigeon_sim/actions/workflows/ci.yml)
+[![CI & Deploy](https://github.com)](https://github.com)
 
 **An RC Helicopter Aviary & Musical Interface** — built from first principles with a deterministic 6-DOF Flybarless (FBL) physics solver, Three.js WebGL rendering, and real-time Web Audio synthesis/DSP.
 
