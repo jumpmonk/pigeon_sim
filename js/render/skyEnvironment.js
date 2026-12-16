@@ -159,7 +159,7 @@ export class SkyEnvironment {
     this.elapsed += dt;
     this.skyDome.position.set(pilotX, 0, pilotZ);
     this.sunSprite.position.set(pilotX + 2800, 3400, pilotZ + 4800);
-    this.jellyField.update(pilotX, pilotZ, windMph, this.elapsed, dt, heli);
+    this.jellyField.update(heliX, heliZ, windMph, this.elapsed, dt, heli);
     this.marsVolcano.update(windMph, dt);
     this.marsPlanets.update(pilotX, pilotZ, dt);
     this.marsFeatures.update(pilotX, pilotZ, windMph, dt);

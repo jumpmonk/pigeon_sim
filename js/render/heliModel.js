@@ -18,6 +18,7 @@ import { buildDolphinRig } from './dolphinModel.js';
 import { updateDolphinRig } from './dolphinUpdate.js';
 import { DolphinBeachBall } from './dolphinBall.js';
 import { AirframeShadow } from './airframeShadow.js';
+import { FlockShadows } from './flockShadows.js';
 
 const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
 
@@ -55,6 +56,7 @@ export class HeliModel {
     this.tailRotor.add(tailDisc, tailBlade);
 
     this.airframeShadow = new AirframeShadow(scene);
+    this.flockShadows = new FlockShadows(scene);
     this.wingman = new PigeonWingman(scene);
     this.flock = new PigeonFlock(scene);
     this.setModelStyle('pro700');
@@ -183,5 +185,8 @@ export class HeliModel {
     this.bladesGroup.traverse((obj) => { if (obj.isMesh && obj.material) obj.material.opacity = bladeAlpha; });
 
     this.airframeShadow.update(glRenderer, this.scene, this.root, heli, renderedGround, this.visualScale);
+    const companionRoot = this.currentStyle === 'pigeon_pair' ? this.wingman?.root : this.currentStyle === 'pigeon_flock' ? this.flock?.root : null;
+    if (companionRoot) this.flockShadows.update(glRenderer, this.scene, companionRoot, heli, renderedGround, this.visualScale);
+    else this.flockShadows.hide();
   }
 }
