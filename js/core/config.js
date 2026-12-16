@@ -18,7 +18,7 @@ function cloneDefaultPads() {
 }
 
 export const DEFAULT_CONFIG = {
-  preset: 'smack', ...PRESETS.smack.values, region: 'gorge', launchPads: cloneDefaultPads(),
+  preset: 'standard3d', ...PRESETS.standard3d.values, region: 'gorge', launchPads: cloneDefaultPads(),
   windMode: '0', cameraZoom: 1.0, cameraMode: 'pilot', heliScale: 1.35, heliModel: 'osprey',
   lightingMode: 'day', seaboardSnap: 68, audioMode: 'music', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',
   colAxis: 1, colInv: false, colMin: -0.58, colMax: 0.58, yawAxis: 0, yawInv: false, yawPeak: 0.55,

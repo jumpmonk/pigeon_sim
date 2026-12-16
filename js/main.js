@@ -97,7 +97,8 @@ function applyRegionChange(nextRegion) {
   const pad = getLaunchPad(cfg);
   setLaunchPad(pad.x, pad.z, pad.heading);
   syncWeather(activeRegion);
-  resetFlight();
+  syncModelPreset(cfg.heliModel, true);
+resetFlight();
   syncRegionAssets(activeRegion);
   if (settings?.activePage === 'env') settings.render();
 }
@@ -217,6 +218,7 @@ const settings = new SettingsPanel(
     syncCamUi();
     renderer.setHeliModel(updated.heliModel);
     if (modelSel) modelSel.value = updated.heliModel;
+    syncModelPreset(updated.heliModel);
     renderer.setHeliScale(updated.heliScale);
     renderer.setLightingMode(updated.lightingMode);
     audio.setSeaboardSnap(updated.seaboardSnap);
@@ -288,11 +290,35 @@ if (audioSel) {
   });
 }
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
+const CREATURE_MODELS = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
+let lastSyncedModel = null;
+function syncModelPreset(modelId, force = false) {
+  if (!force && modelId === lastSyncedModel) return;
+  lastSyncedModel = modelId;
+  const presetSel = document.getElementById('presetSel');
+  if (!presetSel || cfg.preset === 'user' || cfg.preset === 'sport') return;
+  const target = CREATURE_MODELS.has(modelId) ? 'standard3d' : 'smack';
+  if (cfg.preset !== target) {
+    presetSel.value = target;
+    presetSel.dispatchEvent(new Event('change'));
+  }
+}
+
+//  new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
+
 if (modelSel) {
   modelSel.value = cfg.heliModel || 'pro700';
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
     cfg.heliModel = next;
+    if (CREATURE_MODELS.has(next) && cfg.preset !== 'user' && cfg.preset !== 'standard3d') {
+      const presetSel = document.getElementById('presetSel');
+      if (presetSel) {
+        presetSel.value = 'standard3d';
+        presetSel.dispatchEvent(new Event('change'));
+      }
+    }
+    syncModelPreset(next);
     saveConfig(cfg);
     renderer.setHeliModel(next);
     e.target.blur();
