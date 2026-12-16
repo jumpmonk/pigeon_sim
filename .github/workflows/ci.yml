@@ -42,7 +42,7 @@ jobs:
         run: npm run test:e2e
 
       - name: Build self-contained bundle
-        run: npm run build && cp -r assets dist/assets
+        run: npm run build
 
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main'

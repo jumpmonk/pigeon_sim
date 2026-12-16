@@ -348,3 +348,17 @@ console.log(`   Cross-Plane Roll Leakage: ${maxCrossPlaneRollDeg.toFixed(2)} deg
 console.log(`   End Nose Vector: [${noseWorld.map((v) => v.toFixed(3)).join(', ')}] (entered +X, exited -X [-1,0,0] if 180-deg reversed)`);
 console.log(`   End Mast Vector: [${mastWorldEnd.map((v) => v.toFixed(3)).join(', ')}] (started, stays [0,0,1] if zero plane drift)`);
 console.log(`   Path Exit Vel: vx=${hKnife.vx.toFixed(2)} m/s, vz=${hKnife.vz.toFixed(2)} m/s, vy=${hKnife.vy.toFixed(2)} m/s`);
+
+// Hard CI assertions on key FBL-V2 invariants
+if (typeof symDelta === 'number' && symDelta >= 0.05) {
+  console.error(`FAIL: Hover symmetry delta ${symDelta.toFixed(4)} deg >= 0.05 deg`);
+  process.exit(1);
+}
+if (typeof skewDeg === 'number' && skewDeg >= 5.0) {
+  console.error(`FAIL: Half-piroflip off-axis skew ${skewDeg.toFixed(2)} deg >= 5.0 deg`);
+  process.exit(1);
+}
+if (typeof maxParasiticYaw === 'number' && maxParasiticYaw >= 0.05) {
+  console.error(`FAIL: Parasitic yaw coupling ${maxParasiticYaw.toFixed(4)} deg/s >= 0.05 deg/s`);
+  process.exit(1);
+}
