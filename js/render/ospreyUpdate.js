@@ -97,7 +97,6 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const wristLag = 0.36 * (1 - cruiseLock) + 0.14 * cruiseLock;
 
   // 2. Two-jointed whip in hover -> unified whole-wing rowing stroke at distance speed
-  const cruiseShallow = 1.0 - cruiseLock * 0.38;
   const powerAmp = (0.46 + colDrive * 0.62 + (hoverPowerBoost + climbBurstBoost) * 0.10) * (1.0 - cruiseLock * 0.22);
   const flapAmp = powerAmp * (1 - glide) + 0.015 * glide;
   const innerWave = Math.sin(asymPhase);

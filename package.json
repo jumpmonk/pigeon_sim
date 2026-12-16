@@ -4,9 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "lint": "biome check js/ tests/",
+    "test:unit": "vitest run",
+    "test:e2e": "node tests/smoke.spec.mjs",
+    "test": "npm run lint && ./scripts/run-tests.sh && npm run test:unit",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0"
+    "@biomejs/biome": "^2.6.11",
+    "esbuild": "^0.24.0",
+    "playwright": "^1.66.0",
+    "vitest": "^4.1.12"
   }
 }
