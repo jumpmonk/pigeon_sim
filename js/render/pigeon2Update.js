@@ -71,12 +71,15 @@ export function updatePigeon2Rig(rig, heli, dt = 0.016, sticks = null) {
   rig.legsGroup.position.set(legTuck * -0.10, legTuck * 0.08, 0);
 
   const flightPosture = 1.0 - fold;
+  const peck = !inAir ? (heli.groundPeck || 0) : 0;
+  const lookYaw = !inAir ? (heli.groundLookYaw || 0) : 0;
   rig.headGroup.position.set(
-    0.28 + flightPosture * 0.045,
-    0.065 - flightPosture * 0.025 + (inAir ? -wave * 0.008 : 0),
+    0.28 + flightPosture * 0.045 + peck * 0.095,
+    0.065 - flightPosture * 0.025 + (inAir ? -wave * 0.008 : -peck * 0.185),
     0
   );
-  rig.headGroup.rotation.set(0, 0, 0.04 - flightPosture * 0.14);
+  rig.headGroup.rotation.set(0, lookYaw * (1 - peck), 0.04 - flightPosture * 0.14 - peck * 1.48);
+  rig.group.rotation.z = !inAir ? (-peck * 0.34) : 0;
 
   const tailFlare = (1.04 + Math.max(0, colNorm) * 0.42 + Math.max(0, pitchCmd) * 0.34 + vDive * 0.18) * (1 - fold) + 0.45 * fold;
   rig.tailGroup.rotation.set(rollCmd * 0.22 * (1 - fold), 0, 0.04 + pitchCmd * 0.34 * (1 - fold));

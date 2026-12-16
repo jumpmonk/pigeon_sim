@@ -154,7 +154,11 @@ export class HeliModel {
     const visualOmega = heli.rpm > 650 ? (19.5 + rpmNorm * 14.37) : ((heli.rpm * Math.PI * 2) / 60);
     this.bladePhase = (this.bladePhase + visualOmega * safeDt) % (Math.PI * 200);
     if (this.pigeonRig) {
-      updatePigeon2Rig(this.pigeonRig, heli, dt, sticks);
+      const leadLanded = heli.grounded || (!heli.crashed && (heli.agl ?? 1) <= 0.12);
+      this.leadPeckPhase = ((this.leadPeckPhase || 0) + safeDt * 1.35) % 5.5;
+      const peckWave = leadLanded && this.leadPeckPhase < 0.28 ? Math.pow(Math.sin((this.leadPeckPhase / 0.28) * Math.PI), 0.7) : 0;
+      const leadProxy = leadLanded ? { ...heli, grounded: true, groundPeck: peckWave, groundLookYaw: Math.sin(this.bladePhase * 0.08) * 0.35 } : heli;
+      updatePigeon2Rig(this.pigeonRig, leadProxy, dt, sticks);
       this.wingman?.update(heli, dt, sticks, this.visualScale);
       this.flock?.update(heli, dt, sticks, this.visualScale);
     } else if (this.dragonflyRig) {
