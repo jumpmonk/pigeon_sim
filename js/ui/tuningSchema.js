@@ -32,7 +32,7 @@ export const SECTIONS_BY_PAGE = {
       title: 'Autorotation Aerodynamics',
       items: [
         { id: 'autoDragScale', type: 'range', label: 'Blade Profile Drag', desc: 'Higher = faster RPM bleed in auto', min: 50, max: 160, step: 5, fmt: (v) => `${v}%` },
-        { id: 'flareGain', type: 'range', label: 'Cyclic Flare Lift & RPM', desc: 'Energy recovered when flaring into wind', min: 50, max: 160, step: 5, fmt: (v) => `${v}%` },
+        { id: 'flareGain', type: 'range', label: 'Autorotation Flare RPM', desc: 'Rotor RPM surge recovered when flaring in Throttle Hold', min: 50, max: 160, step: 5, fmt: (v) => `${v}%` },
         { id: 'windmillGain', type: 'range', label: 'Negative-Pitch Windmill', desc: 'RPM built during -3° to -5° descent', min: 50, max: 160, step: 5, fmt: (v) => `${v}%` },
         { id: 'vrsPenalty', type: 'range', label: 'Vortex Ring State Loss', desc: 'Lift drop in vertical zero-speed sink', min: 0, max: 150, step: 10, fmt: (v) => `${v}%` }
       ]

@@ -22,6 +22,19 @@ export function buildRadioPage(panel) {
   sec.className = 'tuning-section';
   panel.monEls = {};
 
+  const guideCard = document.createElement('div');
+  guideCard.className = 'radio-card';
+  guideCard.style.borderColor = 'rgba(107, 154, 196, 0.45)';
+  guideCard.innerHTML = `
+    <div class="radio-card-title" style="color:var(--accent-blue);margin-bottom:2px;">Quick Setup Steps</div>
+    <ol style="margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:4px;font-size:0.71rem;line-height:1.38;color:var(--text-dim);">
+      <li><b style="color:var(--text-main);">Wake USB HID:</b> Connect your USB radio and move any stick until status turns <b style="color:var(--accent-green);">CONNECTED</b>.</li>
+      <li><b style="color:var(--text-main);">Bind Sticks &amp; Switches:</b> Click <b>Bind</b> on each stick channel and move it full throw; flip your 3-pos switches to each position and click <b>Set Fly / Auto / Off</b> and <b>Set Bank 1 / 2 / 3</b>.</li>
+      <li><b style="color:var(--text-main);">Calibrate Endpoints:</b> Click <b>Calibrate Endpoints</b> below, stir both sticks into all 4 corners until bars hit <b>±100%</b>, then click <b>Done Calibrating ✓</b>.</li>
+    </ol>
+  `;
+  sec.appendChild(guideCard);
+
   const txCard = document.createElement('div');
   txCard.className = 'radio-card';
   const txHead = document.createElement('div');
