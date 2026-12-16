@@ -1,4 +1,5 @@
 import { PiroDemo } from './input/piroDemo.js';
+import { FlightRecorder } from './input/flightRecorder.js';
 /**
  * PIGEON SIM — An RC Helicopter Aviary and Musical Interface
  * Copyright (c) 2026 Ben Green. All Rights Reserved.
@@ -32,6 +33,7 @@ setLaunchPad(initialPad.x, initialPad.z, initialPad.heading);
 
 const heli = new HeliPhysics();
 const piroDemo = new PiroDemo();
+const recorder = new FlightRecorder(25);
 piroDemo.btn = document.getElementById('piroDemoBtn');
 piroDemo.btn?.addEventListener('click', () => { if (heli.grounded) { heli.y += 4.5; heli.grounded = false; } piroDemo.toggle(heli); });
 heli.applyConfig(cfg);
@@ -253,7 +255,8 @@ const settings = new SettingsPanel(
 
 let mobileMenu = null;
 const touchSticks = new TouchSticks({ onToggleHold: () => setHold(!heli.hold), onReset: resetFlight,
-  onToggleCamera: toggleCameraMode, onOpenMenu: () => mobileMenu?.open() });
+  onToggleCamera: toggleCameraMode,
+  onOpenMenu: () => mobileMenu?.open() });
 touchSticks.setSensitivity(cfg.touchSensitivity || 1.0);
 touchSticks.setExpo((cfg.touchExpo ?? 78) / 100);
 touchSticks.setTiltMaxDeg(cfg.touchTiltDeg ?? 28);
@@ -267,6 +270,7 @@ const input = new Mode2Input(cfg, {
   onToggleDrawer: () => settings.toggle(),
   onToggleCamera: toggleCameraMode,
   onToggleHelp: () => toggleHelp(),
+  onToggleRecord: () => recorder.toggle(heli, cfg),
   onSetBank: (rpm) => heli.setTargetRpm(rpm)
 });
 
@@ -333,6 +337,7 @@ function frame(now) {
 
   while (accumulator >= FIXED_DT) {
     heli.step(FIXED_DT, sticks, windMph);
+    recorder.recordStep(FIXED_DT, sticks, heli, windMph);
     if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed && heli.upright && heli.hold) {
       const nose = Q.rotateVec(heli.q, Array.of(1, 0, 0));
       const diveFactor = Math.max(0, Math.min(1, (-nose[1] - 0.70) / 0.28));
