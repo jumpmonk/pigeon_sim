@@ -59,7 +59,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   }
 
   // Wider glide envelope: Throttle Hold, negative collective, forward-speed cruise glide, thermals, or intermittent glide phase
-  const isGliding = inAir && (heli.hold || colNorm < -0.14 || speedGlide || therm > 0.25 || burstGlide);
+  const isUpright = heli.upright !== false;
+  const isGliding = inAir && (heli.hold || (isUpright && colNorm < -0.14) || speedGlide || therm > 0.25 || burstGlide);
   const targetGlide = isGliding ? 1.0 : 0.0;
   rig.glideBlend = (rig.glideBlend ?? targetGlide) + (targetGlide - (rig.glideBlend ?? targetGlide)) * (1 - Math.exp(-safeDt * (isGliding ? 5.5 : 8.5)));
   const glide = rig.glideBlend;

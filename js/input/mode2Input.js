@@ -1,11 +1,6 @@
 import { BANK_RPMS, evaluateBankSlot } from '../ui/bankCapture.js';
 import { evaluateHoldSlot } from '../ui/holdCapture.js';
 
-function applyExpo(v, expo) {
-  const e = Math.max(-0.95, Math.min(0.95, Number(expo) || 0));
-  return v * (1 - e) + v * v * v * e;
-}
-
 export class Mode2Input {
   constructor(cfg, callbacks) {
     this.cfg = cfg;
@@ -70,15 +65,10 @@ export class Mode2Input {
       if (Math.abs(colNorm) <= this.cfg.deadzone * 0.6) colNorm = 0;
 
       const dz = this.cfg.deadzone;
-      const yawDz = Math.abs(colNorm) > 0.78 ? Math.min(0.14, dz * 1.8) : dz;
-      const yawNorm = this.normalizeAxis(rYaw, this.cfg.yawPeak, yawDz) * (this.cfg.yawInv ? -1 : 1);
-      const pitchNorm = this.normalizeAxis(rPitch, this.cfg.pitchPeak, dz) * (this.cfg.pitchInv ? -1 : 1);
-      const rollNorm = this.normalizeAxis(rRoll, this.cfg.rollPeak, dz) * (this.cfg.rollInv ? -1 : 1);
-
-      this.sticks.col = applyExpo(colNorm, this.cfg.collectiveExpo / 100);
-      this.sticks.yaw = applyExpo(yawNorm, this.cfg.yawExpo / 100);
-      this.sticks.pitch = applyExpo(pitchNorm, this.cfg.cyclicExpo / 100);
-      this.sticks.roll = applyExpo(rollNorm, this.cfg.cyclicExpo / 100);
+      this.sticks.col = colNorm;
+      this.sticks.yaw = this.normalizeAxis(rYaw, this.cfg.yawPeak, dz) * (this.cfg.yawInv ? -1 : 1);
+      this.sticks.pitch = this.normalizeAxis(rPitch, this.cfg.pitchPeak, dz) * (this.cfg.pitchInv ? -1 : 1);
+      this.sticks.roll = this.normalizeAxis(rRoll, this.cfg.rollPeak, dz) * (this.cfg.rollInv ? -1 : 1);
 
       const hSlot = evaluateHoldSlot(pad, this.cfg);
       let holdActive = false;
@@ -108,7 +98,7 @@ export class Mode2Input {
     }
 
     this.cb.onTxStatus('TX: Keyboard Mode');
-    const rate = 5.5 * dt;
+    const rate = 6.5 * dt;
     const tCol = (this.keys.has('KeyW') ? 1 : 0) - (this.keys.has('KeyS') ? 1 : 0);
     const tYaw = (this.keys.has('KeyA') ? 1 : 0) - (this.keys.has('KeyD') ? 1 : 0);
     const tPitch = (this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('ArrowDown') ? 1 : 0);

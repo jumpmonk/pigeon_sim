@@ -1,0 +1,181 @@
+import { Q, getWindShearFactor } from '../core/math.js';
+import { ENV, HELI_700, DISK_AREA, SOLIDITY } from './constants.js';
+import { stepThermals, sampleThermalUpdraft } from './thermals.js';
+
+export class RotorForces {
+  constructor() {
+    this.reset();
+  }
+
+  reset() {
+    this.servoCol = 0;
+    this.colRate = 0;
+    this.inducedVel = 0;
+    this.autoTorqueNm = 0;
+  }
+
+  step(heli, cmd, cfg, windMph, slope, dt) {
+    const s = Math.max(0, Math.min(1, cfg.style));
+    const popScale = cfg.collectivePop ?? 1.0;
+    const auto = cfg.autoParams;
+
+    // 1. Collective pitch servo (single smoothing stage)
+    const prevCol = this.servoCol;
+    const servoFreq = 58 + s * 62;
+    this.servoCol += (cmd.col - this.servoCol) * Math.min(1, dt * servoFreq);
+    const rawColRate = dt > 0 ? (this.servoCol - prevCol) / dt : 0;
+    this.colRate += (rawColRate - this.colRate) * Math.min(1, dt * 42);
+    heli.collectiveDeg = this.servoCol * cfg.maxCollectiveDeg;
+
+    // 2. Relative airflow in world & body frames
+    const shearFactor = getWindShearFactor(heli.agl);
+    const localWindMph = windMph * shearFactor;
+    const windVx = -localWindMph * ENV.MPH_TO_MS;
+    const contourHug = Math.exp(-heli.agl / 26);
+
+    stepThermals(dt, localWindMph);
+    const thermalUpdraft = windMph > 0.5 ? sampleThermalUpdraft(heli.x, heli.z, heli.agl) : 0;
+    const ridgeUpdraft = -windVx * slope * contourHug * 0.95;
+
+    const relVx = heli.vx - windVx;
+    const relVy = heli.vy - ridgeUpdraft - thermalUpdraft;
+    const relVz = heli.vz;
+    const airspeed = Math.hypot(relVx, relVy, relVz);
+
+    const qInv = Array.of(heli.q[0], -heli.q[1], -heli.q[2], -heli.q[3]);
+    const vBody = Q.rotateVec(qInv, Array.of(relVx, relVy, relVz));
+    const vAxial = vBody[1];
+    const vPlaneX = vBody[0];
+    const vPlaneZ = vBody[2];
+    const edgewiseSpeed = Math.hypot(vPlaneX, vPlaneZ);
+
+    // 3. Rotor tip speed & strictly symmetric induced inflow (zero sign/lag traps)
+    const omega = (heli.rpm * 2 * Math.PI) / 60;
+    const vTip = Math.max(6, omega * HELI_700.ROTOR_RADIUS);
+    const vBlade75 = vTip * 0.75;
+    const rpmRatio = heli.rpm / 2200;
+    const rpmSq = rpmRatio * rpmRatio;
+
+    const pitchRad = heli.collectiveDeg * ENV.DEG_TO_RAD;
+    // Induced downwash scales smoothly and symmetrically with signed blade pitch & RPM
+    const hoverVi = 3.2 * rpmRatio * Math.sin(pitchRad) * 2.2;
+    const washout = 1 / (1 + edgewiseSpeed / 12.0);
+    const targetVi = hoverVi * washout;
+    this.inducedVel += (targetVi - this.inducedVel) * Math.min(1, dt * 65);
+    heli.inducedVel = this.inducedVel;
+
+    // 4. Single source of vertical collective damping (symmetric axial inflow damping)
+    const axialDampGain = 2.05;
+    const diskInflow = -vAxial * axialDampGain - this.inducedVel;
+    const inflowAngle = Math.atan2(diskInflow, vBlade75);
+    const alpha = pitchRad + inflowAngle;
+    const alphaDeg = alpha * ENV.RAD_TO_DEG;
+    const absAlphaDeg = Math.abs(alphaDeg);
+
+    const stallLimitDeg = 16.5;
+    const stallExcessDeg = Math.max(0, absAlphaDeg - stallLimitDeg);
+    const stallDrop = stallExcessDeg > 0 ? Math.min(0.60, stallExcessDeg * 0.042) : 0;
+    const effAlphaRad = stallExcessDeg <= 0
+      ? alpha
+      : Math.sign(alpha) * (stallLimitDeg * (1.0 - stallDrop)) * ENV.DEG_TO_RAD;
+
+    // 5. Vortex Ring State & Symmetric Ground Effect
+    const axialSinkAgainstThrust = Math.max(0, -vAxial * Math.sign(heli.collectiveDeg || 1));
+    let vrsEfficiency = 1.0;
+    let vrsPowerLoss = 0;
+    if (axialSinkAgainstThrust > 2.2 && axialSinkAgainstThrust < 9.5 && edgewiseSpeed < 7.0 && Math.abs(heli.collectiveDeg) > 1.0) {
+      const sinkBell = Math.sin(((axialSinkAgainstThrust - 2.2) / 7.3) * Math.PI);
+      const speedWashout = 1 - edgewiseSpeed / 7.0;
+      const vrsSeverity = Math.max(0, sinkBell * speedWashout * auto.vrsPenalty);
+      vrsEfficiency = Math.max(0.58, 1 - vrsSeverity * 0.38);
+      vrsPowerLoss = vrsSeverity * 18.0 * rpmSq;
+    }
+
+    const groundEffect = heli.agl < 2.8 ? 1 + (1 - heli.agl / 2.8) * 0.16 : 1.0;
+    // Translational lift: clean airflow across disk in fast circles/passes boosts rotor efficiency
+    const transLiftBoost = 1.0 + 0.22 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
+
+    // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
+    const ct = (SOLIDITY * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
+    const thrustMult = heli.hold ? 0.56 : 0.62;
+    const steadyThrustN =
+      0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
+
+    const ffGainN = 0;
+    const ffCapN = (8.0 + s * 14.0) * popScale;
+    const ffThrustN = (heli.hold || heli.grounded)
+      ? 0
+      : rpmSq * Math.max(-ffCapN, Math.min(ffCapN, this.colRate * ffGainN));
+
+    const totalThrustN = steadyThrustN + ffThrustN;
+
+    // 7. Clean Horizontal Rotor Damping (H-Force) & Fuselage Drag
+    const flapLead = 0;
+    const diskTiltX = -cmd.pitch * flapLead;
+    const diskTiltZ = cmd.roll * flapLead;
+
+    const cyclicMag = Math.hypot(cmd.roll, cmd.pitch);
+    const physicalHForce = 0.25 * ENV.RHO * DISK_AREA * vTip * SOLIDITY * HELI_700.CD0 * 12.0;
+    const hoverSpeedFade = Math.exp(-airspeed / 4.5);
+    const hoverCushion = (3.6 + Math.max(0, 1 - cyclicMag / 0.25) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
+    const hForceCoeff = physicalHForce + hoverCushion;
+
+    const qDyn = 0.5 * ENV.RHO * airspeed;
+    const forceBody = Array.of(
+      totalThrustN * Math.sin(diskTiltX) - vPlaneX * hForceCoeff - qDyn * HELI_700.DRAG_AREA_X * vBody[0],
+      totalThrustN * Math.cos(diskTiltX) * Math.cos(diskTiltZ) - qDyn * HELI_700.DRAG_AREA_Y * vBody[1],
+      totalThrustN * Math.sin(diskTiltZ) - vPlaneZ * hForceCoeff - qDyn * HELI_700.DRAG_AREA_Z * vBody[2]
+    );
+    const forceWorld = Q.rotateVec(heli.q, forceBody);
+
+    // Fuselage & vertical-fin knife-edge aerodynamic lift at speed (supports high-bank circles & passes)
+    const horizSpeed = Math.hypot(relVx, relVz);
+    if (horizSpeed > 3.0 && !heli.grounded) {
+      const knifeEdgeFactor = Math.max(0, 1.0 - Math.abs(heli.mastWorld ? heli.mastWorld[1] : 1.0));
+      const sideLiftN = Math.min(32.0, horizSpeed * 1.45 * knifeEdgeFactor);
+      forceWorld[1] += sideLiftN;
+    }
+
+    // 8. Autorotation RPM Balance
+    const qRotor = 0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * HELI_700.ROTOR_RADIUS * SOLIDITY;
+    const absPitchDeg = Math.abs(heli.collectiveDeg);
+    const isUnloadedIntoFlow = (vAxial < -1.2 && heli.collectiveDeg < -1.2) || (vAxial > 1.2 && heli.collectiveDeg > 1.2);
+    const autoSweetSpot = isUnloadedIntoFlow ? Math.max(0, 1.0 - Math.pow((absPitchDeg - 4.0) / 3.2, 2)) : 0;
+
+    const rawInflowAngle = Math.atan2(-vAxial, vBlade75);
+    const driveAlignment = Math.abs(Math.sin(rawInflowAngle)) * Math.min(0.24, Math.abs(effAlphaRad));
+    const bemtDriveTorque = autoSweetSpot > 0 && stallExcessDeg <= 2.0
+      ? qRotor * HELI_700.CL_ALPHA * driveAlignment * 0.160 * autoSweetSpot * auto.windmillGain
+      : 0;
+
+    const diskCatchSpeed = Math.abs(vAxial);
+    const lowPitchGate = Math.max(0, 1.0 - Math.max(0, absPitchDeg - 3.5) / 5.5);
+    const flareInflowRatio = diskCatchSpeed / vBlade75;
+    const advanceRatio = edgewiseSpeed / vTip;
+    const flareSurgeTorque = diskCatchSpeed > 2.0 && lowPitchGate > 0
+      ? qRotor * flareInflowRatio * (0.029 + advanceRatio * 0.247) * lowPitchGate * auto.flareGain
+      : 0;
+
+    const profileTorque = qRotor * (HELI_700.CD0 * 0.160) * auto.dragScale;
+    const inducedTorque = qRotor * (Math.sin(pitchRad) ** 2) * 0.718 * auto.dragScale;
+    const stallTorque = (stallExcessDeg * stallExcessDeg * 1.55) * auto.dragScale * rpmSq;
+    const tumbleRate = Math.hypot(heli.wx, heli.wz);
+    const cyclicTorque = tumbleRate * (0.34 + Math.abs(cmd.col) * 0.78) * rpmSq;
+    const frictionTorque = heli.rpm > 20 ? 0.44 * auto.dragScale : 0;
+
+    const rawRotorTorqueNm =
+      (bemtDriveTorque + flareSurgeTorque) -
+      (profileTorque + inducedTorque + stallTorque + cyclicTorque + frictionTorque + vrsPowerLoss);
+
+    this.autoTorqueNm += (rawRotorTorqueNm - this.autoTorqueNm) * Math.min(1, dt * 14);
+    const netAutoRpmRate = ((this.autoTorqueNm / HELI_700.ROTOR_INERTIA) * 60) / (2 * Math.PI);
+
+    return {
+      localWindMph,
+      airspeed,
+      forceWorld,
+      netAutoRpmRate,
+      verticalLiftAccel: forceWorld[1] / HELI_700.MASS
+    };
+  }
+}

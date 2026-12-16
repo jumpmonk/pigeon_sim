@@ -31,7 +31,7 @@ export class HeliModel {
     this.visualScale = 1.35;
 
     this.bodyGroup = new THREE.Group();
-    this.bodyGroup.position.y = -0.08;
+    this.bodyGroup.position.y = (this.currentStyle === 'osprey' || this.currentStyle === 'osprey_swifts') ? -0.03 : -0.08;
     this.root.add(this.bodyGroup);
 
     this.mainRotor = new THREE.Group();
@@ -103,7 +103,7 @@ export class HeliModel {
     if (CREATURE_STYLES.has(next)) {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
-      this.bodyGroup.position.y = 0;
+      this.bodyGroup.position.y = (this.currentStyle === 'osprey' || this.currentStyle === 'osprey_swifts' || next === 'harpy') ? -0.05 : 0;
       if (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') {
         this.pigeonRig = buildPigeon2Rig();
         this.bodyGroup.add(this.pigeonRig.group);
@@ -127,7 +127,7 @@ export class HeliModel {
 
     this.mainRotor.visible = true;
     this.tailRotor.visible = true;
-    this.bodyGroup.position.y = -0.08;
+    this.bodyGroup.position.y = (this.currentStyle === 'osprey' || this.currentStyle === 'osprey_swifts') ? -0.03 : -0.08;
     this.rebuildBlades(next);
 
     if (next === 'pro700') {

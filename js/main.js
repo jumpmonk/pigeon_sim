@@ -1,3 +1,4 @@
+import { PiroDemo } from './input/piroDemo.js';
 /**
  * PIGEON SIM — An RC Helicopter Aviary and Musical Interface
  * Copyright (c) 2026 Ben Green. All Rights Reserved.
@@ -30,6 +31,9 @@ const initialPad = getLaunchPad(cfg);
 setLaunchPad(initialPad.x, initialPad.z, initialPad.heading);
 
 const heli = new HeliPhysics();
+const piroDemo = new PiroDemo();
+piroDemo.btn = document.getElementById('piroDemoBtn');
+piroDemo.btn?.addEventListener('click', () => { if (heli.grounded) { heli.y += 4.5; heli.grounded = false; } piroDemo.toggle(heli); });
 heli.applyConfig(cfg);
 
 const renderer = new ThreeRenderer(document.getElementById('glCanvas'));
@@ -44,27 +48,7 @@ function syncCamUi() {
 function toggleCameraMode() {
   cfg.cameraMode = cfg.cameraMode === "follow" ? "pilot" : "follow";
   saveConfig(cfg);
-  const camBtn = document.getElementById("camBtn");
-function syncCamUi() {
-  if (!camBtn) return;
-  const isFollow = cfg.cameraMode === "follow";
-  camBtn.textContent = isFollow ? "Cam: Follow [C]" : "Cam: Pilot [C]";
-  camBtn.classList.toggle("active-ok", isFollow);
-}
-function toggleCameraMode() {
-  cfg.cameraMode = cfg.cameraMode === "follow" ? "pilot" : "follow";
-  saveConfig(cfg);
   renderer.setCameraMode(cfg.cameraMode);
-  syncCamUi();
-  if (settings?.activePage === "env") settings.render();
-}
-camBtn?.addEventListener("click", (e) => {
-  e.preventDefault();
-  toggleCameraMode();
-  camBtn.blur();
-});
-syncCamUi();
-renderer.setCameraMode(cfg.cameraMode);
   syncCamUi();
   if (settings?.activePage === "env") settings.render();
 }
@@ -341,7 +325,8 @@ function frame(now) {
 
   const hasPad = Boolean(input.getActiveGamepad());
   const useTouch = !hasPad && touchSticks.isActive();
-  const sticks = useTouch ? touchSticks.getSticks() : input.poll(frameDt);
+  const rawSticks = useTouch ? touchSticks.getSticks() : input.poll(frameDt);
+  const sticks = piroDemo.step(frameDt, heli, cfg, rawSticks);
   touchSticks.setHidden(hasPad);
   settings.pollMonitor();
   const windMph = cfg.windMode === 'live' ? liveWindMph : Number(cfg.windMode);
