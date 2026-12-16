@@ -333,7 +333,7 @@ function frame(now) {
 
   while (accumulator >= FIXED_DT) {
     heli.step(FIXED_DT, sticks, windMph);
-    if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed) {
+    if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed && heli.upright && heli.hold) {
       const nose = Q.rotateVec(heli.q, Array.of(1, 0, 0));
       const diveFactor = Math.max(0, Math.min(1, (-nose[1] - 0.70) / 0.28));
       if (diveFactor > 0 && heli.airspeed < 44.7) {

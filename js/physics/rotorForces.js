@@ -97,11 +97,11 @@ export class RotorForces {
 
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
     const ct = (SOLIDITY * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
-    const thrustMult = heli.hold ? 0.56 : 0.62;
+    const thrustMult = heli.hold ? 0.68 : 0.78;
     const steadyThrustN =
       0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
 
-    const ffGainN = 0;
+    const ffGainN = (4.5 + s * 8.5) * popScale;
     const ffCapN = (8.0 + s * 14.0) * popScale;
     const ffThrustN = (heli.hold || heli.grounded)
       ? 0

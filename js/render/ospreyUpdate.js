@@ -29,9 +29,11 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const stoop = rig.stoopBlend;
 
   // Biomechanical Osprey tempo: ~2.7 Hz cruise, 4.0-5.2 Hz power/hover bursts, plus intermittent flap-glide pauses
-  const colDrive = Math.max(0, (colNorm + 0.30) / 1.30);
-  const hoverPowerBoost = inAir && speed < 4.5 && colNorm > 0.08 ? (1 - speed / 4.5) * 0.85 : 0;
-  const climbBurstBoost = Math.max(0, (colNorm - 0.38) / 0.62) * 1.35;
+  const isUpright = heli.upright !== false;
+  const effCol = isUpright ? colNorm : -colNorm;
+  const colDrive = Math.max(0, (effCol + 0.30) / 1.30);
+  const hoverPowerBoost = inAir && speed < 4.5 && effCol > 0.08 ? (1 - speed / 4.5) * 0.85 : 0;
+  const climbBurstBoost = Math.max(0, (effCol - 0.38) / 0.62) * 1.35;
   const rpmScale = Math.max(0.55, Math.min(1.12, rpmNorm));
   const baseHz = !inAir
     ? 0.45
@@ -45,10 +47,10 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
 
   // Forward-speed soaring envelope: ride momentum in a glide up to colNorm <= +0.18 when not climbing hard
   const vy = heli.vy || 0;
-  const speedGlide = inAir && speed > 4.8 && colNorm <= 0.18 && vy < 1.1;
+  const speedGlide = inAir && speed > 4.8 && effCol <= 0.18 && (isUpright ? vy < 1.1 : vy > -1.1);
 
   // Intermittent flap-glide rhythm in powered forward cruise (colNorm 0.18..0.44): glide first (~3.8s), then 3-4 crisp beats (~1.4s)
-  const inCruiseBand = inAir && !heli.hold && speed > 4.8 && colNorm > 0.18 && colNorm <= 0.44 && vy < 2.2 && therm < 0.25 && stoop < 0.2;
+  const inCruiseBand = inAir && !heli.hold && speed > 4.8 && effCol > 0.18 && effCol <= 0.44 && Math.abs(vy) < 2.2 && therm < 0.25 && stoop < 0.2;
   let burstGlide = false;
   if (inCruiseBand) {
     rig.burstClock = ((rig.burstClock || 0) + safeDt) % 5.2;
@@ -59,18 +61,17 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   }
 
   // Wider glide envelope: Throttle Hold, negative collective, forward-speed cruise glide, thermals, or intermittent glide phase
-  const isUpright = heli.upright !== false;
-  const isGliding = inAir && (heli.hold || (isUpright && colNorm < -0.14) || speedGlide || therm > 0.25 || burstGlide);
+  const isGliding = inAir && (heli.hold || effCol < -0.14 || speedGlide || therm > 0.25 || burstGlide);
   const targetGlide = isGliding ? 1.0 : 0.0;
   rig.glideBlend = (rig.glideBlend ?? targetGlide) + (targetGlide - (rig.glideBlend ?? targetGlide)) * (1 - Math.exp(-safeDt * (isGliding ? 5.5 : 8.5)));
   const glide = rig.glideBlend;
-  const isScanning = !inAir || isGliding || colNorm < 0.22;
+  const isScanning = !inAir || isGliding || effCol < 0.22;
   const targetFold = inAir ? 0 : 1;
   rig.foldBlend = (rig.foldBlend ?? targetFold) + (targetFold - (rig.foldBlend ?? targetFold)) * (1 - Math.exp(-safeDt * 6.5));
   const fold = rig.foldBlend;
 
   // Aeroelastic G-load & slow-flight primary slot splay
-  const aeroLoad = inAir ? Math.max(-0.35, Math.min(1.35, colNorm * 0.75 + Math.max(0, pitchCmd) * 0.45 + therm * 0.35)) : 0;
+  const aeroLoad = inAir ? Math.max(-0.35, Math.min(1.35, effCol * 0.75 + Math.max(0, pitchCmd) * 0.45 + therm * 0.35)) : 0;
   rig.loadBlend = (rig.loadBlend ?? 0) + (aeroLoad - (rig.loadBlend ?? 0)) * (1 - Math.exp(-safeDt * 8.0));
   const load = rig.loadBlend;
 
