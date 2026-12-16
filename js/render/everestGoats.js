@@ -132,6 +132,13 @@ export class EverestGoats {
           g.grazing = false;
           g.heading += (Math.random() - 0.5) * 1.2;
         } else {
+          const heightAboveSnow = Math.max(0, g.y - gy);
+          const fallFade = Math.max(0.15, 1 - heightAboveSnow / 8.0);
+          if (g.bodyShadow) {
+            g.bodyShadow.position.set(0.06, -heightAboveSnow + 0.04, 0);
+            g.bodyShadow.scale.setScalar(0.8 + 0.2 * fallFade);
+            g.bodyShadow.material.opacity = 0.36 * fallFade;
+          }
           g.root.position.set(g.x, g.y, g.z);
           g.root.rotation.set(Math.sin(g.gaitPhase * 0.4) * 0.25, -g.heading, Math.cos(g.gaitPhase * 0.35) * 0.22);
           for (let l = 0; l < g.legs.length; l++) {
@@ -183,6 +190,19 @@ export class EverestGoats {
       const boundHop = isScampering ? Math.abs(Math.sin(g.gaitPhase * 0.5)) * 0.24 : 0;
       g.root.position.set(g.x, gy + boundHop, g.z);
       g.root.quaternion.copy(this.slopeQuat).multiply(this.yawQuat);
+
+      if (g.bodyShadow) {
+        g.bodyShadow.position.set(0.06, -boundHop + 0.03, 0);
+        g.bodyShadow.scale.setScalar(1.0 - boundHop * 0.45);
+        g.bodyShadow.material.opacity = 0.36;
+      }
+      if (g.hoofShadows) {
+        for (let h = 0; h < g.hoofShadows.length; h++) {
+          const hs = g.hoofShadows[h];
+          const strideX = Math.sin(g.gaitPhase + hs.phase) * (moveSpd > 0 ? 0.14 : 0);
+          hs.mesh.position.set(hs.baseX + strideX, -boundHop + 0.025, hs.baseZ);
+        }
+      }
 
       const swingAmp = isScampering ? 0.68 : moveSpd > 0 ? 0.48 : 0.0;
       for (let l = 0; l < g.legs.length; l++) {

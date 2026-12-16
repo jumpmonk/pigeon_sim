@@ -94,7 +94,19 @@ export class ThreeRenderer {
 
     const heliGround = this.sampleRenderedGround(heli.x, heli.z);
     heli.renderedGroundY = heliGround.y;
-    this.heliModel.update(heli, heliGround, dt, sticks, { jellies: this.sky?.jellyField?.jellies, martians: this.sky?.marsExplorers?.explorers, goats: this.sky?.everestGoats?.goats, goatField: this.sky?.everestGoats });
+    this.heliModel.update(
+      heli,
+      heliGround,
+      dt,
+      sticks,
+      {
+        jellies: this.sky?.jellyField?.jellies,
+        martians: this.sky?.marsExplorers?.explorers,
+        goats: this.sky?.everestGoats?.goats,
+        goatField: this.sky?.everestGoats
+      },
+      this.renderer
+    );
 
     if (this.cameraMode === 'follow') {
       this.followCam.update(this.camera, heli, dt, this.heliModel?.visualScale || 1.35);

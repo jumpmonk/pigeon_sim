@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight, terrainNormal } from '../core/math.js';
+import { terrainHeight } from '../core/math.js';
 import { NOMINAL_RPM } from '../physics/aero.js';
 import { buildClassicBody, buildPro700Body } from './heliGeometries.js';
 import { buildMainBlade } from './bladeGeometry.js';
@@ -17,9 +17,8 @@ import { updateDragonflyRig } from './dragonflyUpdate.js';
 import { buildDolphinRig } from './dolphinModel.js';
 import { updateDolphinRig } from './dolphinUpdate.js';
 import { DolphinBeachBall } from './dolphinBall.js';
+import { AirframeShadow } from './airframeShadow.js';
 
-const UP_VEC = new THREE.Vector3(0, 1, 0);
-const NORM_VEC = new THREE.Vector3();
 const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
 
 export class HeliModel {
@@ -55,12 +54,7 @@ export class HeliModel {
     const tailBlade = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.25, 0.003), this.tailBladeMat);
     this.tailRotor.add(tailDisc, tailBlade);
 
-    this.dropShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.88, 32).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    scene.add(this.dropShadow);
-
+    this.airframeShadow = new AirframeShadow(scene);
     this.wingman = new PigeonWingman(scene);
     this.flock = new PigeonFlock(scene);
     this.setModelStyle('pro700');
@@ -99,7 +93,6 @@ export class HeliModel {
     this.ospreyHunt = null;
     this.ospreyRig = null;
     this.harpyRig = null;
-    this.harpyHunt = null;
 
     this.wingman?.setVisible(next === 'pigeon_pair');
     this.flock?.setVisible(next === 'pigeon_flock');
@@ -147,14 +140,13 @@ export class HeliModel {
     }
   }
 
-  update(heli, renderedGround = null, dt = 0.016, sticks = null, jellyList = null) {
+  update(heli, renderedGround = null, dt = 0.016, sticks = null, jellyList = null, glRenderer = null) {
     const groundLift = (this.visualScale - 1.0) * 0.25;
     this.root.position.set(heli.x, heli.y + groundLift, heli.z);
     this.root.quaternion.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]);
 
     const rpmNorm = heli.rpm / NOMINAL_RPM;
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
-    // Irrational angular rate avoids 60Hz wagon-wheel stroboscopic lock while scaling cleanly with RPM
     const visualOmega = heli.rpm > 650 ? (19.5 + rpmNorm * 14.37) : ((heli.rpm * Math.PI * 2) / 60);
     this.bladePhase = (this.bladePhase + visualOmega * safeDt) % (Math.PI * 200);
     if (this.pigeonRig) {
@@ -190,23 +182,6 @@ export class HeliModel {
     const bladeAlpha = Math.max(0.11, 1.0 - blurBlend * 0.89);
     this.bladesGroup.traverse((obj) => { if (obj.isMesh && obj.material) obj.material.opacity = bladeAlpha; });
 
-    const groundY = renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z);
-    const meshAgl = Math.max(0, heli.y - groundY);
-    const rn = renderedGround?.normal;
-    const n = rn ? [rn.x, rn.y, rn.z] : terrainNormal(heli.x, heli.z);
-
-    if (meshAgl > 5.0 || n[1] < 0.88) {
-      this.dropShadow.visible = false;
-    } else {
-      this.dropShadow.visible = true;
-      NORM_VEC.set(n[0], n[1], n[2]);
-      this.dropShadow.position.set(heli.x + n[0] * 0.07, groundY + n[1] * 0.07, heli.z + n[2] * 0.07);
-      this.dropShadow.quaternion.setFromUnitVectors(UP_VEC, NORM_VEC);
-
-      const fade = Math.max(0, 1 - meshAgl / 5.0) * Math.min(1, (n[1] - 0.88) / 0.10);
-      const scale = (0.65 + 0.35 * fade) * this.visualScale;
-      this.dropShadow.scale.setScalar(scale);
-      this.dropShadow.material.opacity = 0.45 * fade;
-    }
+    this.airframeShadow.update(glRenderer, this.scene, this.root, heli, renderedGround, this.visualScale);
   }
 }

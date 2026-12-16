@@ -1,4 +1,5 @@
 import { Q } from '../core/math.js';
+import { HELI_700 } from './constants.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -20,7 +21,6 @@ export class FblAttitude {
     const s = Math.max(0, Math.min(1, style));
     const err = targetRate - currentRate;
 
-    // Smooth, continuous critically-damped rate response (zero binary stopMult jerk spikes)
     const bandwidth = 36.0 + s * 44.0;
 
     if (isYaw && stickCentered && Math.abs(currentRate) < 0.25) {
@@ -44,11 +44,14 @@ export class FblAttitude {
       return;
     }
 
-    const rpmNorm = Math.max(0.45, Math.min(1.10, heli.rpm / 2250));
-    const auth = Math.min(1.15, Math.max(0.10, rpmNorm * rpmNorm));
+    const totalMass = HELI_700.MASS + Math.max(0, Number(heli.payloadMass) || 0);
+    const payloadInertiaScale = HELI_700.MASS / totalMass;
 
-    const maxCyclicRad = cfg.cyclicRateDeg * DEG_TO_RAD * rpmNorm;
-    const maxYawRad = cfg.yawRateDeg * DEG_TO_RAD * rpmNorm;
+    const rpmNorm = Math.max(0.45, Math.min(1.10, heli.rpm / 2250));
+    const auth = Math.min(1.15, Math.max(0.10, rpmNorm * rpmNorm)) * (0.35 + 0.65 * payloadInertiaScale);
+
+    const maxCyclicRad = cfg.cyclicRateDeg * DEG_TO_RAD * rpmNorm * (0.3 + 0.7 * payloadInertiaScale);
+    const maxYawRad = cfg.yawRateDeg * DEG_TO_RAD * rpmNorm * (0.45 + 0.55 * payloadInertiaScale);
 
     const targetWx = cmd.roll * maxCyclicRad;
     const targetWy = cmd.yaw * maxYawRad;

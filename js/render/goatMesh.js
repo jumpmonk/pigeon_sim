@@ -34,6 +34,33 @@ function buildOrganicTorso(mat) {
   return mesh;
 }
 
+function buildAnatomicalGoatShadowGeo() {
+  // Top-down silhouette in X-Z plane (drawn in 2D X/Y then rotated -90 deg around X -> Y becomes -Z)
+  const s = new THREE.Shape();
+  s.moveTo(-0.36, 0.0);                                   // Tail tip
+  s.bezierCurveTo(-0.33, 0.08, -0.24, 0.145, -0.10, 0.15); // Hip & flank
+  s.bezierCurveTo( 0.02, 0.14,  0.14, 0.168,  0.25, 0.13); // Ribcage -> muscular shoulder
+  s.bezierCurveTo( 0.31, 0.10,  0.34, 0.065,  0.38, 0.062);// Neck -> cranium
+  // Left swept-back horn tip
+  s.lineTo(0.24, 0.095);
+  s.lineTo(0.41, 0.052);
+  // Tapering snout & nose pad
+  s.quadraticCurveTo(0.52, 0.045, 0.60, 0.018);
+  s.quadraticCurveTo(0.62, 0.0,   0.60, -0.018);
+  s.quadraticCurveTo(0.52, -0.045, 0.41, -0.052);
+  // Right swept-back horn tip
+  s.lineTo(0.24, -0.095);
+  s.lineTo(0.38, -0.062);
+  s.bezierCurveTo( 0.34, -0.065, 0.31, -0.10,  0.25, -0.13);
+  s.bezierCurveTo( 0.14, -0.168, 0.02, -0.14, -0.10, -0.15);
+  s.bezierCurveTo(-0.24, -0.145, -0.33, -0.08, -0.36, 0.0);
+  s.closePath();
+
+  const geo = new THREE.ShapeGeometry(s, 14);
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
 export function buildGoatMesh() {
   const root = new THREE.Group();
   const furTex = createFurTexture();
@@ -114,5 +141,27 @@ export function buildGoatMesh() {
     return { pivot, kneePivot, phase: ls.phase, isFront: ls.isFront };
   });
 
-  return { root, headGroup, legs };
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: '#090d16',
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1
+  });
+
+  const bodyShadow = new THREE.Mesh(buildAnatomicalGoatShadowGeo(), shadowMat);
+  bodyShadow.position.set(0.04, 0.028, 0.05);
+  root.add(bodyShadow);
+
+  // Articulated leg-strip shadows connecting hip/shoulder to each moving hoof
+  const legShadowGeo = new THREE.PlaneGeometry(0.22, 0.036).rotateX(-Math.PI / 2);
+  const hoofShadows = legSpecs.map((ls) => {
+    const hs = new THREE.Mesh(legShadowGeo, shadowMat);
+    hs.position.set(ls.x + 0.03, 0.024, ls.z + 0.04);
+    root.add(hs);
+    return { mesh: hs, baseX: ls.x + 0.03, baseZ: ls.z + 0.04, phase: ls.phase };
+  });
+
+  return { root, headGroup, legs, bodyShadow, hoofShadows };
 }

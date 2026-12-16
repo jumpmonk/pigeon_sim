@@ -29,7 +29,8 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const effCol = isUpright ? colNorm : -colNorm;
   const vy = heli.vy || 0;
   const colDrive = Math.max(0, (effCol + 0.28) / 1.28);
-  const burstBoost = Math.max(0, (effCol - 0.30) / 0.70) * 1.15;
+  const payloadLoad = Math.min(1, (heli.payloadMass || 0) / 2.5);
+  const burstBoost = Math.max(0, (effCol - 0.30) / 0.70) * 1.15 + payloadLoad * 0.55;
   const horizSpeed = Math.hypot(heli.vx || 0, heli.vz || 0);
   const translateTempoScale = inAir ? (1.0 - 0.40 * Math.min(1, horizSpeed / 14.0)) : 1.0;
   const baseHz = !inAir ? 0.35 : heli.hold ? 0.30 : (1.72 + Math.pow(colDrive, 1.15) * 1.38 + burstBoost) * Math.max(0.55, Math.min(1.1, rpmNorm)) * translateTempoScale;
@@ -59,7 +60,7 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const upStroke = Math.max(0, -strokeVel);
 
   const cruiseLock = inAir ? Math.max(0, Math.min(1, (speed - 3.5) / 11.0)) : 0.0;
-  const powerAmp = (0.56 + colDrive * 0.72) * (1.0 - cruiseLock * 0.20);
+  const powerAmp = (0.56 + colDrive * 0.72 + payloadLoad * 0.14) * (1.0 - cruiseLock * 0.20);
   const flapAmp = powerAmp * (1 - glide) + 0.015 * glide;
   const activeFlap = 1.0 - glide;
 

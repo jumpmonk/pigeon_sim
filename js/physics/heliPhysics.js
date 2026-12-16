@@ -23,6 +23,7 @@ export class HeliPhysics {
     this.yawExpo = 50;
     this.autoParams = { dragScale: 1.0, flareGain: 1.05, windmillGain: 1.10, vrsPenalty: 1.0 };
     this.pilotPos = { x: 0, y: 1.85, z: 2.0 };
+    this.payloadMass = 0;
 
     this.attitude = new FblAttitude();
     this.rotor = new RotorForces();
@@ -92,6 +93,7 @@ export class HeliPhysics {
     this.spoolRate = 28.0;
     this.collectiveDeg = 0;
     this.inducedVel = 0;
+    this.payloadMass = 0;
     this.crashed = false;
     this.grounded = true;
     this.statusMsg = '';
@@ -115,6 +117,7 @@ export class HeliPhysics {
     }
 
     if (this.crashed) {
+      this.payloadMass = 0;
       alignHeliToGround(this, dt);
       this.y = terrainHeight(this.x, this.z) + computeGroundClearance(this);
       this.agl = 0;
@@ -125,13 +128,9 @@ export class HeliPhysics {
     const groundBefore = this.sampleGroundFloor(this.x, this.z);
     this.agl = Math.max(0, this.y - clearance - groundBefore);
 
-    // 1. Single input conditioning pass
     const cmd = conditionInputs(sticks, this);
-
-    // 2. Clean FBL angular velocity & attitude solver
     this.attitude.step(this, cmd, this, dt);
 
-    // 3. Clean rotor thrust, inflow damping, & autorotation solver
     const aero = this.rotor.step(this, cmd, this, windMph, terrainSlope(this.x, this.z), dt);
     this.localWindMph = aero.localWindMph;
     this.airspeed = aero.airspeed;
@@ -142,7 +141,8 @@ export class HeliPhysics {
       this.rpm = Math.max(0, Math.min(2850, this.rpm + aero.netAutoRpmRate * dt));
     }
 
-    const verticalLift = aero.verticalLiftAccel;
+    const totalMass = HELI_700.MASS + Math.max(0, Number(this.payloadMass) || 0);
+    const verticalLift = aero.forceWorld[1] / totalMass;
     if (this.grounded && verticalLift <= ENV.G) {
       this.vx = 0;
       this.vy = 0;
@@ -154,9 +154,9 @@ export class HeliPhysics {
     }
 
     this.grounded = false;
-    this.vx += (aero.forceWorld[0] / HELI_700.MASS) * dt;
-    this.vy += (aero.forceWorld[1] / HELI_700.MASS - ENV.G) * dt;
-    this.vz += (aero.forceWorld[2] / HELI_700.MASS) * dt;
+    this.vx += (aero.forceWorld[0] / totalMass) * dt;
+    this.vy += (aero.forceWorld[1] / totalMass - ENV.G) * dt;
+    this.vz += (aero.forceWorld[2] / totalMass) * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.z += this.vz * dt;
@@ -166,6 +166,7 @@ export class HeliPhysics {
     const pilotGroundY = terrainHeight(this.pilotPos.x, this.pilotPos.z);
     if (Math.hypot(pdx, pdz) < 1.15 && this.y >= pilotGroundY && this.y <= pilotGroundY + 2.15) {
       this.crashed = true;
+      this.payloadMass = 0;
       this.rpm = 0;
       this.vx = 0;
       this.vy = 0;
