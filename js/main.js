@@ -20,6 +20,7 @@ import { initWelcomePigeon } from './ui/welcomePigeon.js';
 
 const STATIONS = {
   gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
+  chmc: { label: 'CHMC, WA', lat: 47.905, lon: -122.1352 },
   monument_valley: { label: 'Monument Valley, UT/AZ', lat: 36.99, lon: -110.10 },
   sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
   everest: { label: 'Hillary Step, Everest', lat: 27.99, lon: 86.92 },
@@ -152,6 +153,11 @@ let crashResetAt = 0;
 function resetFlight() {
   crashResetAt = 0;
   heli.reset();
+  if (typeof input !== 'undefined') input.syncSwitchesNow();
+  if (heli.hold) {
+    heli.rpm = 0;
+    heli.spoolRate = 0.58;
+  }
   renderer.resetCamera(heli);
   updateHoldUi();
 }
@@ -176,7 +182,7 @@ function setHold(next, bailout = true) {
       resetFlight();
       return;
     }
-    heli.hold = val; if (val) { heli.bailout = Boolean(bailout); } else { heli.spoolRate = heli.bailout ? 37.5 : 4.25; heli.bailout = false; }
+    heli.hold = val; if (val) { heli.bailout = Boolean(bailout); } else { heli.spoolRate = heli.bailout ? 2.75 : 0.58; heli.bailout = false; }
     updateHoldUi();
   }
 }
@@ -369,6 +375,7 @@ function frame(now) {
   accumulator += frameDt;
 
   const hasPad = Boolean(input.getActiveGamepad());
+  if (hasPad && !input._initialPadSynced) { input._initialPadSynced = true; input.syncSwitchesNow(); if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; } }
   const useTouch = !hasPad && touchSticks.isActive();
   const rawSticks = useTouch ? touchSticks.getSticks() : input.poll(frameDt);
   const sticks = piroDemo.step(frameDt, heli, cfg, rawSticks);

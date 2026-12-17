@@ -32,7 +32,7 @@ export const Q = {
   }
 };
 
-const VALID_REGIONS = new Set(['gorge', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench']);
+const VALID_REGIONS = new Set(['gorge', 'chmc', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench']);
 let activeRegion = 'gorge';
 
 const LEGACY_MAP = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };

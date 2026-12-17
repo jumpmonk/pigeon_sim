@@ -44,6 +44,29 @@ export class Mode2Input {
     return Math.sign(clamped) * ((mag - deadzone) / (1 - deadzone));
   }
 
+  syncSwitchesNow() {
+    const pad = this.getActiveGamepad();
+    if (!pad) return;
+    const hSlot = evaluateHoldSlot(pad, this.cfg);
+    let holdActive = false;
+    let bailoutReady = false;
+    if (hSlot >= 0) {
+      holdActive = hSlot !== 0;
+      bailoutReady = hSlot === 1;
+    } else {
+      holdActive = this.readLegacyHold(pad);
+      bailoutReady = holdActive;
+    }
+    this.prevHoldState = `${holdActive}:${bailoutReady}`;
+    this.cb.onSetHold(holdActive, bailoutReady);
+
+    const nextBankSlot = evaluateBankSlot(pad, this.cfg);
+    if (nextBankSlot !== -1) {
+      this.bankIndex = nextBankSlot;
+      this.cb.onSetBank(BANK_RPMS[this.bankIndex]);
+    }
+  }
+
   poll(dt) {
     const pad = this.getActiveGamepad();
     if (pad) {

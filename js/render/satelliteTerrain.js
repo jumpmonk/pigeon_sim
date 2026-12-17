@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 const SAT_SITES = {
   gorge: { lat: 45.6801, lon: -121.3008, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
+  chmc: { lat: 47.90500, lon: -122.13520, zoom: 15, radiusTiles: 4, baseOffset: 12.0, flatRadius: 110, elevScale: 1.05 },
   sahel: { lat: 14.4120, lon: -3.5920, zoom: 17, baseOffset: 10.0 },
   everest: { lat: 27.9862, lon: 86.9248, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
   monument_valley: { lat: 36.9885, lon: -110.0985, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
@@ -68,15 +69,23 @@ export function sampleSatelliteElevation(region, wx, wz) {
 
   const hTop = h00 * (1 - fx) + h10 * fx;
   const hBot = h01 * (1 - fx) + h11 * fx;
-  const rawElev = (hTop * (1 - fz) + hBot * fz) - site.centerElev + site.baseOffset;
+  let rawElev = ((hTop * (1 - fz) + hBot * fz) - site.centerElev) * (site.elevScale || 1.0) + site.baseOffset;
+
+  if (site.flatRadius > 0) {
+    const fieldDist = Math.hypot(wx, wz);
+    const blend = Math.max(0, Math.min(1, (fieldDist - site.flatRadius) / (site.flatRadius * 0.85)));
+    const smooth = blend * blend * (3 - 2 * blend);
+    rawElev = site.baseOffset * (1 - smooth) + rawElev * smooth;
+  }
 
   // Gently soften relief beyond the primary tile footprint so distant horizon stays natural
   const outU = rawU < 0 ? -rawU : rawU > 1 ? rawU - 1 : 0;
   const outV = rawV < 0 ? -rawV : rawV > 1 ? rawV - 1 : 0;
   const outDist = Math.hypot(outU, outV);
-  if (outDist <= 0) return rawElev;
+  const softStart = site.elevScale > 1.0 ? 0.35 : 0.0;
+  if (outDist <= softStart) return rawElev;
 
-  const fade = Math.exp(-outDist * 2.2);
+  const fade = Math.exp(-(outDist - softStart) * 2.2);
   return site.baseOffset + (rawElev - site.baseOffset) * fade;
 }
 
@@ -194,7 +203,9 @@ export async function loadSatelliteSite(region) {
     worldSpanX,
     worldSpanZ,
     centerElev,
-    baseOffset: cfg.baseOffset
+    baseOffset: cfg.baseOffset,
+    flatRadius: cfg.flatRadius || 0,
+    elevScale: cfg.elevScale || 1.0
   };
   cache.set(region, siteData);
   return siteData;

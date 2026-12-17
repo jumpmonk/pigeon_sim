@@ -145,7 +145,7 @@ export class SkyEnvironment {
     u.uMid.value.set(isDay ? '#6ba8ec' : '#0e1522'); u.uHorizon.value.set(isDay ? '#b9daf8' : '#162030');
     u.uGround.value.set(isDay ? '#64748b' : '#090c12');
     this.scene.background = new THREE.Color(isDay ? '#b9daf8' : '#0c1017');
-    const dayFog = this.region === 'everest' ? 0.00009 : this.region === 'gorge' ? 0.00014 : 0.00035;
+    const dayFog = (this.region === 'everest' || this.region === 'chmc') ? 0.00009 : this.region === 'gorge' ? 0.00014 : 0.00035;
     this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? dayFog : 0.0020);
     hemiLight.color.set(isDay ? '#e0f2fe' : '#8cb4d8'); hemiLight.groundColor.set(isDay ? '#6b5b45' : '#2c241d'); hemiLight.intensity = isDay ? 1.48 : 1.05;
     sunLight.color.set(isDay ? '#fffbeb' : '#fff3e0'); sunLight.intensity = isDay ? 2.75 : 2.0;
