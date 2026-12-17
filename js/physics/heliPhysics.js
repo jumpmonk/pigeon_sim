@@ -90,7 +90,7 @@ export class HeliPhysics {
     this.rpm = this.targetRpm;
     this.hold = false;
     this.bailout = false;
-    this.spoolRate = 0.58;
+    this.spoolRate = 28.0;
     this.collectiveDeg = 0;
     this.inducedVel = 0;
     this.payloadMass = 0;

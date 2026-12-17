@@ -150,7 +150,7 @@ function updateHoldUi() { holdBtn.textContent = heli.hold ? (heli.bailout ? 'Hol
 
 let crashResetAt = 0;
 
-function resetFlight() {
+function resetFlight(exactAlign = false) {
   crashResetAt = 0;
   heli.reset();
   if (typeof input !== 'undefined') input.syncSwitchesNow();
@@ -274,7 +274,7 @@ const input = new Mode2Input(cfg, {
   onTxStatus: (txt) => { txStatus.textContent = txt; },
   onToggleHold: () => setHold(!heli.hold),
   onSetHold: (v, b) => setHold(v, b),
-  onReset: resetFlight,
+  onReset: (exactAlign = false) => resetFlight(exactAlign),
   onToggleAudio: toggleAudio,
   onToggleDrawer: () => settings.toggle(),
   onToggleCamera: toggleCameraMode,

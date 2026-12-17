@@ -141,7 +141,7 @@ export class Mode2Input {
       this.keys.add(e.code);
       if (e.repeat) return;
       if (e.code === 'Space') this.cb.onToggleHold();
-      if (e.code === 'KeyR') this.cb.onReset();
+      if (e.code === 'KeyR') this.cb.onReset(e.shiftKey);
       if (e.code === 'KeyM') this.cb.onToggleAudio();
       if (e.code === 'KeyF') this.cb.onToggleDrawer();
       if (e.code === 'KeyC') this.cb.onToggleCamera?.();
