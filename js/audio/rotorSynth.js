@@ -150,29 +150,29 @@ export class RotorSynth {
     const distAtten = 1 / (1 + Math.max(0, dist - 6) * 0.024);
 
     const pitchNorm = Math.min(1, Math.abs(heli.collectiveDeg) / 14);
-    const cyclicLoad = Math.min(1, Math.hypot(sticks.roll, sticks.pitch) * 0.8 + Math.hypot(heli.wx, heli.wz) * 0.08);
-    const load = Math.min(1, pitchNorm * 0.8 + cyclicLoad * 0.45);
+    const bodyRateLoad = heli.grounded ? 0 : Math.min(0.65, Math.hypot(heli.wx, heli.wz) * 0.065);
+    const load = Math.min(1, pitchNorm * 0.85 + bodyRateLoad);
 
+    const now = this.ctx.currentTime;
     const shiftedBpf = bpf * doppler;
 
-    this.bladeOsc.frequency.value = shiftedBpf * 2.0;
-    this.tailOsc.frequency.value = shiftedBpf * 5.0;
-    this.chopOsc.frequency.value = shiftedBpf;
+    this.bladeOsc.frequency.setTargetAtTime(shiftedBpf * 2.0, now, 0.025);
+    this.tailOsc.frequency.setTargetAtTime(shiftedBpf * 5.0, now, 0.025);
+    this.chopOsc.frequency.setTargetAtTime(shiftedBpf, now, 0.025);
 
-    // Air wash swells with blade pitch, cyclic bite, and forward airspeed
-    this.airFilter.frequency.value = (420 + load * 480 + heli.airspeed * 8.5) * doppler;
-    this.airGain.gain.value = (0.14 + load * 0.22 + Math.min(0.12, heli.airspeed * 0.005)) * Math.min(1.1, rpmNorm);
+    // Air wash swells smoothly with blade pitch, cyclic bite, and forward airspeed
+    this.airFilter.frequency.setTargetAtTime((460 + load * 140 + heli.airspeed * 7.5) * doppler, now, 0.04);
+    this.airGain.gain.setTargetAtTime((0.14 + load * 0.22 + Math.min(0.12, heli.airspeed * 0.005)) * Math.min(1.1, rpmNorm), now, 0.03);
 
-    this.shaper.frequency.value = (340 + load * 235 * rpmNorm + heli.airspeed * 2.2) * PITCH_RATIO * doppler;
-    this.shaper.Q.value = 0.90 + load * 0.20;
+    this.shaper.frequency.setTargetAtTime((360 + load * 75 * rpmNorm + heli.airspeed * 2.0) * PITCH_RATIO * doppler, now, 0.04);
+    this.shaper.Q.setTargetAtTime(0.90 + load * 0.20, now, 0.03);
 
-    // 25% reduced grit drive & 25% reduced tail whine gain
-    this.shaperDrive.gain.value = (1.10 + load * 0.40) * 0.75;
-    this.tailGain.gain.value = (heli.hold ? 0.035 : (0.12 + load * 0.12)) * 0.75;
+    this.shaperDrive.gain.setTargetAtTime((1.10 + load * 0.40) * 0.75, now, 0.03);
+    this.tailGain.gain.setTargetAtTime((heli.hold ? 0.035 : (0.12 + load * 0.12)) * 0.75, now, 0.03);
 
     const baseAmp = (0.15 + load * 0.16) * Math.min(1.1, rpmNorm);
-    this.chopCore.gain.value = baseAmp;
-    this.chopDepth.gain.value = baseAmp * (0.58 + load * 0.40);
-    this.bus.gain.value = Math.min(0.88, 0.56 * distAtten);
+    this.chopCore.gain.setTargetAtTime(baseAmp, now, 0.03);
+    this.chopDepth.gain.setTargetAtTime(baseAmp * (0.58 + load * 0.40), now, 0.03);
+    this.bus.gain.setTargetAtTime(Math.min(0.88, 0.56 * distAtten), now, 0.03);
   }
 }

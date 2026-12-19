@@ -54,9 +54,17 @@ export class AudioEngine {
       this.limiter.connect(this.ctx.destination);
 
       this.rotor = new RotorSynth(this.ctx, this.master);
+      this.musicLimiter = this.ctx.createDynamicsCompressor();
+      this.musicLimiter.threshold.setValueAtTime(-3.0, this.ctx.currentTime);
+      this.musicLimiter.knee.setValueAtTime(6, this.ctx.currentTime);
+      this.musicLimiter.ratio.setValueAtTime(10, this.ctx.currentTime);
+      this.musicLimiter.attack.setValueAtTime(0.004, this.ctx.currentTime);
+      this.musicLimiter.release.setValueAtTime(0.16, this.ctx.currentTime);
+      this.musicLimiter.connect(this.master);
+
       this.musicGate = this.ctx.createGain();
       this.musicGate.gain.value = 0;
-      this.musicGate.connect(this.master);
+      this.musicGate.connect(this.musicLimiter);
 
       this.trackGain = this.ctx.createGain();
       this.trackGain.gain.value = 0.95;
