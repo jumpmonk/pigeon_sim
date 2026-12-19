@@ -1,102 +1,226 @@
-// Flight-Controlled Real-Time Track DSP Processor (DJ Isolator Filter, Dub Echo, Stereo Pan & Tape Bend)
+import { FftAnalyzer } from './fftAnalyzer.js';
+
+function makeFuzzFaceCurve(drive = 6.5) {
+  const n = 512;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / (n - 1) - 1;
+    // Asymmetric germanium/silicon clipping: rich even + odd harmonics with warm compression
+    const clipped = x >= 0
+      ? Math.tanh(x * drive)
+      : Math.tanh(x * (drive * 0.72)) * 0.88;
+    curve[i] = clipped / Math.tanh(drive);
+  }
+  return curve;
+}
+
+// Hendrix Pedalboard: FFT-Locked CryBaby Auto-Wah + Silicon Fuzz Face + Tempo-Synced Slapback
 export class TrackFx {
   constructor(ctx, destination) {
     this.ctx = ctx;
+    this.fft = new FftAnalyzer(ctx);
 
-    // 1. DJ Isolator Low-Pass & High-Pass Filters
-    this.lpFilter = ctx.createBiquadFilter();
-    this.lpFilter.type = 'lowpass';
-    this.lpFilter.frequency.value = 20000;
-    this.lpFilter.Q.value = 0.8;
+    // Real-time onset/beat tracker for tempo-synced slapback
+    this.prevEnergy = 0;
+    this.lastBeatMs = 0;
+    this.beatIntervalMs = 500; // 120 BPM default until first beats lock in
 
-    this.hpFilter = ctx.createBiquadFilter();
-    this.hpFilter.type = 'highpass';
-    this.hpFilter.frequency.value = 20;
-    this.hpFilter.Q.value = 0.7;
+    this.input = ctx.createGain();
+    this.input.gain.value = 1.0;
 
-    // 2. Sub-Bass Punch EQ (driven by positive collective)
-    this.bassEq = ctx.createBiquadFilter();
-    this.bassEq.type = 'lowshelf';
-    this.bassEq.frequency.value = 110;
-    this.bassEq.gain.value = 0;
+    // 1. Clean full-spectrum dry path (100% hi-fi when sticks are centered)
+    this.dryGain = ctx.createGain();
+    this.dryGain.gain.value = 0.95;
+    this.input.connect(this.dryGain);
+    this.dryGain.connect(destination);
 
-    // 3. Stereo Panner (driven by Aileron)
+    // Feed live track into 8192-bin FFT harmonic & onset analyzer
+    this.fft.connectSource(this.input);
+
+    // 2. Axis 1 (Pitch + Collective): FFT-Locked CryBaby Auto-Wah
+    this.wahMain = ctx.createBiquadFilter();
+    this.wahMain.type = 'bandpass';
+    this.wahMain.frequency.value = 580;
+    this.wahMain.Q.value = 3.8;
+
+    this.wahHarm = ctx.createBiquadFilter();
+    this.wahHarm.type = 'bandpass';
+    this.wahHarm.frequency.value = 1160;
+    this.wahHarm.Q.value = 4.6;
+
+    this.harmGain = ctx.createGain();
+    this.harmGain.gain.value = 0.65;
+
+    this.wahBoost = ctx.createGain();
+    this.wahBoost.gain.value = 4.2;
+
+    this.wahWet = ctx.createGain();
+    this.wahWet.gain.value = 0;
+
+    // 3. Axis 2 (Aileron / Roll): Band-Conditioned Silicon Fuzz Face
+    this.fuzzPreHp = ctx.createBiquadFilter();
+    this.fuzzPreHp.type = 'highpass';
+    this.fuzzPreHp.frequency.value = 175; // keeps sub-bass clean so fuzz never turns muddy
+
+    this.fuzzDrive = ctx.createGain();
+    this.fuzzDrive.gain.value = 1.2;
+
+    this.fuzzShaper = ctx.createWaveShaper();
+    this.fuzzShaper.curve = makeFuzzFaceCurve(6.8);
+    this.fuzzShaper.oversample = '2x';
+
+    this.fuzzCabinetLp = ctx.createBiquadFilter();
+    this.fuzzCabinetLp.type = 'lowpass';
+    this.fuzzCabinetLp.frequency.value = 3400; // Marshall cab roll-off tames harsh fizz
+
+    this.fuzzWet = ctx.createGain();
+    this.fuzzWet.gain.value = 0;
+
+    // Stereo effect bus (feeds panner + tempo-synced slapback)
+    this.fxBus = ctx.createGain();
+    this.fxBus.gain.value = 1.0;
+
     this.panner = ctx.createStereoPanner();
     this.panner.pan.value = 0;
 
-    // 4. Dub Tape Echo Send (driven by Elevator & Inverted Flight)
-    this.delay = ctx.createDelay(1.5);
-    this.delay.delayTime.value = 0.34;
-    this.feedback = ctx.createGain();
-    this.feedback.gain.value = 0.38;
-    this.delayFilter = ctx.createBiquadFilter();
-    this.delayFilter.type = 'lowpass';
-    this.delayFilter.frequency.value = 2400;
-    this.wetGain = ctx.createGain();
-    this.wetGain.gain.value = 0;
+    // 4. Axis 3 (Rudder / Yaw + Inverted/Hold): Tempo-Synced Slapback & Tape Echo
+    this.slapDelay = ctx.createDelay(1.5);
+    this.slapDelay.delayTime.value = 0.145;
 
-    this.delay.connect(this.delayFilter);
-    this.delayFilter.connect(this.feedback);
-    this.feedback.connect(this.delay);
-    this.delayFilter.connect(this.wetGain);
-    this.wetGain.connect(this.panner);
+    this.slapFeedback = ctx.createGain();
+    this.slapFeedback.gain.value = 0.22;
 
-    // Dry + Wet Signal Chain
-    this.input = this.lpFilter;
-    this.lpFilter.connect(this.hpFilter);
-    this.hpFilter.connect(this.bassEq);
-    this.bassEq.connect(this.panner);
-    this.bassEq.connect(this.delay);
+    this.slapTone = ctx.createBiquadFilter();
+    this.slapTone.type = 'bandpass';
+    this.slapTone.frequency.value = 1650;
+    this.slapTone.Q.value = 0.7;
+
+    this.slapWet = ctx.createGain();
+    this.slapWet.gain.value = 0;
+
+    // Routing: Wah -> fxBus
+    this.input.connect(this.wahMain);
+    this.input.connect(this.wahHarm);
+    this.wahMain.connect(this.wahBoost);
+    this.wahHarm.connect(this.harmGain);
+    this.harmGain.connect(this.wahBoost);
+    this.wahBoost.connect(this.wahWet);
+    this.wahWet.connect(this.fxBus);
+
+    // Routing: Fuzz Face -> fxBus
+    this.input.connect(this.fuzzPreHp);
+    this.fuzzPreHp.connect(this.fuzzDrive);
+    this.fuzzDrive.connect(this.fuzzShaper);
+    this.fuzzShaper.connect(this.fuzzCabinetLp);
+    this.fuzzCabinetLp.connect(this.fuzzWet);
+    this.fuzzWet.connect(this.fxBus);
+
+    // Routing: fxBus -> Panner -> Destination + Tempo Slapback
+    this.fxBus.connect(this.panner);
     this.panner.connect(destination);
+
+    this.input.connect(this.slapDelay);
+    this.fxBus.connect(this.slapDelay);
+    this.slapDelay.connect(this.slapTone);
+    this.slapTone.connect(this.slapFeedback);
+    this.slapFeedback.connect(this.slapDelay);
+    this.slapTone.connect(this.slapWet);
+    this.slapWet.connect(destination);
   }
 
-  update(heli, sticks, trackEl) {
+  snapHzToHarmony(rawHz, pool) {
+    const rawMidi = 69 + 12 * Math.log2(Math.max(55, rawHz) / 440);
+    const oct = Math.floor(rawMidi / 12) * 12;
+    let bestMidi = Math.round(rawMidi);
+    let bestDist = Infinity;
+
+    for (let o = -12; o <= 12; o += 12) {
+      for (let i = 0; i < pool.length; i++) {
+        const cand = oct + o + pool[i];
+        const dist = Math.abs(cand - rawMidi);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestMidi = cand;
+        }
+      }
+    }
+    return 440 * Math.pow(2, (bestMidi - 69) / 12);
+  }
+
+  trackTempo(energy) {
+    const nowMs = performance.now();
+    const flux = energy - this.prevEnergy;
+    this.prevEnergy = energy;
+
+    // Detect rhythmic transient peaks spaced by valid musical beat intervals (380ms..860ms -> 70..158 BPM)
+    if (flux > 0.045 && energy > 0.18) {
+      const delta = nowMs - this.lastBeatMs;
+      if (delta >= 380 && delta <= 860) {
+        this.beatIntervalMs = this.beatIntervalMs * 0.78 + delta * 0.22;
+        this.lastBeatMs = nowMs;
+      } else if (delta > 860) {
+        this.lastBeatMs = nowMs;
+      }
+    }
+    return this.beatIntervalMs / 1000; // beat duration in seconds
+  }
+
+  update(heli, sticks = { col: 0, yaw: 0, pitch: 0, roll: 0 }, _trackPlayer = null, scaleId = '') {
     const now = this.ctx.currentTime;
-
-    // 1. Collective & Throttle Hold -> Isolator Filter & Bass Boost
-    if (heli.hold) {
-      // Autorotation dub breakdown: muffled low-pass + lush echo
-      this.lpFilter.frequency.setTargetAtTime(420, now, 0.06);
-      this.lpFilter.Q.setTargetAtTime(2.6, now, 0.06);
-      this.hpFilter.frequency.setTargetAtTime(20, now, 0.05);
-      this.bassEq.gain.setTargetAtTime(3.0, now, 0.06);
-    } else if (sticks.col < -0.08) {
-      // Negative collective -> smooth low-pass sweep down to 240 Hz
-      const norm = Math.min(1, (-sticks.col - 0.08) / 0.92);
-      const cutoff = 20000 * Math.pow(240 / 20000, norm);
-      this.lpFilter.frequency.setTargetAtTime(cutoff, now, 0.035);
-      this.lpFilter.Q.setTargetAtTime(0.8 + norm * 3.2, now, 0.05);
-      this.hpFilter.frequency.setTargetAtTime(20, now, 0.04);
-      this.bassEq.gain.setTargetAtTime(norm * 4.5, now, 0.05);
-    } else if (sticks.col > 0.08) {
-      // Positive collective -> full clarity + sub-bass punch + slight high-pass tighten at extremes
-      const norm = Math.min(1, (sticks.col - 0.08) / 0.92);
-      this.lpFilter.frequency.setTargetAtTime(20000, now, 0.04);
-      this.lpFilter.Q.setTargetAtTime(0.8, now, 0.05);
-      this.hpFilter.frequency.setTargetAtTime(20 + Math.pow(norm, 2.2) * 180, now, 0.04);
-      this.bassEq.gain.setTargetAtTime(norm * 5.0, now, 0.05);
-    } else {
-      this.lpFilter.frequency.setTargetAtTime(20000, now, 0.04);
-      this.lpFilter.Q.setTargetAtTime(0.8, now, 0.05);
-      this.hpFilter.frequency.setTargetAtTime(20, now, 0.04);
-      this.bassEq.gain.setTargetAtTime(0, now, 0.05);
+    if (scaleId === 'chopin_nocturne') {
+      this.wahWet.gain.setTargetAtTime(0, now, 0.05);
+      this.fuzzWet.gain.setTargetAtTime(0, now, 0.05);
+      this.dryGain.gain.setTargetAtTime(0.96, now, 0.05);
+      this.panner.pan.setTargetAtTime(0, now, 0.05);
+      const isLongEcho = !heli.upright || heli.hold;
+      this.slapDelay.delayTime.setTargetAtTime(0.32, now, 0.08);
+      this.slapFeedback.gain.setTargetAtTime(0.24, now, 0.08);
+      this.slapWet.gain.setTargetAtTime(isLongEcho ? (heli.hold ? 0.22 : 0.14) : 0, now, 0.08);
+      return;
     }
+    const harmonic = this.fft.update();
+    const beatSec = this.trackTempo(harmonic.energy);
 
-    // 2. Right Stick Aileron -> Stereo Panorama
-    this.panner.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, sticks.roll * 0.85)), now, 0.04);
+    const pitchMag = Math.abs(sticks.pitch);
+    const rollMag = Math.abs(sticks.roll);
+    const yawMag = Math.abs(sticks.yaw);
+    const colMag = Math.abs(sticks.col);
 
-    // 3. Right Stick Elevator & Inverted Attitude -> Dub Echo Throw
-    const elevMag = Math.abs(sticks.pitch);
-    const invBonus = heli.upright ? 0 : 0.22;
-    const holdBonus = heli.hold ? 0.35 : 0;
-    const wet = Math.min(0.62, (elevMag > 0.12 ? (elevMag - 0.12) * 0.58 : 0) + invBonus + holdBonus);
-    this.wetGain.gain.setTargetAtTime(wet, now, 0.05);
-    this.feedback.gain.setTargetAtTime(heli.hold ? 0.52 : 0.36 + elevMag * 0.18, now, 0.06);
+    // 1. Elevator + Collective -> FFT-Locked CryBaby Auto-Wah
+    const wahMotion = Math.min(1, pitchMag * 0.95 + colMag * 0.55);
+    const normSweep = Math.max(0, Math.min(1, 0.45 + sticks.pitch * 0.42 + sticks.col * 0.28));
+    const rawCenterHz = 260 * Math.pow(9.2, normSweep);
+    const tunedHz = this.snapHzToHarmony(rawCenterHz, harmonic.activePitchClasses);
 
-    // 4. Left Stick Rudder -> Subtle Vinyl / Tape Pitch & Speed Bend (±8%)
-    if (trackEl && typeof trackEl.setPlaybackRate === "function") {
-      const targetRate = Math.abs(sticks.yaw) > 0.08 ? 1.0 + sticks.yaw * 0.08 : 1.0;
-      trackEl.setPlaybackRate(targetRate);
-    }
+    this.wahMain.frequency.setTargetAtTime(tunedHz, now, 0.024);
+    this.wahMain.Q.setTargetAtTime(3.2 + wahMotion * 4.0, now, 0.035);
+    const upperRatio = heli.upright ? 1.5 : 2.0; // 5th upright, octave-up Octavia bite inverted
+    this.wahHarm.frequency.setTargetAtTime(Math.min(4800, tunedHz * upperRatio), now, 0.028);
+
+    const wahAmt = wahMotion > 0.06 ? Math.min(0.82, (wahMotion - 0.06) * 0.92) : 0;
+    this.wahWet.gain.setTargetAtTime(wahAmt, now, 0.035);
+
+    // 2. Aileron (Roll) -> Silicon Fuzz Face bloom
+    const fuzzAmt = rollMag > 0.08 ? Math.min(0.48, Math.pow((rollMag - 0.08) / 0.92, 1.15) * 0.48) : 0;
+    this.fuzzDrive.gain.setTargetAtTime(1.1 + rollMag * 2.4, now, 0.035);
+    this.fuzzWet.gain.setTargetAtTime(fuzzAmt, now, 0.04);
+
+    // Duck dry track proportionally so Fuzz + Wah punch cleanly without clipping the master limiter
+    const totalFx = Math.min(1, wahAmt * 0.65 + fuzzAmt * 0.95);
+    this.dryGain.gain.setTargetAtTime(0.95 - totalFx * 0.58, now, 0.045);
+
+    this.panner.pan.setTargetAtTime(Math.max(-0.75, Math.min(0.75, sticks.roll * 0.75)), now, 0.04);
+
+    // 3. Rudder (Yaw) + Inverted/Hold -> Tempo-Synced 1/16th Slapback (or Dotted-8th Tape Echo)
+    const isLongEcho = !heli.upright || heli.hold;
+    const targetDelaySec = isLongEcho
+      ? Math.min(0.75, beatSec * 0.75) // Dotted-eighth echo when inverted or in autorotation
+      : Math.max(0.08, Math.min(0.24, beatSec * 0.25)); // Tight 16th-note slapback in upright flight
+
+    this.slapDelay.delayTime.setTargetAtTime(targetDelaySec, now, 0.06);
+    this.slapFeedback.gain.setTargetAtTime(isLongEcho ? 0.38 : 0.18 + yawMag * 0.14, now, 0.06);
+
+    const slapAmt = Math.min(0.52, (yawMag > 0.08 ? (yawMag - 0.08) * 0.46 : 0) + (!heli.upright ? 0.20 : 0) + (heli.hold ? 0.28 : 0));
+    this.slapWet.gain.setTargetAtTime(slapAmt, now, 0.05);
   }
 }

@@ -184,7 +184,7 @@ export class AudioEngine {
       return;
     }
 
-    if (isBufferTrack) this.trackFx.update(heli, sticks, this.trackPlayer);
+    if (isBufferTrack) this.trackFx.update(heli, sticks, this.trackPlayer, this.scaleId);
     else if (this.scaleId === 'seaboard_chromatic') this.seaboard.update(heli, sticks);
     else if (this.scaleId === 'monk_everything') this.monk.update(heli, sticks);
     else if (this.scaleId === 'blues_elvin') this.blues.update(heli, sticks);
