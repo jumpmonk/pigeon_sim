@@ -96,6 +96,7 @@ export class SkyEnvironment {
 
   setRegion(region, hemiLight, sunLight) {
     this.region = region || 'gorge';
+    this.cloudLayer.setRegion(this.region);
     this.setMode(this.mode, hemiLight, sunLight);
   }
 
@@ -152,7 +153,7 @@ export class SkyEnvironment {
     this.sunSprite.visible = isDay; this.cloudLayer.setVisible(isDay, this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
   }
 
-  updateCameraFade(camPos) { this.cloudLayer.updateCameraFade(camPos); if (camPos) { this.skyDome.position.copy(camPos); if (this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800); } }
+  updateCameraFade(camPos, heliY = null) { this.cloudLayer.updateCameraFade(camPos, heliY); if (camPos) { this.skyDome.position.copy(camPos); if (this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800); } }
 
   update(pilotX, pilotZ, windMph, dt, heli = null) {
     const heliX = heli?.x ?? pilotX, heliZ = heli?.z ?? pilotZ;

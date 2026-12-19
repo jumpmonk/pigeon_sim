@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import * as THREE from 'three';
+import { PilotCamera } from '../js/render/pilotCamera.js';
 import { Q, terrainHeight, terrainNormal, setTerrainRegion, getWindShearFactor } from '../js/core/math.js';
 import { setLaunchPad } from '../js/core/launchPad.js';
 import { HeliPhysics } from '../js/physics/heliPhysics.js';
@@ -79,5 +81,76 @@ describe('6-DOF FBL Flight Dynamics Invariants', () => {
     expect(pos.yaw).toBeCloseTo(-neg.yaw, 8);
     expect(pos.pitch).toBeCloseTo(-neg.pitch, 8);
     expect(pos.roll).toBeCloseTo(-neg.roll, 8);
+  });
+});
+
+describe('Pilot Stand Camera High-Altitude Stability', () => {
+  it('keeps horizon completely level without pivoting during high-altitude autos out in front', () => {
+    setTerrainRegion('gorge');
+    setLaunchPad(15, -18, 2.55);
+    const pilotCam = new PilotCamera();
+    pilotCam.reset();
+    const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.4, 14000);
+
+    const dt = 1 / 60;
+    let maxRollDeg = 0;
+    let maxFrameJumpDeg = 0;
+    const prevQuat = new THREE.Quaternion();
+
+    // Climb to 90m high while 25m out in front (~74.5 deg elevation) and drift laterally
+    for (let i = 0; i < 240; i++) {
+      const tSec = i * dt;
+      const heli = {
+        x: pilotCam.pilotPos.x + 25 + Math.sin(tSec * 1.4) * 6,
+        y: pilotCam.pilotPos.y + 90,
+        z: pilotCam.pilotPos.z + Math.cos(tSec * 1.1) * 6
+      };
+      pilotCam.update(camera, heli, dt, 1.0);
+
+      // Measure horizon roll relative to world up
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      const rollDeg = Math.abs(Math.asin(Math.max(-1, Math.min(1, right.y)))) * (180 / Math.PI);
+      maxRollDeg = Math.max(maxRollDeg, rollDeg);
+
+      if (i > 0) {
+        const jumpDeg = prevQuat.angleTo(camera.quaternion) * (180 / Math.PI);
+        maxFrameJumpDeg = Math.max(maxFrameJumpDeg, jumpDeg);
+      }
+      prevQuat.copy(camera.quaternion);
+    }
+
+    expect(maxRollDeg).toBeLessThan(0.01);
+    expect(maxFrameJumpDeg).toBeLessThan(1.5);
+  });
+
+  it('transits directly overhead across the 90-deg zenith smoothly without gimbal flip discontinuities', () => {
+    setTerrainRegion('gorge');
+    setLaunchPad(15, -18, 2.55);
+    const pilotCam = new PilotCamera();
+    pilotCam.reset();
+    const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.4, 14000);
+
+    const dt = 1 / 60;
+    let maxFrameJumpDeg = 0;
+    const prevQuat = new THREE.Quaternion();
+
+    // Fly directly over the pilot stand from +16m to -16m at 90m altitude
+    for (let i = 0; i <= 240; i++) {
+      const frac = i / 240;
+      const heli = {
+        x: pilotCam.pilotPos.x + (16 - frac * 32),
+        y: pilotCam.pilotPos.y + 90,
+        z: pilotCam.pilotPos.z + 0.4
+      };
+      pilotCam.update(camera, heli, dt, 1.0);
+
+      if (i > 0) {
+        const jumpDeg = prevQuat.angleTo(camera.quaternion) * (180 / Math.PI);
+        maxFrameJumpDeg = Math.max(maxFrameJumpDeg, jumpDeg);
+      }
+      prevQuat.copy(camera.quaternion);
+    }
+
+    expect(maxFrameJumpDeg).toBeLessThan(3.2);
   });
 });

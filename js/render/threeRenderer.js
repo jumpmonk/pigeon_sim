@@ -117,7 +117,7 @@ export class ThreeRenderer {
     }
 
     if (heli.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
-    this.sky.updateCameraFade(this.camera.position);
+    this.sky.updateCameraFade(this.camera.position, heli.y);
     this.renderer.render(this.scene, this.camera);
   }
 }
