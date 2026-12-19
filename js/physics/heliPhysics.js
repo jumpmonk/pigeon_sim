@@ -146,7 +146,7 @@ export class HeliPhysics {
     this.localWindMph = aero.localWindMph;
     this.airspeed = aero.airspeed;
 
-    if (!this.hold) {
+    if (!this.hold || !this.isHeliModel) {
       this.rpm = Math.max(0, Math.min(2850, this.rpm + (this.targetRpm - this.rpm) * (this.spoolRate || 28.0) * dt));
     } else {
       this.rpm = Math.max(0, Math.min(2850, this.rpm + aero.netAutoRpmRate * dt));

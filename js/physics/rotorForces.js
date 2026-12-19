@@ -49,6 +49,32 @@ export class RotorForces {
     const vPlaneZ = vBody[2];
     const edgewiseSpeed = Math.hypot(vPlaneX, vPlaneZ);
 
+    const qDyn = 0.5 * ENV.RHO * airspeed;
+
+    // Creature gliding aerodynamics on Throttle Hold (birds/dragonfly/dolphin soar instead of autorotating)
+    if (!heli.isHeliModel && heli.hold && !heli.grounded) {
+      const noseWorld = Q.rotateVec(heli.q, Array.of(1, 0, 0));
+      const fwdAirspeed = Math.max(0, relVx * noseWorld[0] + relVy * noseWorld[1] + relVz * noseWorld[2]);
+      const effectiveSpeed = Math.max(fwdAirspeed, airspeed * 0.65);
+      const speedNorm = Math.min(1.35, effectiveSpeed / 11.5);
+      const trimLift = 1.0 + cmd.col * 0.28 + cmd.pitch * 0.22;
+      const glideLiftN = HELI_700.MASS * ENV.G * (0.84 + 0.24 * speedNorm) * Math.max(0.45, trimLift);
+      const glideDragCoeff = 0.08 + Math.max(0, cmd.pitch) * 0.14;
+      const glideForceBody = Array.of(
+        -vPlaneX * (0.35 + glideDragCoeff * airspeed) - qDyn * HELI_700.DRAG_AREA_X * vBody[0],
+        glideLiftN - vAxial * 3.8 - qDyn * (HELI_700.DRAG_AREA_Y * 0.45) * vBody[1],
+        -vPlaneZ * (1.2 + glideDragCoeff * airspeed) - qDyn * HELI_700.DRAG_AREA_Z * vBody[2]
+      );
+      const glideWorld = Q.rotateVec(heli.q, glideForceBody);
+      return {
+        localWindMph,
+        airspeed,
+        forceWorld: glideWorld,
+        netAutoRpmRate: 0,
+        verticalLiftAccel: glideWorld[1] / HELI_700.MASS
+      };
+    }
+
     // 3. Rotor tip speed & strictly symmetric induced inflow (zero sign/lag traps)
     const omega = (heli.rpm * 2 * Math.PI) / 60;
     const vTip = Math.max(6, omega * HELI_700.ROTOR_RADIUS);
@@ -120,7 +146,6 @@ export class RotorForces {
     const hoverCushion = (3.6 + Math.max(0, 1 - cyclicMag / 0.25) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
     const hForceCoeff = physicalHForce + hoverCushion;
 
-    const qDyn = 0.5 * ENV.RHO * airspeed;
     const forceBody = Array.of(
       totalThrustN * Math.sin(diskTiltX) - vPlaneX * hForceCoeff - qDyn * HELI_700.DRAG_AREA_X * vBody[0],
       totalThrustN * Math.cos(diskTiltX) * Math.cos(diskTiltZ) - qDyn * HELI_700.DRAG_AREA_Y * vBody[1],

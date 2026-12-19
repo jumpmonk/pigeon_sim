@@ -3,6 +3,8 @@ import { sampleThermalUpdraft } from '../physics/thermals.js';
 
 export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   if (!rig) return;
+  const smoothPos = (v, eps = 0.28) => 0.5 * (v + Math.hypot(v, eps) - eps);
+  const smoothNeg = (v, eps = 0.28) => 0.5 * (v - Math.hypot(v, eps) + eps);
   const safeDt = Math.min(0.05, Math.max(0.001, dt));
   const inAir = !heli.grounded && !heli.crashed;
   const colNorm = Math.max(-1, Math.min(1, (heli.collectiveDeg || 0) / 15));
@@ -33,7 +35,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const isUpright = heli.upright !== false;
   const effCol = isUpright ? colNorm : -colNorm;
   const colDrive = Math.max(0, (effCol + 0.30) / 1.30);
-  const hoverPowerBoost = inAir && speed < 4.5 && effCol > 0.08 ? (1 - speed / 4.5) * 0.85 : 0;
+  const hoverPowerBoost = inAir && speed < 4.5 && effCol > 0.15 ? (1 - speed / 4.5) * Math.min(1, (effCol - 0.15) / 0.25) * 0.55 : 0;
   const climbBurstBoost = Math.max(0, (effCol - 0.38) / 0.62) * 1.35;
   const horizSpeed = Math.hypot(heli.vx || 0, heli.vz || 0);
   const translateTempoScale = inAir ? (1.0 - 0.36 * Math.min(1, horizSpeed / 14.0)) : 1.0;
@@ -49,22 +51,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const phase = rig.flapPhase;
 
   // Forward-speed soaring envelope: ride momentum in a glide up to colNorm <= +0.18 when not climbing hard
-  const vy = heli.vy || 0;
-  const speedGlide = inAir && speed > 4.8 && effCol <= 0.18 && (isUpright ? vy < 1.1 : vy > -1.1);
-
-  // Intermittent flap-glide rhythm in powered forward cruise (colNorm 0.18..0.44): glide first (~3.8s), then 3-4 crisp beats (~1.4s)
-  const inCruiseBand = inAir && !heli.hold && speed > 4.8 && effCol > 0.18 && effCol <= 0.44 && Math.abs(vy) < 2.2 && therm < 0.25 && stoop < 0.2;
-  let burstGlide = false;
-  if (inCruiseBand) {
-    rig.burstClock = ((rig.burstClock || 0) + safeDt) % 5.2;
-    // Glide first on forward airspeed (0..3.8s), then execute a brief 1.4s power burst (3.8..5.2s)
-    burstGlide = rig.burstClock < 3.8;
-  } else {
-    rig.burstClock = 0;
-  }
-
-  // Wider glide envelope: Throttle Hold, negative collective, forward-speed cruise glide, thermals, or intermittent glide phase
-  const isGliding = inAir && (heli.hold || effCol < -0.14 || speedGlide || therm > 0.25 || burstGlide);
+  const isGliding = inAir && (heli.hold || effCol < -0.25 || (therm > 0.45 && speed > 6.5 && effCol < 0.08));
   const targetGlide = isGliding ? 1.0 : 0.0;
   rig.glideBlend = (rig.glideBlend ?? targetGlide) + (targetGlide - (rig.glideBlend ?? targetGlide)) * (1 - Math.exp(-safeDt * (isGliding ? 5.5 : 8.5)));
   const glide = rig.glideBlend;
@@ -81,14 +68,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const slowSplay = inAir ? Math.max(0, Math.min(1, (10.0 - speed) / 8.5)) * (1 - fold) * (1 - stoop) : 0;
 
   // 1. Asymmetric Wingbeat Phase (~58% power downstroke, ~42% flexed recovery upstroke)
-  const rawMod = ((phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  const split = Math.PI * 1.16; // ~209 deg downstroke, ~151 deg upstroke
-  const asymPhase = rawMod < split
-    ? (rawMod / split) * Math.PI
-    : Math.PI + ((rawMod - split) / (Math.PI * 2 - split)) * Math.PI;
-
-  // Angular velocity derivative: cos(asymPhase) > 0 during downstroke, < 0 during upstroke
-  const strokeVel = Math.cos(asymPhase);
+  const asymPhase = phase - 0.16 * Math.sin(phase);
+  const strokeVel = Math.cos(asymPhase) * (1 - 0.16 * Math.cos(phase));
   const downStroke = Math.max(0, strokeVel);   // 1 at mid-downstroke
   const upStroke = Math.max(0, -strokeVel);    // 1 at mid-upstroke
 
@@ -97,12 +78,13 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const wristLag = 0.36 * (1 - cruiseLock) + 0.14 * cruiseLock;
 
   // 2. Two-jointed whip in hover -> unified whole-wing rowing stroke at distance speed
-  const powerAmp = (0.46 + colDrive * 0.62 + (hoverPowerBoost + climbBurstBoost) * 0.10) * (1.0 - cruiseLock * 0.22);
-  const flapAmp = powerAmp * (1 - glide) + 0.015 * glide;
+  const powerAmp = (0.58 + colDrive * 0.56 + (hoverPowerBoost + climbBurstBoost) * 0.10) * (1.0 - cruiseLock * 0.18);
+  const flapAmp = powerAmp * (1 - glide);
   const innerWave = Math.sin(asymPhase);
   const wristWave = Math.sin(asymPhase - wristLag);
   const wristVel = Math.cos(asymPhase - wristLag);
-  const upRecover = Math.max(0, -wristVel);    // Peaks during hand-wing recovery upstroke
+  const downWrist = smoothPos(wristVel);
+  const upRecover = smoothPos(-wristVel);    // Peaks during hand-wing recovery upstroke
 
   // Slow-flight / hover boosts pronation-supination & stroke plane tilt; fast cruise flattens stroke
   const slowFactor = inAir ? Math.max(0.25, Math.min(1.15, 1.15 - speed / 18.0)) : 0.4;
@@ -123,7 +105,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
     // 3. Elliptical Rowing Trajectory: sweep forward (-w.side) on power downstroke, aft (+w.side) on recovery
     // Note: for left wing (side = -1), -w.side = +1 (+Y rotation swings wing FORWARD toward +X nose)
     const rowSweepInner = -w.side * (innerWave * flapAmp * 0.32 * slowFactor) * activeFlap;
-    const wristAftBase = -w.side * (isGliding ? 0.18 : 0.10);
+    const wristAftBase = -w.side * (0.10 + glide * 0.08);
     // Flex carpal wrist backward during upstroke recovery to slash drag, extend forward on downstroke
     const foldGain = 0.28 * (1 - cruiseLock) + 0.10 * cruiseLock;
     const wristRecoveryFold = w.side * (upRecover * flapAmp * foldGain + Math.max(0, -wristWave) * (0.14 * (1 - cruiseLock) + 0.04 * cruiseLock)) * activeFlap;
@@ -135,17 +117,15 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
     const outerTwist = (-Math.max(0, wristVel) * 0.54 + upRecover * 0.36) * biteAuthority * activeFlap;
 
     // Shallow inner humerus excursion vs. deep sweeping outer hand-wing
-    const innerUp = Math.max(0, innerWave) * 0.68;
-    const innerDown = Math.min(0, innerWave) * 0.28;
+    const innerUp = smoothPos(innerWave) * 0.76;
+    const innerDown = smoothNeg(innerWave) * 0.58;
     const innerAsym = innerUp + innerDown;
     const baseFlyPx = w.side * (innerAsym * flapAmp) + rollDihedral + gullArch;
     const baseFlyPy = pitchSweep + (isGliding ? w.side * 0.08 : 0.0) - w.side * therm * 0.04 + rowSweepInner;
     const baseFlyPz = 0.04 + pitchAoa + rollFeather + thermalCamberAoa + innerTwist;
 
-    const outerUp = Math.max(0, wristWave) * 0.34;
-    const outerDown = Math.min(0, wristWave) * (1.28 * (1 - cruiseLock * 0.25));
-    const outerAsym = outerUp + outerDown;
-    const baseFlyOx = w.side * (outerAsym * flapAmp) - rollCmd * 0.12 + gullDroop * (1 - Math.max(0, wristWave) * 0.85);
+    const outerStroke = (wristWave * 0.36 - 0.05 * Math.cos(2 * (asymPhase - wristLag))) * flapAmp;
+    const baseFlyOx = w.side * outerStroke - rollCmd * 0.12 + gullDroop * (0.42 + 0.58 * glide);
     const baseFlyOy = wristAftBase + wristRecoveryFold + wristDownExtend;
     const baseFlyOz = pitchAoa * 0.7 + rollFeather * 0.75 + thermalWristCup + outerTwist;
 
@@ -175,11 +155,13 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
       0.095 - fold * 0.014,
       w.side * (0.105 - fold * 0.028)
     );
+    w.pivot.rotation.order = 'YZX';
     w.pivot.rotation.set(
       flyPx * (1 - fold) + foldPx * fold,
       flyPy * (1 - fold) + foldPy * fold,
       flyPz * (1 - fold) + foldPz * fold
     );
+    w.outerPivot.rotation.order = 'YZX';
     w.outerPivot.rotation.set(
       flyOx * (1 - fold) + foldOx * fold,
       flyOy * (1 - fold) + foldOy * fold,
@@ -187,12 +169,9 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
     );
 
     if (w.tipBone) {
-      // Aeroelastic upward tip bend during power downstroke, relaxed/drooping on upstroke
-      const downBend = Math.max(0, wristVel) * (flapAmp * 0.28 + biteAuthority * 0.22);
-      const upWhip = upRecover * flapAmp * 0.22;
-      const tipArch = -w.side * (0.04 + downBend - upWhip + Math.max(0, load) * 0.16) * (1 - fold) * (1 - stoop);
-      const tipSweep = -w.side * ((isGliding ? 0.10 : 0.05) - upRecover * flapAmp * 0.24 * activeFlap) * (1 - fold) * (1 - stoop);
-      w.tipBone.rotation.set(tipArch, tipSweep, (pitchAoa * 0.3 + outerTwist * 0.45) * (1 - fold));
+      const tipArch = -w.side * (0.04 + Math.max(0, load) * 0.14) * (1 - fold) * (1 - stoop);
+      const tipSweep = -w.side * (0.05 + glide * 0.05) * (1 - fold) * (1 - stoop);
+      w.tipBone.rotation.set(tipArch, tipSweep, pitchAoa * 0.25 * (1 - fold));
     }
 
     w.primaryTips?.forEach((pItem) => {
@@ -200,7 +179,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
       const idx = pItem.idx ?? 0;
       // Primary feathers flex upward under aerodynamic load on downstroke and trail smoothly on upstroke
       const powerLoad = 0.85 + cruiseLock * 0.55;
-      const flapFlex = inAir ? (Math.max(0, wristVel) * (0.16 + idx * 0.026) * powerLoad - upRecover * (0.06 + idx * 0.010)) * activeFlap : 0;
+      const flapFlex = inAir ? (downWrist * (0.24 + idx * 0.036) * flapAmp * powerLoad - upRecover * (0.09 + idx * 0.014) * flapAmp) * activeFlap : 0;
       const loadFlex = inAir ? Math.max(0, load) * (0.16 + idx * 0.028) : 0;
       pBlade.rotation.z = (flapFlex + loadFlex) * (1 - fold) * (1 - stoop);
       if (pItem.baseYaw !== undefined) {

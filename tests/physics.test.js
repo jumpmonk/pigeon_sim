@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { PilotCamera } from '../js/render/pilotCamera.js';
+import { buildOspreyRig, updateOspreyRig } from '../js/render/ospreyModel.js';
 import { Q, terrainHeight, terrainNormal, setTerrainRegion, getWindShearFactor } from '../js/core/math.js';
 import { setLaunchPad } from '../js/core/launchPad.js';
 import { HeliPhysics } from '../js/physics/heliPhysics.js';
@@ -152,5 +153,101 @@ describe('Pilot Stand Camera High-Altitude Stability', () => {
     }
 
     expect(maxFrameJumpDeg).toBeLessThan(3.2);
+  });
+});
+
+describe('Osprey Wing Articulation Diagnostics', () => {
+  it('measures wing joint continuity and tip jerk at mid-stick collective', () => {
+    const prevDoc = globalThis.document;
+    globalThis.document = {
+      createElement: () => ({
+        width: 64,
+        height: 64,
+        getContext: () => ({
+          fillStyle: '',
+          strokeStyle: '',
+          lineWidth: 1,
+          fillRect: () => {},
+          beginPath: () => {},
+          arc: () => {},
+          fill: () => {},
+          stroke: () => {},
+          moveTo: () => {},
+          lineTo: () => {},
+          ellipse: () => {},
+          createLinearGradient: () => ({ addColorStop: () => {} })
+        })
+      })
+    };
+
+    try {
+      const rig = buildOspreyRig();
+      const dt = 1 / 60;
+      const stats = {
+        shoulderX: [],
+        wristX: [],
+        tipX: [],
+        primaryZ: []
+      };
+
+      const heli = {
+        grounded: false,
+        crashed: false,
+        hold: false,
+        upright: true,
+        collectiveDeg: 0.0,
+        rpm: 2150,
+        airspeed: 0.0,
+        agl: 15.0,
+        x: 0,
+        y: 25,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        wx: 0,
+        wy: 0,
+        wz: 0,
+        q: [1, 0, 0, 0]
+      };
+      const sticks = { col: 0, yaw: 0, pitch: 0, roll: 0 };
+
+      for (let i = 0; i < 180; i++) {
+        updateOspreyRig(rig, heli, dt, sticks);
+        if (i >= 30) {
+          stats.shoulderX.push(rig.rightWing.pivot.rotation.x);
+          stats.wristX.push(rig.rightWing.outerPivot.rotation.x);
+          stats.tipX.push(rig.rightWing.tipBone.rotation.x);
+          stats.primaryZ.push(rig.rightWing.primaryTips[0].mesh.rotation.z);
+        }
+      }
+
+      const analyze = (arr) => {
+        let min = Infinity, max = -Infinity, maxVel = 0, maxAccel = 0;
+        const vels = [];
+        for (let i = 0; i < arr.length; i++) {
+          min = Math.min(min, arr[i]);
+          max = Math.max(max, arr[i]);
+          if (i > 0) {
+            const v = (arr[i] - arr[i - 1]) / dt;
+            vels.push(v);
+            maxVel = Math.max(maxVel, Math.abs(v));
+          }
+        }
+        for (let i = 1; i < vels.length; i++) {
+          maxAccel = Math.max(maxAccel, Math.abs((vels[i] - vels[i - 1]) / dt));
+        }
+        return {
+          spanDeg: ((max - min) * 180 / Math.PI).toFixed(1),
+          maxVelDegS: (maxVel * 180 / Math.PI).toFixed(0),
+          maxAccelDegS2: (maxAccel * 180 / Math.PI).toFixed(0)
+        };
+      };
+
+      expect(Number(analyze(stats.wristX).maxAccelDegS2)).toBeLessThan(6500);
+      expect(Number(analyze(stats.tipX).maxAccelDegS2)).toBeLessThan(3500);
+    } finally {
+      globalThis.document = prevDoc;
+    }
   });
 });
