@@ -17,23 +17,33 @@ function makeBtn(text, cls, onClick) {
   return b;
 }
 
-export function buildRadioPage(panel) {
+function makeSection(titleText) {
   const sec = document.createElement('div');
   sec.className = 'tuning-section';
+  const h = document.createElement('div');
+  h.className = 'section-title';
+  h.textContent = titleText;
+  sec.appendChild(h);
+  return sec;
+}
+
+export function buildRadioPage(panel) {
   panel.monEls = {};
 
-  const guideCard = document.createElement('div');
-  guideCard.className = 'radio-card';
-  guideCard.style.borderColor = 'rgba(107, 154, 196, 0.45)';
-  guideCard.innerHTML = `
-    <div class="radio-card-title" style="color:var(--accent-blue);margin-bottom:2px;">Quick Setup Steps</div>
-    <ol style="margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:4px;font-size:0.71rem;line-height:1.38;color:var(--text-dim);">
-      <li><b style="color:var(--text-main);">Wake USB HID:</b> Connect your USB radio and move any stick until status turns <b style="color:var(--accent-green);">CONNECTED</b>.</li>
-      <li><b style="color:var(--text-main);">Bind Sticks &amp; Switches:</b> Click <b>Bind</b> on each stick channel and move it full throw; flip your 3-pos switches to each position and click <b>Set Fly / Auto / Off</b> and <b>Set Bank 1 / 2 / 3</b>.</li>
-      <li><b style="color:var(--text-main);">Calibrate Endpoints:</b> Click <b>Calibrate Endpoints</b> below, stir both sticks into all 4 corners until bars hit <b>±100%</b>, then click <b>Done Calibrating ✓</b>.</li>
-    </ol>
+  // 1. Quick Start Guide
+  const guideSec = makeSection('Quick Setup Steps');
+  const guideBody = document.createElement('ol');
+  guideBody.style.cssText = 'margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:4px;font-size:0.71rem;line-height:1.38;color:var(--text-dim);';
+  guideBody.innerHTML = `
+    <li><b style="color:var(--text-main);">Wake USB HID:</b> Connect your USB radio and move any stick until status turns <b style="color:var(--accent-green);">CONNECTED</b>.</li>
+    <li><b style="color:var(--text-main);">Bind Sticks &amp; Switches:</b> Click <b>Bind</b> on each stick channel and move it full throw; flip your 3-pos switches to each position and click <b>Set Fly / Auto / Off</b> and <b>Set Bank 1 / 2 / 3</b>.</li>
+    <li><b style="color:var(--text-main);">Calibrate Endpoints:</b> Click <b>Calibrate Endpoints</b> below, stir both sticks into all 4 corners until bars hit <b>±100%</b>, then click <b>Done Calibrating ✓</b>.</li>
   `;
-  sec.appendChild(guideCard);
+  guideSec.appendChild(guideBody);
+  panel.body.appendChild(guideSec);
+
+  // 2. Transmitter & Stick Channels
+  const sticksSec = makeSection('1. Transmitter & Stick Channels');
 
   const txCard = document.createElement('div');
   txCard.className = 'radio-card';
@@ -54,7 +64,7 @@ export function buildRadioPage(panel) {
   txSub.textContent = 'Move any stick or flip a switch if browser has not woken USB HID yet.';
   panel.txSubEl = txSub;
   txCard.append(txHead, txSub);
-  sec.appendChild(txCard);
+  sticksSec.appendChild(txCard);
 
   CHANNELS.forEach((ch) => {
     const isBind = panel.bindTarget === ch.key;
@@ -116,21 +126,56 @@ export function buildRadioPage(panel) {
     } else {
       card.append(head, mRow);
     }
-    sec.appendChild(card);
+    sticksSec.appendChild(card);
   });
+  panel.body.appendChild(sticksSec);
 
-  // 3-Position Throttle Hold / Motor Card + 3-Position Headspeed Card
-  sec.appendChild(buildHoldCard(panel));
-  sec.appendChild(buildBankCard(panel));
+  // 3. 3-Position Switches
+  const switchSec = makeSection('2. 3-Position Switches');
+  switchSec.appendChild(buildHoldCard(panel));
+  switchSec.appendChild(buildBankCard(panel));
+  panel.body.appendChild(switchSec);
 
-  // Deadzone & Endpoints Card
+  // 4. Required Endpoint Calibration (Step 3) + Optional Fine Tuning
+  const calSec = makeSection('3. Stick Endpoints & Fine Tuning');
+
+  const isCal = Boolean(panel.binder?.calibrating);
+  const epCard = document.createElement('div');
+  epCard.className = `radio-card ${isCal ? 'binding' : ''}`.trim();
+
+  const epTitle = document.createElement('div');
+  epTitle.className = 'radio-card-title';
+  epTitle.textContent = 'Calibrate Stick Endpoints (Required)';
+
+  const rPct = Math.round((panel.cfg.rollPeak || 0.55) * 100);
+  const pPct = Math.round((panel.cfg.pitchPeak || 0.55) * 100);
+  const yPct = Math.round((panel.cfg.yawPeak || 0.55) * 100);
+  const epSub = document.createElement('div');
+  epSub.className = 'radio-card-sub';
+  epSub.style.color = isCal ? 'var(--accent-amber)' : '';
+  epSub.textContent = isCal
+    ? 'Stir both sticks into all 4 corners until bars hit ±100%, then click Done'
+    : `Captured Peaks • R:${rPct}%  P:${pPct}%  Y:${yPct}%`;
+
+  const calBtn = makeBtn(
+    isCal ? 'Done Calibrating ✓' : 'Calibrate Endpoints',
+    isCal ? 'active-warn' : 'active-ok',
+    () => panel.binder.toggleCalibration()
+  );
+  calBtn.style.width = '100%';
+  calBtn.style.marginTop = '2px';
+
+  epCard.append(epTitle, epSub, calBtn);
+  calSec.appendChild(epCard);
+
+  // Optional Center Deadzone & Bench Level Card
   const dzCard = document.createElement('div');
   dzCard.className = 'radio-card';
   const dzTop = document.createElement('div');
   dzTop.className = 'control-top';
   const dzLbl = document.createElement('span');
   dzLbl.className = 'control-label';
-  dzLbl.textContent = 'Center Deadzone';
+  dzLbl.textContent = 'Center Deadzone (Optional)';
   const dzVal = document.createElement('span');
   dzVal.className = 'control-val';
   dzVal.textContent = `${Math.round((panel.cfg.deadzone || 0.04) * 100)}%`;
@@ -147,25 +192,14 @@ export function buildRadioPage(panel) {
     panel.updateField('deadzone', Number(dzInp.value));
   });
 
-  const epRow = document.createElement('div');
-  epRow.className = 'radio-card-head';
-  const epTxt = document.createElement('span');
-  epTxt.className = 'radio-card-sub';
-  const rPct = Math.round((panel.cfg.rollPeak || 0.55) * 100);
-  const pPct = Math.round((panel.cfg.pitchPeak || 0.55) * 100);
-  const yPct = Math.round((panel.cfg.yawPeak || 0.55) * 100);
-  const isCal = Boolean(panel.binder?.calibrating);
-  epTxt.style.color = isCal ? 'var(--accent-amber)' : '';
-  epTxt.textContent = isCal ? 'Stir sticks to all 4 corners until bars hit ±100%, then click Done' : `Peaks R:${rPct}% P:${pPct}% Y:${yPct}%`;
+  const benchRow = document.createElement('div');
+  benchRow.className = 'radio-card-head';
+  const benchHint = document.createElement('span');
+  benchHint.className = 'radio-card-sub';
+  benchHint.textContent = 'Reset test-bench attitude while tuning';
+  benchRow.append(benchHint, makeBtn('Level Heli', '', () => { window.__heliLevelRequest = true; }));
 
-  const resetEpBtn = makeBtn(
-    isCal ? 'Done Calibrating ✓' : 'Calibrate Endpoints',
-    isCal ? 'active-warn' : 'active-ok',
-    () => panel.binder.toggleCalibration()
-  );
-
-  epRow.append(epTxt, makeBtn('Level Heli', '', () => { window.__heliLevelRequest = true; }), resetEpBtn);
-  dzCard.append(dzTop, dzInp, epRow);
-  sec.appendChild(dzCard);
-  panel.body.appendChild(sec);
+  dzCard.append(dzTop, dzInp, benchRow);
+  calSec.appendChild(dzCard);
+  panel.body.appendChild(calSec);
 }

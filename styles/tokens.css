@@ -11,6 +11,18 @@
   --warn: #d99b52;
   --danger: #c96a6a;
   --ok: #5ea88a;
+
+  /* Aliases used in hud.css */
+  --bg-panel: var(--panel);
+  --bg-elevated: var(--surface);
+  --border-subtle: var(--border);
+  --text-main: var(--text);
+  --text-dim: var(--dim);
+  --accent-blue: var(--accent);
+  --accent-amber: var(--warn);
+  --accent-green: var(--ok);
+  --accent-red: var(--danger);
+
   --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
