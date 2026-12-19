@@ -57,18 +57,6 @@ export const SECTIONS_BY_PAGE = {
         },
         { id: 'windMode', type: 'select', label: 'Wind Source', desc: 'Live 80m Open-Meteo or fixed wind', options: [['live', 'Live (Open-Meteo 80m)'], ['0', 'Calm (0 mph)'], ['10', 'Light Breeze (10 mph)'], ['20', 'Strong Wind (20 mph)'], ['30', 'Gale / Slope Soaring (30 mph)']] },
         { id: 'lightingMode', type: 'select', label: 'Sky Lighting', desc: 'Daylight sun & clouds or dusk mode', options: [['day', 'Daylight (Sun & Clouds)'], ['night', 'Dusk / Night']] },
-        {
-          id: 'heliModel',
-          type: 'select',
-          label: 'Airframe Model',
-          desc: '700-class canopy or articulated Rock Pigeon',
-          options: [
-            ['pro700', 'Pro 700-Class (Q700 Orange / Carbon)'],
-            ['classic', 'Classic Pod & Boom (Amber)'],
-            ['pigeon', 'Rock Pigeon (Articulated Bird)'],
-            ['pigeon_pair', 'Rock Pigeon (Pair • Trailing Wingman)'], ['pigeon_flock', 'Rock Pigeon (Flock • 11 Birds)'], ['harpy', 'Harpy Eagle (Forest Raptor)'], ['dragonfly', 'Dragonfly (Green Darner)'], ['dolphin', 'Bottlenose Dolphin']
-          ]
-        },
         { id: 'heliScale', type: 'range', label: 'Visual Heli Scale', desc: 'Visual aircraft size only (does not alter physics)', min: 1.0, max: 1.8, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` },
         { id: 'cameraMode', type: 'select', label: 'Camera View [C]', desc: 'Pilot Stand (LOS) or Airframe-Locked Follow Cam', options: [['pilot', 'Pilot Stand (Line of Sight)'], ['follow', 'Follow Camera (Airframe Attitude)']] },
         { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` }

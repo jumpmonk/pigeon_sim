@@ -221,11 +221,6 @@ const settings = new SettingsPanel(
     renderer.setZoom(updated.cameraZoom);
     renderer.setCameraMode(updated.cameraMode);
     syncCamUi();
-    syncCamUi();
-    renderer.setHeliModel(updated.heliModel);
-    if (modelSel) modelSel.value = updated.heliModel;
-    onModelChanged(updated.heliModel);
-    syncModelPreset(updated.heliModel);
     renderer.setHeliScale(updated.heliScale);
     renderer.setLightingMode(updated.lightingMode);
     audio.setSeaboardSnap(updated.seaboardSnap);
@@ -311,37 +306,14 @@ function syncModelPreset(modelId, force = false) {
   }
 }
 
-//  new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
-
-let prevModelForPreset = cfg.heliModel || 'osprey';
-function onModelChanged(nextModel) {
-  if (!nextModel || nextModel === prevModelForPreset) return;
-  prevModelForPreset = nextModel;
-  const presetSel = document.getElementById('presetSel');
-  if (!presetSel || cfg.preset === 'user' || cfg.preset === 'sport') return;
-  const target = CREATURE_MODELS.has(nextModel) ? 'standard3d' : 'smack';
-  if (cfg.preset !== target) {
-    presetSel.value = target;
-    presetSel.dispatchEvent(new Event('change'));
-  }
-}
-
 if (modelSel) {
   modelSel.value = cfg.heliModel || 'pro700';
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
     cfg.heliModel = next;
-    if (CREATURE_MODELS.has(next) && cfg.preset !== 'user' && cfg.preset !== 'standard3d') {
-      const presetSel = document.getElementById('presetSel');
-      if (presetSel) {
-        presetSel.value = 'standard3d';
-        presetSel.dispatchEvent(new Event('change'));
-      }
-    }
     syncModelPreset(next);
     saveConfig(cfg);
     renderer.setHeliModel(next);
-    onModelChanged(next);
     e.target.blur();
   });
 }
