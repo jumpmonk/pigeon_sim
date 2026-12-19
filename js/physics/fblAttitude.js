@@ -53,9 +53,6 @@ export class FblAttitude {
     const maxCyclicRad = cfg.cyclicRateDeg * DEG_TO_RAD * rpmNorm * (0.3 + 0.7 * payloadInertiaScale);
     const maxYawRad = cfg.yawRateDeg * DEG_TO_RAD * rpmNorm * (0.45 + 0.55 * payloadInertiaScale);
 
-    // Symmetric tail-first autorotation weathercock tendency:
-    // In tail-first autos (vBody < 0, heli.hold), lateral slip pushes the vertical fin to swing
-    // the tail behind the airflow. Gently capped (~1.25 rad/s) so a skilled pilot can hold it with light rudder.
     let weathercockYawRad = 0;
     if (heli.hold && vBody && vBody[0] < -1.2) {
       const tailSpeed = Math.min(18.0, -vBody[0] - 1.2);
@@ -64,14 +61,20 @@ export class FblAttitude {
       weathercockYawRad = Math.max(-1.25, Math.min(1.25, slipRatio * (tailSpeed / 12.0) * 1.15 * lowRpmRelax));
     }
 
+    const tailLoss = Boolean(heli.tailStrike);
+    const yawAuthScale = tailLoss ? 0.06 : 1.0;
+    const torqueSpinRad = tailLoss && !heli.hold
+      ? (1.6 + Math.abs(cmd.col) * 3.8) * rpmNorm
+      : 0;
+
     const targetWx = cmd.roll * maxCyclicRad;
-    const targetWy = cmd.yaw * maxYawRad + weathercockYawRad;
+    const targetWy = cmd.yaw * maxYawRad * yawAuthScale + weathercockYawRad + torqueSpinRad;
     const targetWz = -cmd.pitch * maxCyclicRad;
 
-    const yawCentered = Math.abs(cmd.yaw) < 0.015 && Math.abs(weathercockYawRad) < 0.02 && Math.hypot(this.wx, this.wz) < 1.8;
+    const yawCentered = !tailLoss && Math.abs(cmd.yaw) < 0.015 && Math.abs(weathercockYawRad) < 0.02 && Math.hypot(this.wx, this.wz) < 1.8;
 
     this.wx = this.stepAxis(this.wx, targetWx, cfg.style, auth, dt, false, false);
-    this.wy = this.stepAxis(this.wy, targetWy, cfg.style, auth, dt, true, yawCentered);
+    this.wy = this.stepAxis(this.wy, targetWy, cfg.style, tailLoss ? Math.min(auth, 0.35) : auth, dt, true, yawCentered);
     this.wz = this.stepAxis(this.wz, targetWz, cfg.style, auth, dt, false, false);
 
     heli.wx = this.wx;

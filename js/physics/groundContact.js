@@ -13,6 +13,20 @@ const HULL_POINTS = Array.of(
   Array.of(0.0, 0.02, -0.16)
 );
 
+const MAIN_ROTOR_POINTS = Array.from({ length: 8 }, (_, i) => {
+  const a = (i / 8) * Math.PI * 2;
+  return Array.of(Math.cos(a) * 0.795, 0.20, Math.sin(a) * 0.795);
+});
+
+const TAIL_STRIKE_POINTS = Array.of(
+  Array.of(-0.94, -0.22, 0.0),
+  Array.of(-0.94, -0.036, -0.18),
+  Array.of(-0.94, -0.036, 0.10),
+  Array.of(-1.10, -0.036, -0.042),
+  Array.of(-0.78, -0.036, -0.042),
+  Array.of(-0.94, -0.19, -0.042)
+);
+
 export function computeGroundClearance(heli) {
   let maxPen = 0.16;
   const baseGround = terrainHeight(heli.x, heli.z);
@@ -23,6 +37,51 @@ export function computeGroundClearance(heli) {
     if (offset > maxPen) maxPen = offset;
   }
   return maxPen + 0.015;
+}
+
+export function checkRotorGroundStrikes(heli) {
+  heli.tailStrikeJustHit = false;
+  if (!heli.isHeliModel || heli.crashed || heli.rpm <= 120) return false;
+
+  if (!heli.tailStrike) {
+    let maxTailPen = 0;
+    for (let i = 0; i < TAIL_STRIKE_POINTS.length; i++) {
+      const w = Q.rotateVec(heli.q, TAIL_STRIKE_POINTS[i]);
+      const localGround = terrainHeight(heli.x + w[0], heli.z + w[2]);
+      const pen = localGround - (heli.y + w[1]);
+      if (pen > maxTailPen) maxTailPen = pen;
+    }
+    if (maxTailPen > 0) {
+      heli.tailStrike = true;
+      heli.tailStrikeJustHit = true;
+      heli.tailStrikeGrace = 0.22;
+      heli.y += maxTailPen + 0.12;
+      heli.vy = Math.max(heli.vy, 2.0);
+      if (heli.wz < 0) {
+        heli.wz = 0.6;
+        if (heli.attitude) heli.attitude.wz = 0.6;
+      }
+      return false;
+    }
+  }
+
+  if ((heli.tailStrikeGrace || 0) > 0) return false;
+
+  for (let i = 0; i < MAIN_ROTOR_POINTS.length; i++) {
+    const w = Q.rotateVec(heli.q, MAIN_ROTOR_POINTS[i]);
+    const localGround = terrainHeight(heli.x + w[0], heli.z + w[2]);
+    if (heli.y + w[1] <= localGround) {
+      heli.crashed = true;
+      heli.payloadMass = 0;
+      heli.rpm = 0;
+      heli.vx = 0;
+      heli.vy = 0;
+      heli.vz = 0;
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function alignHeliToGround(heli, dt) {
@@ -56,6 +115,13 @@ export function alignHeliToGround(heli, dt) {
 }
 
 export function resolveGroundTouchdown(heli, dt, groundY, verticalLift) {
+  if (checkRotorGroundStrikes(heli) || heli.tailStrikeJustHit) return;
+  if ((heli.tailStrikeGrace || 0) > 0) {
+    heli.y = groundY + computeGroundClearance(heli) + 0.05;
+    heli.vy = Math.max(heli.vy, 1.0);
+    return;
+  }
+
   const gNorm = terrainNormal(heli.x, heli.z);
   const slopeCos = gNorm[1];
   const mastAlign = heli.mastWorld[0] * gNorm[0] + heli.mastWorld[1] * gNorm[1] + heli.mastWorld[2] * gNorm[2];

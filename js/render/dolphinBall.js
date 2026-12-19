@@ -107,7 +107,6 @@ export class DolphinBeachBall {
     this.vel.y += 0.9;
     this.spin.set(0.5, 1.4, 0.5);
     this.mesh.position.copy(this.pos);
-    heli.statusMsg = 'Beach Ball! Keep the dolphin balanced underneath it';
   }
 
   collideWithBody(heli, rScaled, visualScale) {
@@ -218,7 +217,6 @@ export class DolphinBeachBall {
       if (inNoseCup && (!this.fallingFree || relImpactSpeed < 5.2)) {
         if (this.fallingFree) {
           this.fallingFree = false;
-          heli.statusMsg = 'Re-caught beach ball!';
         }
         this.balanceTime += safeDt;
 
@@ -258,7 +256,6 @@ export class DolphinBeachBall {
         if (!this.fallingFree && (dy < -rScaled * 0.9 || radialHoriz > catchRadius * 1.25)) {
           this.fallingFree = true;
           if (this.balanceTime >= 2.0) {
-            heli.statusMsg = `Dropped beach ball after ${this.balanceTime.toFixed(1)}s balance!`;
           }
         }
         this.collideWithBody(heli, rScaled, visualScale);

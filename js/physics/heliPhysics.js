@@ -4,11 +4,12 @@ import { ENV, HELI_700 } from './constants.js';
 import { conditionInputs } from './inputConditioner.js';
 import { FblAttitude } from './fblAttitude.js';
 import { RotorForces } from './rotorForces.js';
-import { computeGroundClearance, alignHeliToGround, resolveGroundTouchdown } from './groundContact.js';
+import { computeGroundClearance, alignHeliToGround, resolveGroundTouchdown, checkRotorGroundStrikes } from './groundContact.js';
 import { stepRadioBench } from './radioBench.js';
 
 export const NOMINAL_RPM = HELI_700.NOMINAL_RPM;
 export const MAX_COLLECTIVE_DEG = HELI_700.MAX_COLLECTIVE_DEG;
+const NON_HELI_MODELS = new Set(['pigeon', 'pigeon_2', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
 
 export class HeliPhysics {
   constructor() {
@@ -24,6 +25,7 @@ export class HeliPhysics {
     this.autoParams = { dragScale: 0.87, flareGain: 1.15, windmillGain: 1.15, vrsPenalty: 1.0 };
     this.pilotPos = { x: 0, y: 1.85, z: 2.0 };
     this.payloadMass = 0;
+    this.isHeliModel = true;
 
     this.attitude = new FblAttitude();
     this.rotor = new RotorForces();
@@ -31,6 +33,11 @@ export class HeliPhysics {
   }
 
   applyConfig(cfg) {
+    if (cfg.heliModel !== undefined) {
+      this.isHeliModel = !NON_HELI_MODELS.has(cfg.heliModel);
+      if (!this.isHeliModel) this.tailStrike = false;
+    this.tailStrikeGrace = 0;
+    }
     if (cfg.rpm !== undefined) {
       this.targetRpm = Math.max(1400, Math.min(2450, Number(cfg.rpm) || NOMINAL_RPM));
       if (!this.hold && !this.crashed) this.rpm = this.targetRpm;
@@ -95,6 +102,7 @@ export class HeliPhysics {
     this.inducedVel = 0;
     this.payloadMass = 0;
     this.crashed = false;
+    this.tailStrike = false;
     this.grounded = true;
     this.statusMsg = '';
     this.agl = 0;
@@ -163,6 +171,10 @@ export class HeliPhysics {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.z += this.vz * dt;
+
+    if (this.tailStrikeGrace > 0) this.tailStrikeGrace = Math.max(0, this.tailStrikeGrace - dt);
+    if (checkRotorGroundStrikes(this)) return;
+    if (this.tailStrikeJustHit) return;
 
     const pdx = this.x - this.pilotPos.x;
     const pdz = this.z - this.pilotPos.z;

@@ -172,6 +172,7 @@ export class HeliModel {
       this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);
     }
     this.mainRotor.rotation.y = -this.bladePhase;
+    this.tailRotor.visible = !CREATURE_STYLES.has(this.currentStyle) && !heli.tailStrike;
     this.tailRotor.rotation.z = this.bladePhase * 4.65;
 
     const baseDisc = this.currentStyle === 'pro700' ? '#94a3b8' : '#6b9ac4';
