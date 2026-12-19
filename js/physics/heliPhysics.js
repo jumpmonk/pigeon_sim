@@ -129,7 +129,10 @@ export class HeliPhysics {
     this.agl = Math.max(0, this.y - clearance - groundBefore);
 
     const cmd = conditionInputs(sticks, this);
-    this.attitude.step(this, cmd, this, dt);
+    const localWindVx = -(Number(windMph) || 0) * ENV.MPH_TO_MS;
+    const qInv = Array.of(this.q[0], -this.q[1], -this.q[2], -this.q[3]);
+    const vBody = Q.rotateVec(qInv, Array.of(this.vx - localWindVx, this.vy, this.vz));
+    this.attitude.step(this, cmd, this, dt, vBody);
 
     const aero = this.rotor.step(this, cmd, this, windMph, terrainSlope(this.x, this.z), dt);
     this.localWindMph = aero.localWindMph;
