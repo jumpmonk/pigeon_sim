@@ -159,6 +159,8 @@ export function buildOspreyRig() {
 
     group.add(pivot);
     return {
+      mesh: skinned.mesh,
+      camberScale: 0.024,
       pivot,
       outerPivot: skinned.wristBone,
       tipBone: skinned.tipBone,

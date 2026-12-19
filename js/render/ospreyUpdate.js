@@ -1,5 +1,6 @@
 import { Q } from '../core/math.js';
 import { sampleThermalUpdraft } from '../physics/thermals.js';
+import { applyWingThermalCamber } from './ospreyGeometry.js';
 
 export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   if (!rig) return;
@@ -15,7 +16,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const agl = Math.max(0, heli.agl ?? (inAir ? 5.0 : 0));
 
   const rawThermal = inAir ? sampleThermalUpdraft(heli.x, heli.z, agl) : 0;
-  const targetThermal = Math.max(0, Math.min(1, rawThermal / 4.2));
+  const targetThermal = Math.max(0, Math.min(1, rawThermal / 2.2));
   rig.thermalBlend = (rig.thermalBlend ?? 0) + (targetThermal - (rig.thermalBlend ?? 0)) * (1 - Math.exp(-safeDt * 4.5));
   const therm = rig.thermalBlend;
 
@@ -91,6 +92,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const activeFlap = 1.0 - glide;
 
   Array.of(rig.leftWing, rig.rightWing).forEach((w) => {
+    applyWingThermalCamber(w, therm * (1 - fold) * (1 - stoop));
     const rollDihedral = -rollCmd * 0.32;
     const rollFeather = w.side * rollCmd * 0.26;
     const pitchSweep = w.side * pitchCmd * 0.30;
@@ -180,7 +182,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
       // Primary feathers flex upward under aerodynamic load on downstroke and trail smoothly on upstroke
       const powerLoad = 0.85 + cruiseLock * 0.55;
       const flapFlex = inAir ? (downWrist * (0.24 + idx * 0.036) * flapAmp * powerLoad - upRecover * (0.09 + idx * 0.014) * flapAmp) * activeFlap : 0;
-      const loadFlex = inAir ? Math.max(0, load) * (0.16 + idx * 0.028) : 0;
+      const thermalWinglet = inAir ? therm * (0.14 + idx * 0.032) : 0;
+      const loadFlex = inAir ? Math.max(0, load) * (0.16 + idx * 0.028) + thermalWinglet : 0;
       pBlade.rotation.z = (flapFlex + loadFlex) * (1 - fold) * (1 - stoop);
       if (pItem.baseYaw !== undefined) {
         const foldTuckYaw = w.side * fold * (0.44 - idx * 0.035);

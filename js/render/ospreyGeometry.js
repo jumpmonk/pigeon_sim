@@ -311,3 +311,30 @@ export function buildLoftedWingPanel(opts, side, upperMat, underMat) {
   panel.add(buildSurface(true), buildSurface(false));
   return panel;
 }
+
+export function applyWingThermalCamber(wing, camberAmt = 0) {
+  const geo = wing?.mesh?.geometry;
+  const pos = geo?.attributes?.position;
+  const uv = geo?.attributes?.uv;
+  if (!pos || !uv) return;
+  if (!geo.userData.basePositions) {
+    geo.userData.basePositions = new Float32Array(pos.array);
+  }
+  const base = geo.userData.basePositions;
+  const c = Math.max(-0.4, Math.min(1.2, Number(camberAmt) || 0));
+  if (Math.abs((geo.userData.lastCamber ?? -9) - c) < 0.005) return;
+  geo.userData.lastCamber = c;
+
+  const amp = (wing.camberScale ?? 0.024) * 2.4;
+  for (let i = 0; i < pos.count; i++) {
+    const t = uv.getX(i);
+    const cFrac = 1.0 - uv.getY(i);
+    const spanEnv = Math.sin(Math.min(1, Math.max(0, t)) * Math.PI * 0.94);
+    const archBoost = Math.sin(Math.pow(cFrac, 0.72) * Math.PI) * amp * c * spanEnv;
+    const flapHinge = Math.max(0, (cFrac - 0.45) / 0.55);
+    const trailDroop = Math.pow(flapHinge, 1.35) * (amp * 1.15) * c * spanEnv;
+    pos.setY(i, base[i * 3 + 1] + archBoost - trailDroop);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}

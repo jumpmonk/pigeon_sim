@@ -117,7 +117,7 @@ export function buildHarpyRig() {
     }
 
     group.add(pivot);
-    return { pivot, outerPivot: skinned.wristBone, tipBone: skinned.tipBone, primaryTips, side };
+    return { mesh: skinned.mesh, camberScale: 0.032, pivot, outerPivot: skinned.wristBone, tipBone: skinned.tipBone, primaryTips, side };
   };
 
   const leftWing = buildWing(-1);

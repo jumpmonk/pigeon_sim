@@ -101,7 +101,7 @@ export class HeliModel {
     if (CREATURE_STYLES.has(next)) {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
-      this.bodyGroup.position.y = (this.currentStyle === 'osprey' || this.currentStyle === 'osprey_swifts' || next === 'harpy') ? -0.05 : 0;
+      this.bodyGroup.position.y = (next === 'osprey' || next === 'osprey_swifts') ? 0.102 : next === 'harpy' ? 0.108 : (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') ? 0.090 : 0;
       if (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') {
         this.pigeonRig = buildPigeon2Rig();
         this.bodyGroup.add(this.pigeonRig.group);

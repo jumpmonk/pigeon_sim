@@ -1,7 +1,11 @@
 import { Q } from '../core/math.js';
+import { sampleThermalUpdraft } from '../physics/thermals.js';
+import { applyWingThermalCamber } from './ospreyGeometry.js';
 
 export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   if (!rig) return;
+  const smoothPos = (v, eps = 0.28) => 0.5 * (v + Math.hypot(v, eps) - eps);
+  const smoothNeg = (v, eps = 0.28) => 0.5 * (v - Math.hypot(v, eps) + eps);
   const safeDt = Math.min(0.05, Math.max(0.001, dt));
   const inAir = !heli.grounded && !heli.crashed;
   const colNorm = Math.max(-1, Math.min(1, (heli.collectiveDeg || 0) / 15));
@@ -11,6 +15,10 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const rpmNorm = Math.max(0, Math.min(1.2, (heli.rpm || 0) / 2150));
   const speed = heli.airspeed || 0;
   const agl = Math.max(0, heli.agl ?? (inAir ? 5.0 : 0));
+  const rawThermal = inAir ? sampleThermalUpdraft(heli.x, heli.z, agl) : 0;
+  const targetThermal = Math.max(0, Math.min(1, rawThermal / 2.2));
+  rig.thermalBlend = (rig.thermalBlend ?? 0) + (targetThermal - (rig.thermalBlend ?? 0)) * (1 - Math.exp(-safeDt * 4.5));
+  const therm = rig.thermalBlend;
 
   const noseWorld = heli.q ? Q.rotateVec(heli.q, Array.of(1, 0, 0)) : Array.of(1, 0, 0);
   const plungingDown = (heli.vy || 0) < -7.5;
@@ -39,7 +47,7 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   rig.scanTime = ((rig.scanTime || 0) + safeDt) % 628.318;
   const phase = rig.flapPhase;
 
-  const isGliding = inAir && (heli.hold || effCol < -0.16 || (speed > 5.2 && effCol <= 0.14 && (isUpright ? vy < 0.9 : vy > -0.9)));
+  const isGliding = inAir && (heli.hold || effCol < -0.16 || (therm > 0.35 && effCol < 0.15) || (speed > 5.2 && effCol <= 0.14 && (isUpright ? vy < 0.9 : vy > -0.9)));
   const targetGlide = isGliding ? 1.0 : 0.0;
   rig.glideBlend = (rig.glideBlend ?? targetGlide) + (targetGlide - (rig.glideBlend ?? targetGlide)) * (1 - Math.exp(-safeDt * 6.5));
   const glide = rig.glideBlend;
@@ -49,15 +57,10 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const fold = rig.foldBlend;
 
   // Asymmetric breast-stroke cycle: ~60% deep sweeping power stroke, ~40% tucked recovery pull
-  const rawMod = ((phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  const split = Math.PI * 1.20;
-  const asymPhase = rawMod < split
-    ? (rawMod / split) * Math.PI
-    : Math.PI + ((rawMod - split) / (Math.PI * 2 - split)) * Math.PI;
-
-  const strokeVel = Math.cos(asymPhase);
-  const downStroke = Math.max(0, strokeVel);
-  const upStroke = Math.max(0, -strokeVel);
+  const asymPhase = phase - 0.16 * Math.sin(phase);
+  const strokeVel = Math.cos(asymPhase) * (1 - 0.16 * Math.cos(phase));
+  const downStroke = smoothPos(strokeVel);
+  const upStroke = smoothPos(-strokeVel);
 
   const cruiseLock = inAir ? Math.max(0, Math.min(1, (speed - 3.5) / 11.0)) : 0.0;
   const powerAmp = (0.56 + colDrive * 0.72 + payloadLoad * 0.14) * (1.0 - cruiseLock * 0.20);
@@ -76,21 +79,23 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const innerWave = Math.sin(asymPhase);
   const wristWave = Math.sin(asymPhase - wristLag);
   const wristVel = Math.cos(asymPhase - wristLag);
-  const upRecover = Math.max(0, -wristVel);
+  const downWrist = smoothPos(wristVel);
+  const upRecover = smoothPos(-wristVel);
 
   Array.of(rig.leftWing, rig.rightWing).forEach((w) => {
+    applyWingThermalCamber(w, therm * (1 - fold) * (1 - stoop));
     const rollDihedral = -rollCmd * 0.30;
     const rollFeather = w.side * rollCmd * 0.25;
     const pitchSweep = w.side * pitchCmd * 0.28;
     const pitchAoa = pitchCmd * 0.30;
 
     // Flat, broad forest-canopy soaring posture (less M-kink than Osprey)
-    const flatDihedral = -w.side * (isGliding ? 0.06 : 0.08);
+    const flatDihedral = -w.side * ((isGliding ? 0.06 : 0.08) + therm * 0.10);
 
     // Subtle stroke-plane sweep; pronounced forward parachute sweep reserved for pitched decel (flareSweep)
     const flareForwardInner = -w.side * (flareSweep * 0.58);
-    const reachForward = -w.side * (Math.max(0, innerWave) * flapAmp * (0.26 + flareSweep * 0.32)) * activeFlap + flareForwardInner;
-    const pullBack = w.side * (Math.max(0, -innerWave) * flapAmp * 0.24) * activeFlap;
+    const reachForward = -w.side * (smoothPos(innerWave) * flapAmp * (0.22 + flareSweep * 0.28)) * activeFlap + flareForwardInner;
+    const pullBack = w.side * (smoothPos(-innerWave) * flapAmp * 0.20) * activeFlap;
     const breastSweep = reachForward + pullBack;
 
     const flareCupWrist = -w.side * (flareSweep * 0.44);
@@ -100,16 +105,16 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
     // Strong pronation bite on downstroke, supination feathering on upstroke
     const bite = (0.54 + colDrive * 0.40) * (0.85 + cruiseLock * 0.45);
     const innerTwist = (-downStroke * 0.34 + upStroke * 0.20) * bite * activeFlap;
-    const outerTwist = (-Math.max(0, wristVel) * 0.14 + upRecover * 0.10) * bite * activeFlap;
+    const outerTwist = (-downWrist * 0.14 + upRecover * 0.10) * bite * activeFlap;
 
-    const innerUp = Math.max(0, innerWave) * 0.64;
-    const innerDown = Math.min(0, innerWave) * 0.46;
+    const innerUp = smoothPos(innerWave) * 0.64;
+    const innerDown = smoothNeg(innerWave) * 0.46;
     const baseFlyPx = w.side * ((innerUp + innerDown) * flapAmp) + rollDihedral + flatDihedral;
     const baseFlyPy = pitchSweep + breastSweep;
-    const baseFlyPz = 0.05 + pitchAoa + flareSweep * 0.24 + rollFeather + innerTwist;
+    const baseFlyPz = 0.05 + pitchAoa + flareSweep * 0.24 + rollFeather + therm * 0.16 + innerTwist;
 
-    const outerUp = Math.max(0, wristWave) * 0.14;
-    const outerDown = Math.min(0, wristWave) * (0.74 * (1 - cruiseLock * 0.25));
+    const outerUp = smoothPos(wristWave) * 0.18;
+    const outerDown = smoothNeg(wristWave) * (0.58 * (1 - cruiseLock * 0.25));
     const baseFlyOx = w.side * ((outerUp + outerDown) * flapAmp) - rollCmd * 0.12;
     const baseFlyOy = wristBreastScoop + wristRecoveryTuck;
     const baseFlyOz = pitchAoa * 0.7 + rollFeather * 0.75 + outerTwist;
@@ -136,11 +141,13 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
     const foldOz = -0.06;
 
     w.pivot.position.set(0.14 - fold * 0.02, 0.092 - fold * 0.014, w.side * (0.088 - fold * 0.022));
+    w.pivot.rotation.order = 'YZX';
     w.pivot.rotation.set(
       flyPx * (1 - fold) + foldPx * fold,
       flyPy * (1 - fold) + foldPy * fold,
       flyPz * (1 - fold) + foldPz * fold
     );
+    w.outerPivot.rotation.order = 'YZX';
     w.outerPivot.rotation.set(
       flyOx * (1 - fold) + foldOx * fold,
       flyOy * (1 - fold) + foldOy * fold,
@@ -149,14 +156,15 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
 
     if (w.tipBone) {
       // Keep outer manus bone rigid; only subtle upward primary-tip flex under peak downstroke load
-      const tipLoadFlex = -w.side * (0.02 + Math.max(0, wristVel) * flapAmp * 0.08) * (1 - fold) * (1 - stoop);
+      const tipLoadFlex = -w.side * (0.02 + downWrist * flapAmp * 0.06) * (1 - fold) * (1 - stoop);
       w.tipBone.rotation.set(tipLoadFlex, 0, (pitchAoa * 0.15 + outerTwist * 0.18) * (1 - fold));
     }
 
     w.primaryTips?.forEach((pItem) => {
       const pBlade = pItem.mesh || pItem;
       const idx = pItem.idx ?? 0;
-      pBlade.rotation.z = inAir ? (Math.max(0, wristVel) * (0.24 + idx * 0.035) - upRecover * 0.08) * activeFlap * (1 - fold) : 0;
+      const thermalTipCurl = inAir ? therm * (0.16 + idx * 0.034) * (1 - fold) * (1 - stoop) : 0;
+      pBlade.rotation.z = (inAir ? (downWrist * (0.22 + idx * 0.032) * flapAmp - upRecover * 0.08 * flapAmp) * activeFlap * (1 - fold) : 0) + thermalTipCurl;
       if (pItem.baseYaw !== undefined) {
         const foldTuckYaw = w.side * fold * (0.44 - idx * 0.035);
         const spread = (downStroke * 0.045 - upRecover * 0.03) * (0.5 + idx * 0.12) * activeFlap;
@@ -200,7 +208,7 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   );
 
   // Broad forest-rudder tail articulation
-  const tailFlare = ((1.05 + flareSweep * 0.72 + Math.max(0, pitchCmd) * 0.45 + Math.abs(rollCmd) * 0.30) * (1 - stoop)) * (1 - fold) + 0.46 * fold;
+  const tailFlare = ((1.05 + flareSweep * 0.72 + therm * 0.38 + Math.max(0, pitchCmd) * 0.45 + Math.abs(rollCmd) * 0.30) * (1 - stoop)) * (1 - fold) + 0.46 * fold;
   rig.tailFeathers?.forEach((tf) => {
     const spreadAng = Math.max(0.10, 0.24 + flareSweep * 0.48 - fold * 0.14);
     tf.mesh.rotation.y = Math.PI + tf.norm * spreadAng;
