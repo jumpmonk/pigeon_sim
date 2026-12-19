@@ -21,7 +21,7 @@ export class HeliPhysics {
     this.collectiveExpo = 0;
     this.cyclicExpo = 32;
     this.yawExpo = 50;
-    this.autoParams = { dragScale: 1.0, flareGain: 1.05, windmillGain: 1.10, vrsPenalty: 1.0 };
+    this.autoParams = { dragScale: 0.87, flareGain: 1.15, windmillGain: 1.15, vrsPenalty: 1.0 };
     this.pilotPos = { x: 0, y: 1.85, z: 2.0 };
     this.payloadMass = 0;
 

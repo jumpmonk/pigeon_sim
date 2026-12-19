@@ -149,7 +149,7 @@ export class SkyEnvironment {
     this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? dayFog : 0.0020);
     hemiLight.color.set(isDay ? '#e0f2fe' : '#8cb4d8'); hemiLight.groundColor.set(isDay ? '#6b5b45' : '#2c241d'); hemiLight.intensity = isDay ? 1.48 : 1.05;
     sunLight.color.set(isDay ? '#fffbeb' : '#fff3e0'); sunLight.intensity = isDay ? 2.75 : 2.0;
-    this.sunSprite.visible = isDay; this.cloudLayer.setVisible(isDay, this.region === 'sahel' ? 0.70 : 1.0);
+    this.sunSprite.visible = isDay; this.cloudLayer.setVisible(isDay, this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
   }
 
   updateCameraFade(camPos) { this.cloudLayer.updateCameraFade(camPos); if (camPos) { this.skyDome.position.copy(camPos); if (this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800); } }
