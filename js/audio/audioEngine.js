@@ -137,6 +137,17 @@ export class AudioEngine {
     this.applyBusRouting();
   }
 
+  restart() {
+    this.fadeOutUntil = 0;
+    this.wasInAir = false;
+    this.trackPlayer?.stop(false);
+    if (this.boyrei) {
+      this.boyrei.stop();
+      this.boyrei.measureIdx = 0;
+      this.boyrei.stepIdx = 0;
+    }
+  }
+
   setMode(mode) {
     this.mode = MODES.includes(mode) ? mode : 'off';
     if (this.mode === 'off') {

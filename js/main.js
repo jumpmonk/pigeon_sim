@@ -178,6 +178,7 @@ let crashResetAt = 0;
 
 function resetFlight(exactAlign = false) {
   crashResetAt = 0;
+  audio?.restart();
   heli.reset();
   if (typeof input !== 'undefined') input.syncSwitchesNow();
   if (heli.hold) {
@@ -401,7 +402,10 @@ function frame(now) {
   }
 
   if (heli.crashed) {
-    if (!crashResetAt) crashResetAt = now + 2000;
+    if (!crashResetAt) {
+      crashResetAt = now + 2000;
+      audio?.restart();
+    }
     else if (now >= crashResetAt) resetFlight();
   } else {
     crashResetAt = 0;
