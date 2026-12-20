@@ -65,6 +65,19 @@ export class RotorSynth {
     this.airGain = ctx.createGain();
     this.airGain.gain.value = 0.16;
 
+    // 3b. High-frequency grass-cutting swish / leaf-shear layer
+    this.grassHighpass = ctx.createBiquadFilter();
+    this.grassHighpass.type = 'highpass';
+    this.grassHighpass.frequency.value = 1150;
+
+    this.grassFilter = ctx.createBiquadFilter();
+    this.grassFilter.type = 'bandpass';
+    this.grassFilter.frequency.value = 2250;
+    this.grassFilter.Q.value = 1.25;
+
+    this.grassGain = ctx.createGain();
+    this.grassGain.gain.value = 0;
+
     // 4. 2-per-rev blade-pass chopper
     this.chopOsc = ctx.createOscillator();
     this.chopOsc.type = 'sine';
@@ -99,6 +112,11 @@ export class RotorSynth {
     this.airSource.connect(this.airFilter);
     this.airFilter.connect(this.airGain);
     this.airGain.connect(this.chopCore);
+
+    this.airSource.connect(this.grassHighpass);
+    this.grassHighpass.connect(this.grassFilter);
+    this.grassFilter.connect(this.grassGain);
+    this.grassGain.connect(this.bus);
 
     this.chopOsc.connect(this.chopDepth);
     this.chopDepth.connect(this.chopCore.gain);
@@ -173,6 +191,11 @@ export class RotorSynth {
     const baseAmp = (0.15 + load * 0.16) * Math.min(1.1, rpmNorm);
     this.chopCore.gain.setTargetAtTime(baseAmp, now, 0.03);
     this.chopDepth.gain.setTargetAtTime(baseAmp * (0.58 + load * 0.40), now, 0.03);
+    const grassCut = Math.max(0, Math.min(1, Number(heli.grassCutIntensity) || 0));
+    const swishChop = 0.68 + 0.32 * Math.sin(now * bpf * Math.PI * 2);
+    this.grassFilter.frequency.setTargetAtTime((1950 + rpmNorm * 850 + grassCut * 550) * doppler, now, 0.025);
+    this.grassGain.gain.setTargetAtTime(grassCut * 0.425 * swishChop, now, 0.02);
+
     this.bus.gain.setTargetAtTime(Math.min(0.88, 0.56 * distAtten), now, 0.03);
   }
 }

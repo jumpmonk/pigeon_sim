@@ -67,6 +67,31 @@ renderer.setHeliScale(cfg.heliScale);
 renderer.setTerrainRegion(cfg.region);
 renderer.setLightingMode(cfg.lightingMode);
 
+const lightBtn = document.getElementById("lightBtn");
+const LIGHT_MODES = ["day", "night", "spotlight"];
+const LIGHT_LABELS = { day: "Light: Day [N]", night: "Light: Night [N]", spotlight: "Light: Spot [N]" };
+function syncLightUi() {
+  if (!lightBtn) return;
+  const mode = LIGHT_MODES.includes(cfg.lightingMode) ? cfg.lightingMode : "day";
+  lightBtn.textContent = LIGHT_LABELS[mode];
+  lightBtn.classList.toggle("active-ok", mode !== "day");
+}
+function cycleLightingMode() {
+  const cur = LIGHT_MODES.includes(cfg.lightingMode) ? cfg.lightingMode : "day";
+  const idx = LIGHT_MODES.indexOf(cur);
+  cfg.lightingMode = LIGHT_MODES[(idx + 1) % LIGHT_MODES.length];
+  saveConfig(cfg);
+  renderer.setLightingMode(cfg.lightingMode);
+  syncLightUi();
+  if (settings?.activePage === "env") settings.render();
+}
+lightBtn?.addEventListener("click", (e) => {
+  e.preventDefault();
+  cycleLightingMode();
+  lightBtn.blur();
+});
+syncLightUi();
+
 const audio = new AudioEngine();
 audio.setSeaboardSnap(cfg.seaboardSnap);
 audio.setMode(cfg.audioMode);
@@ -92,6 +117,7 @@ function applyRegionChange(nextRegion) {
   if (!nextRegion || nextRegion === activeRegion) return;
   activeRegion = nextRegion;
   cfg.region = activeRegion;
+  heli.region = activeRegion;
   if (regionSel) regionSel.value = activeRegion;
   setTerrainRegion(activeRegion);
   renderer.setTerrainRegion(activeRegion);
@@ -223,6 +249,7 @@ const settings = new SettingsPanel(
     syncCamUi();
     renderer.setHeliScale(updated.heliScale);
     renderer.setLightingMode(updated.lightingMode);
+    syncLightUi();
     audio.setSeaboardSnap(updated.seaboardSnap);
 
     if (updated.audioMode && updated.audioMode !== audio.mode) {
@@ -273,6 +300,7 @@ const input = new Mode2Input(cfg, {
   onToggleAudio: toggleAudio,
   onToggleDrawer: () => settings.toggle(),
   onToggleCamera: toggleCameraMode,
+  onCycleLighting: cycleLightingMode,
   onToggleHelp: () => toggleHelp(),
   onToggleRecord: () => recorder.toggle(heli, cfg),
   onSetBank: (rpm) => heli.setTargetRpm(rpm)

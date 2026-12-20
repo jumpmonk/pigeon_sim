@@ -39,8 +39,33 @@ export class HeliModel {
     this.mainRotor.position.set(0, 0.20, 0);
     this.root.add(this.mainRotor);
 
-    this.discMat = new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.07, depthWrite: false });
-    this.mainRotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.83, 0.83, 0.004, 56), this.discMat));
+    const discCanvas = document.createElement('canvas');
+    discCanvas.width = 256;
+    discCanvas.height = 256;
+    const dg = discCanvas.getContext('2d');
+    const dGrad = dg.createRadialGradient(128, 128, 14, 128, 128, 126);
+    dGrad.addColorStop(0.00, 'rgba(220, 230, 245, 0.15)');
+    dGrad.addColorStop(0.76, 'rgba(225, 235, 248, 0.24)');
+    dGrad.addColorStop(0.88, 'rgba(255, 255, 255, 0.92)');
+    dGrad.addColorStop(0.98, 'rgba(255, 255, 255, 1.00)');
+    dGrad.addColorStop(1.00, 'rgba(255, 255, 255, 0.00)');
+    dg.fillStyle = dGrad;
+    dg.fillRect(0, 0, 256, 256);
+    const discTex = new THREE.CanvasTexture(discCanvas);
+    discTex.colorSpace = THREE.SRGBColorSpace;
+
+    this.discMat = new THREE.MeshStandardMaterial({
+      map: discTex,
+      color: '#cbd5e1',
+      roughness: 0.18,
+      metalness: 0.12,
+      transparent: true,
+      opacity: 0.08,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const discPlane = new THREE.Mesh(new THREE.CircleGeometry(0.83, 56).rotateX(-Math.PI / 2), this.discMat);
+    this.mainRotor.add(discPlane);
 
     this.bladesGroup = new THREE.Group();
     this.mainRotor.add(this.bladesGroup);
@@ -178,7 +203,17 @@ export class HeliModel {
     const baseDisc = this.currentStyle === 'pro700' ? '#94a3b8' : '#6b9ac4';
     this.discMat.color.set(heli.crashed ? '#c96a6a' : heli.hold ? '#d99b52' : baseDisc);
     const blurBlend = Math.max(0, Math.min(1, (heli.rpm - 320) / 580));
-    this.discMat.opacity = 0.012 + blurBlend * (0.068 + rpmNorm * 0.028);
+    const spotHit = Math.max(0, Math.min(1, Number(heli.spotlightHit) || 0));
+    if (spotHit > 0.01) {
+      this.discMat.color.set('#ffffff');
+      this.discMat.emissive.set('#f8fafc');
+      this.discMat.emissiveIntensity = spotHit * blurBlend * 1.35;
+      this.discMat.opacity = 0.04 + blurBlend * (0.14 + spotHit * 0.56);
+    } else {
+      this.discMat.emissive.set('#000000');
+      this.discMat.emissiveIntensity = 0;
+      this.discMat.opacity = 0.012 + blurBlend * (0.068 + rpmNorm * 0.028);
+    }
 
     this.tailDiscMat.opacity = heli.rpm > 250 ? Math.min(0.05, 0.015 + rpmNorm * 0.025) : 0.01;
     this.tailBladeMat.opacity = 0.18 + (1 - blurBlend) * 0.62;

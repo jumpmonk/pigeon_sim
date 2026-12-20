@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const SAT_SITES = {
   gorge: { lat: 45.6801, lon: -121.3008, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
-  chmc: { lat: 47.90500, lon: -122.13520, zoom: 15, radiusTiles: 4, baseOffset: 12.0, flatRadius: 110, elevScale: 1.05 },
+  chmc: { lat: 47.90500, lon: -122.13520, zoom: 18, demZoom: 14, demRadius: 4, radiusTiles: 3, baseOffset: 12.0, flatRadius: 110, elevScale: 1.05 },
   sahel: { lat: 14.4120, lon: -3.5920, zoom: 17, baseOffset: 10.0 },
   everest: { lat: 27.9862, lon: 86.9248, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
   monument_valley: { lat: 36.9885, lon: -110.0985, zoom: 14, radiusTiles: 3, baseOffset: 12.0 },
@@ -46,8 +46,9 @@ export function sampleSatelliteElevation(region, wx, wz) {
   const site = cache.get(region);
   if (!site || !site.heights) return null;
 
-  const rawU = (wx - site.minWx) / site.worldSpanX;
-  const rawV = (wz - site.minWz) / site.worldSpanZ;
+  const db = site.demBounds || site;
+  const rawU = (wx - db.minWx) / db.worldSpanX;
+  const rawV = (wz - db.minWz) / db.worldSpanZ;
   const u = mirror01(rawU);
   const v = mirror01(rawV);
 
@@ -78,7 +79,6 @@ export function sampleSatelliteElevation(region, wx, wz) {
     rawElev = site.baseOffset * (1 - smooth) + rawElev * smooth;
   }
 
-  // Gently soften relief beyond the primary tile footprint so distant horizon stays natural
   const outU = rawU < 0 ? -rawU : rawU > 1 ? rawU - 1 : 0;
   const outV = rawV < 0 ? -rawV : rawV > 1 ? rawV - 1 : 0;
   const outDist = Math.hypot(outU, outV);
@@ -94,25 +94,43 @@ export async function loadSatelliteSite(region) {
   if (cache.has(region)) return cache.get(region);
 
   const cfg = SAT_SITES[region];
-  const { xFloat, yFloat, tx, ty } = lonLatToTile(cfg.lon, cfg.lat, cfg.zoom);
-
-  const earthCircumference = 40075016.686;
-  const metersPerTile = (earthCircumference * Math.cos((cfg.lat * Math.PI) / 180)) / Math.pow(2, cfg.zoom);
   const tilePx = 256;
+  const earthCircumference = 40075016.686;
+  const cosLat = Math.cos((cfg.lat * Math.PI) / 180);
+
+  // 1. High-resolution satellite ortho imagery footprint
+  const satTile = lonLatToTile(cfg.lon, cfg.lat, cfg.zoom);
+  const satMetersPerTile = (earthCircumference * cosLat) / Math.pow(2, cfg.zoom);
   const radiusTiles = cfg.radiusTiles || 2;
   const gridTiles = radiusTiles * 2 + 1;
   const fullPx = tilePx * gridTiles;
 
-  const originTileX = tx - radiusTiles;
-  const originTileY = ty - radiusTiles;
-  const centerPxX = (xFloat - originTileX) * tilePx;
-  const centerPxY = (yFloat - originTileY) * tilePx;
-  const metersPerPx = metersPerTile / tilePx;
+  const originTileX = satTile.tx - radiusTiles;
+  const originTileY = satTile.ty - radiusTiles;
+  const satMetersPerPx = satMetersPerTile / tilePx;
+  const minWx = -(satTile.xFloat - originTileX) * tilePx * satMetersPerPx;
+  const minWz = -(satTile.yFloat - originTileY) * tilePx * satMetersPerPx;
+  const worldSpanX = fullPx * satMetersPerPx;
+  const worldSpanZ = fullPx * satMetersPerPx;
 
-  const minWx = -centerPxX * metersPerPx;
-  const minWz = -centerPxY * metersPerPx;
-  const worldSpanX = fullPx * metersPerPx;
-  const worldSpanZ = fullPx * metersPerPx;
+  // 2. Wide-area DEM elevation footprint (preserves distant Cascade/Olympic mountains out to ~18km)
+  const demZoom = cfg.demZoom || cfg.zoom;
+  const demRadius = cfg.demRadius || radiusTiles;
+  const demGridTiles = demRadius * 2 + 1;
+  const demFullPx = tilePx * demGridTiles;
+  const demTile = lonLatToTile(cfg.lon, cfg.lat, demZoom);
+  const demMetersPerTile = (earthCircumference * cosLat) / Math.pow(2, demZoom);
+  const demOriginX = demTile.tx - demRadius;
+  const demOriginY = demTile.ty - demRadius;
+  const demCenterPxX = (demTile.xFloat - demOriginX) * tilePx;
+  const demCenterPxY = (demTile.yFloat - demOriginY) * tilePx;
+  const demMetersPerPx = demMetersPerTile / tilePx;
+  const demBounds = {
+    minWx: -demCenterPxX * demMetersPerPx,
+    minWz: -demCenterPxY * demMetersPerPx,
+    worldSpanX: demFullPx * demMetersPerPx,
+    worldSpanZ: demFullPx * demMetersPerPx
+  };
 
   const satCanvas = document.createElement('canvas');
   satCanvas.width = fullPx;
@@ -120,42 +138,49 @@ export async function loadSatelliteSite(region) {
   const satCtx = satCanvas.getContext('2d');
 
   const demCanvas = document.createElement('canvas');
-  demCanvas.width = fullPx;
-  demCanvas.height = fullPx;
+  demCanvas.width = demFullPx;
+  demCanvas.height = demFullPx;
   const demCtx = demCanvas.getContext('2d');
 
   const satHost = ['server', 'arcgisonline', 'com'].join('.');
   const demHost = ['s3', 'amazonaws', 'com'].join('.');
+  const marsHost = ['s3-eu-west-1', 'amazonaws', 'com'].join('.');
 
   let satLoaded = 0;
   let demLoaded = 0;
-
   const jobs = [];
+
   for (let dy = 0; dy < gridTiles; dy++) {
     for (let dx = 0; dx < gridTiles; dx++) {
       const x = originTileX + dx;
       const y = originTileY + dy;
-      const marsHost = ['s3-eu-west-1', 'amazonaws', 'com'].join('.');
       const tmsY = (Math.pow(2, cfg.zoom) - 1) - y;
       const satUrl = cfg.isMars
         ? `https://${marsHost}/whereonmars.cartodb.net/celestia_mars-shaded-16k_global/${cfg.zoom}/${x}/${tmsY}.png`
         : `https://${satHost}/ArcGIS/rest/services/World_Imagery/MapServer/tile/${cfg.zoom}/${y}/${x}`;
-      const demUrl = cfg.isMars
-        ? `https://${marsHost}/whereonmars.cartodb.net/mola-gray/${cfg.zoom}/${x}/${tmsY}.png`
-        : `https://${demHost}/elevation-tiles-prod/terrarium/${cfg.zoom}/${x}/${y}.png`;
-
       jobs.push(
         loadCorsImage(satUrl)
-          .then((satImg) => {
-            satCtx.drawImage(satImg, dx * tilePx, dy * tilePx, tilePx, tilePx);
+          .then((img) => {
+            satCtx.drawImage(img, dx * tilePx, dy * tilePx, tilePx, tilePx);
             satLoaded++;
           })
           .catch(() => {})
       );
+    }
+  }
+
+  for (let dy = 0; dy < demGridTiles; dy++) {
+    for (let dx = 0; dx < demGridTiles; dx++) {
+      const x = demOriginX + dx;
+      const y = demOriginY + dy;
+      const tmsY = (Math.pow(2, demZoom) - 1) - y;
+      const demUrl = cfg.isMars
+        ? `https://${marsHost}/whereonmars.cartodb.net/mola-gray/${demZoom}/${x}/${tmsY}.png`
+        : `https://${demHost}/elevation-tiles-prod/terrarium/${demZoom}/${x}/${y}.png`;
       jobs.push(
         loadCorsImage(demUrl)
-          .then((demImg) => {
-            demCtx.drawImage(demImg, dx * tilePx, dy * tilePx, tilePx, tilePx);
+          .then((img) => {
+            demCtx.drawImage(img, dx * tilePx, dy * tilePx, tilePx, tilePx);
             demLoaded++;
           })
           .catch(() => {})
@@ -172,14 +197,14 @@ export async function loadSatelliteSite(region) {
   let heights = null;
   let centerElev = 0;
   if (demLoaded > 0) {
-    const demPixels = demCtx.getImageData(0, 0, fullPx, fullPx).data;
-    heights = new Float32Array(fullPx * fullPx);
+    const demPixels = demCtx.getImageData(0, 0, demFullPx, demFullPx).data;
+    heights = new Float32Array(demFullPx * demFullPx);
     for (let i = 0, p = 0; i < heights.length; i++, p += 4) {
       heights[i] = cfg.isMars ? (demPixels[p] - 128) * 14.0 : (demPixels[p] * 256 + demPixels[p + 1] + demPixels[p + 2] / 256) - 32768;
     }
-    const cx = Math.max(0, Math.min(fullPx - 1, Math.round(centerPxX)));
-    const cy = Math.max(0, Math.min(fullPx - 1, Math.round(centerPxY)));
-    centerElev = heights[cy * fullPx + cx];
+    const cx = Math.max(0, Math.min(demFullPx - 1, Math.round(demCenterPxX)));
+    const cy = Math.max(0, Math.min(demFullPx - 1, Math.round(demCenterPxY)));
+    centerElev = heights[cy * demFullPx + cx];
   }
 
   let texture = null;
@@ -188,7 +213,7 @@ export async function loadSatelliteSite(region) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.MirroredRepeatWrapping;
     texture.wrapT = THREE.MirroredRepeatWrapping;
-    texture.anisotropy = 8;
+    texture.anisotropy = 16;
     texture.needsUpdate = true;
   }
 
@@ -196,12 +221,13 @@ export async function loadSatelliteSite(region) {
     region,
     texture,
     heights,
-    gridW: fullPx,
-    gridH: fullPx,
+    gridW: demFullPx,
+    gridH: demFullPx,
     minWx,
     minWz,
     worldSpanX,
     worldSpanZ,
+    demBounds,
     centerElev,
     baseOffset: cfg.baseOffset,
     flatRadius: cfg.flatRadius || 0,
