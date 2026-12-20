@@ -145,9 +145,10 @@ export class RotorSynth {
     if (nowMs - this.lastUpdateMs < 33) return;
     this.lastUpdateMs = nowMs;
 
+    const now = this.ctx.currentTime;
     const rpm = Math.max(0, heli.rpm);
-    if (rpm < 80) {
-      this.bus.gain.value = 0;
+    if (rpm < 80 || (!heli.isHeliModel && (heli.grounded || heli.crashed))) {
+      this.bus.gain.setTargetAtTime(0, now, 0.35);
       return;
     }
 
@@ -171,7 +172,6 @@ export class RotorSynth {
     const bodyRateLoad = heli.grounded ? 0 : Math.min(0.65, Math.hypot(heli.wx, heli.wz) * 0.065);
     const load = Math.min(1, pitchNorm * 0.85 + bodyRateLoad);
 
-    const now = this.ctx.currentTime;
     const shiftedBpf = bpf * doppler;
 
     this.bladeOsc.frequency.setTargetAtTime(shiftedBpf * 2.0, now, 0.025);
