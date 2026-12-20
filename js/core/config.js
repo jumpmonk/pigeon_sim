@@ -21,7 +21,7 @@ function cloneDefaultPads() {
 export const DEFAULT_CONFIG = {
   preset: 'smack', rpm: 2150, ...PRESETS.smack.values, region: 'chmc', launchPads: cloneDefaultPads(),
   windMode: '0', cameraZoom: 1.0, cameraMode: 'pilot', heliScale: 1.35, heliModel: 'pro700',
-  lightingMode: 'day', seaboardSnap: 68, audioMode: 'rotor', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',
+  lightingMode: 'spotlight', seaboardSnap: 68, audioMode: 'rotor', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',
   colAxis: 1, colInv: false, colMin: -0.58, colMax: 0.58, yawAxis: 0, yawInv: false, yawPeak: 0.55,
   pitchAxis: 3, pitchInv: false, pitchPeak: 0.55, rollAxis: 2, rollInv: false, rollPeak: 0.55,
   holdType: 'button', holdIndex: 4, holdInv: false, bankType: 'none', bankIndex: -1, bankInv: false,

@@ -8,6 +8,8 @@ import { EverestSnow } from './everestSnow.js';
 import { EverestGoats } from './everestGoats.js';
 import { CloudLayer } from './cloudLayer.js';
 import { DesertThermals } from './desertThermals.js';
+import { ChmcTallGrass } from './chmcTallGrass.js';
+import { SpotlightNightRig } from './spotlightNight.js';
 import { setThermalLighting } from '../physics/thermals.js';
 
 function createSkyShaderMaterial() {
@@ -85,9 +87,13 @@ export class SkyEnvironment {
     this.everestSnow = new EverestSnow(scene);
     this.everestGoats = new EverestGoats(scene);
     this.desertThermals = new DesertThermals(scene);
+    this.chmcGrass = new ChmcTallGrass(scene);
+    this.spotlightRig = new SpotlightNightRig(scene);
   }
 
   refreshTerrainFeatures() {
+    if (this.region === 'chmc') this.chmcGrass?.reseedHeights();
+    this.spotlightRig?.repositionFromPad();
     if (this.region === 'mars_jezero') {
       this.marsVolcano.repositionTerrain();
       this.marsFeatures.repositionTerrain();
@@ -101,8 +107,12 @@ export class SkyEnvironment {
   }
 
   setMode(mode, hemiLight, sunLight) {
-    const isDay = (mode === 'night' ? 'night' : 'day') === 'day';
-    this.mode = isDay ? 'day' : 'night';
+    const cleanMode = mode === 'spotlight' ? 'spotlight' : mode === 'night' ? 'night' : 'day';
+    const isDay = cleanMode === 'day';
+    const isSpotlight = cleanMode === 'spotlight';
+    this.mode = cleanMode;
+    this.spotlightRig?.setVisible(isSpotlight);
+
     const isTrench = this.region === 'mariana_trench';
     const isMars = this.region === 'mars_jezero';
     this.marsVolcano.setVisible(isMars);
@@ -113,11 +123,12 @@ export class SkyEnvironment {
     this.everestGoats.setVisible(this.region === 'everest');
     setThermalLighting(this.mode);
     this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley');
+    this.chmcGrass.setVisible(this.region === 'chmc');
     this.sunMat.map = isMars ? this.marsSunTex : this.earthSunTex;
     this.sunMat.needsUpdate = true;
     const u = this.skyMat.uniforms;
 
-    if (isTrench) {
+    if (isTrench && !isSpotlight) {
       u.uZenith.value.set(isDay ? '#0a3a5c' : '#041829'); u.uUpper.value.set(isDay ? '#062640' : '#03111f');
       u.uMid.value.set(isDay ? '#04182b' : '#020b14'); u.uHorizon.value.set(isDay ? '#03111f' : '#01070d');
       u.uGround.value.set('#010408');
@@ -129,8 +140,8 @@ export class SkyEnvironment {
       return;
     }
 
-    this.jellyField.setVisible(false);
-    if (isMars) {
+    this.jellyField.setVisible(isTrench);
+    if (isMars && !isSpotlight) {
       u.uZenith.value.set(isDay ? '#78472e' : '#1a0e09'); u.uUpper.value.set(isDay ? '#9a5e3c' : '#26150e');
       u.uMid.value.set(isDay ? '#b87a52' : '#331d13'); u.uHorizon.value.set(isDay ? '#d49a70' : '#422518');
       u.uGround.value.set('#5c341e');
@@ -148,12 +159,30 @@ export class SkyEnvironment {
     this.scene.background = new THREE.Color(isDay ? '#b9daf8' : '#0c1017');
     const dayFog = (this.region === 'everest' || this.region === 'chmc') ? 0.00009 : this.region === 'gorge' ? 0.00014 : 0.00035;
     this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? dayFog : 0.0020);
-    hemiLight.color.set(isDay ? '#e0f2fe' : '#8cb4d8'); hemiLight.groundColor.set(isDay ? '#6b5b45' : '#2c241d'); hemiLight.intensity = isDay ? 1.48 : 1.05;
-    sunLight.color.set(isDay ? '#fffbeb' : '#fff3e0'); sunLight.intensity = isDay ? 2.75 : 2.0;
-    this.sunSprite.visible = isDay; this.cloudLayer.setVisible(isDay, this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
+
+    if (isSpotlight) {
+      u.uZenith.value.set('#020408'); u.uUpper.value.set('#03060c');
+      u.uMid.value.set('#050a14'); u.uHorizon.value.set('#08101e');
+      u.uGround.value.set('#020306');
+      this.scene.background = new THREE.Color('#03060c');
+      this.scene.fog = new THREE.FogExp2('#040811', 0.0026);
+      hemiLight.color.set('#0f172a'); hemiLight.groundColor.set('#020408'); hemiLight.intensity = 0.045;
+      sunLight.intensity = 0.0;
+    } else {
+      hemiLight.color.set(isDay ? '#e0f2fe' : '#8cb4d8'); hemiLight.groundColor.set(isDay ? '#6b5b45' : '#2c241d'); hemiLight.intensity = isDay ? 1.48 : 1.05;
+      sunLight.color.set(isDay ? '#fffbeb' : '#fff3e0'); sunLight.intensity = isDay ? 2.75 : 2.0;
+    }
+    this.sunSprite.visible = isDay;
+    this.cloudLayer.setVisible(isDay, this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
   }
 
-  updateCameraFade(camPos, heliY = null) { this.cloudLayer.updateCameraFade(camPos, heliY); if (camPos) { this.skyDome.position.copy(camPos); if (this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800); } }
+  updateCameraFade(camPos, heliY = null) {
+    this.cloudLayer.updateCameraFade(camPos, heliY);
+    if (camPos) {
+      this.skyDome.position.copy(camPos);
+      if (this.sunSprite.visible) this.sunSprite.position.set(camPos.x + 2800, camPos.y + 3400, camPos.z + 4800);
+    }
+  }
 
   update(pilotX, pilotZ, windMph, dt, heli = null) {
     const heliX = heli?.x ?? pilotX, heliZ = heli?.z ?? pilotZ;
@@ -167,6 +196,8 @@ export class SkyEnvironment {
     this.everestSnow.update(pilotX, pilotZ, windMph, dt);
     this.everestGoats.update(heliX, heliZ, dt);
     this.desertThermals.update(heliX, heliZ, dt);
+    this.chmcGrass.update(windMph, dt, heli);
+    this.spotlightRig.update(heli, dt);
     this.cloudLayer.update(pilotX, pilotZ, windMph, dt);
   }
 }

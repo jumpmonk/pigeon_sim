@@ -145,6 +145,7 @@ export class Mode2Input {
       if (e.code === 'KeyM') this.cb.onToggleAudio();
       if (e.code === 'KeyF') this.cb.onToggleDrawer();
       if (e.code === 'KeyC') this.cb.onToggleCamera?.();
+      if (e.code === 'KeyN') this.cb.onCycleLighting?.();
       if (e.code === 'KeyL') this.cb.onToggleRecord?.();
       if (e.key === '?' || e.code === 'KeyH') this.cb.onToggleHelp?.();
       if (e.code === 'Digit1') this.cb.onSetBank(1850);

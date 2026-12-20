@@ -65,6 +65,17 @@ export class TerrainMesh {
       map: this.procTex, bumpMap: this.procTex, roughnessMap: this.procTex,
       bumpScale: 0.22, vertexColors: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0.03
     });
+    this.uUseSatDetail = { value: 0.0 };
+    this.mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uDetailTex = { value: this.procTex };
+      shader.uniforms.uUseSatDetail = this.uUseSatDetail;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D uDetailTex;\nuniform float uUseSatDetail;")
+        .replace(
+          "#include <map_fragment>",
+          "#include <map_fragment>\nif (uUseSatDetail > 0.5) { float micro = texture2D(uDetailTex, vMapUv * 220.0).r; float meso = texture2D(uDetailTex, vMapUv * 42.0).r; float turfPatch = texture2D(uDetailTex, vMapUv * 9.0).r; diffuseColor.rgb *= mix(0.82, 1.16, micro * 0.55 + meso * 0.30 + turfPatch * 0.15); diffuseColor.rgb += vec3((turfPatch - 0.5) * 0.05, (meso - 0.5) * 0.04, -(turfPatch - 0.5) * 0.04); }"
+        );
+    };
 
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.position.set(0, 0, 12.0);
@@ -114,6 +125,7 @@ export class TerrainMesh {
     this.lastSatReady = satReady; this.lastPadX = pad.x; this.lastPadZ = pad.z;
 
     const targetTex = satReady ? satSite.texture : (isMars ? this.marsTex : this.procTex);
+    this.uUseSatDetail.value = satReady ? 1.0 : 0.0;
     if (this.mat.map !== targetTex) {
       this.mat.map = targetTex;
       this.mat.bumpMap = isMars ? this.marsTex : this.procTex;

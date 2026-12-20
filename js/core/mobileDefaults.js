@@ -11,6 +11,7 @@ export function getMobileDefaultOverrides() {
   return isMobileTouch()
     ? {
         region: 'everest',
+        lightingMode: 'day',
         heliModel: 'osprey',
         scaleId: 'chopin_nocturne',
         audioMode: 'music',
