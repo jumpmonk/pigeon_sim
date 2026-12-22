@@ -36,8 +36,8 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const isUpright = heli.upright !== false;
   const effCol = isUpright ? colNorm : -colNorm;
   const colDrive = Math.max(0, (effCol + 0.30) / 1.30);
-  const hoverPowerBoost = inAir && speed < 4.5 && effCol > 0.15 ? (1 - speed / 4.5) * Math.min(1, (effCol - 0.15) / 0.25) * 0.55 : 0;
-  const climbBurstBoost = Math.max(0, (effCol - 0.38) / 0.62) * 1.35;
+  const hoverPowerBoost = inAir && speed < 4.5 && effCol > 0.15 ? (1 - speed / 4.5) * Math.min(1, (effCol - 0.15) / 0.25) * 0.35 : 0;
+  const climbBurstBoost = Math.max(0, (effCol - 0.38) / 0.62) * 0.85;
   const horizSpeed = Math.hypot(heli.vx || 0, heli.vz || 0);
   const translateTempoScale = inAir ? (1.0 - 0.36 * Math.min(1, horizSpeed / 14.0)) : 1.0;
   const rpmScale = Math.max(0.55, Math.min(1.12, rpmNorm));
@@ -45,7 +45,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
     ? 0.45
     : heli.hold
       ? 0.35
-      : (2.15 + Math.pow(colDrive, 1.15) * 1.65 + hoverPowerBoost + climbBurstBoost) * rpmScale * translateTempoScale;
+      : Math.min(3.9, (1.55 + Math.pow(colDrive, 1.15) * 1.35 + hoverPowerBoost + climbBurstBoost) * rpmScale * translateTempoScale);
 
   rig.flapPhase = ((rig.flapPhase || 0) + safeDt * baseHz * Math.PI * 2) % (Math.PI * 200);
   rig.scanTime = ((rig.scanTime || 0) + safeDt) % 628.318;
@@ -79,7 +79,7 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
   const wristLag = 0.36 * (1 - cruiseLock) + 0.14 * cruiseLock;
 
   // 2. Two-jointed whip in hover -> unified whole-wing rowing stroke at distance speed
-  const powerAmp = (0.58 + colDrive * 0.56 + (hoverPowerBoost + climbBurstBoost) * 0.10) * (1.0 - cruiseLock * 0.18);
+  const powerAmp = (0.72 + colDrive * 0.66 + (hoverPowerBoost + climbBurstBoost) * 0.12) * (1.0 - cruiseLock * 0.15);
   const flapAmp = powerAmp * (1 - glide);
   const innerWave = Math.sin(asymPhase);
   const wristWave = Math.sin(asymPhase - wristLag);
@@ -119,14 +119,14 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
     const outerTwist = (-Math.max(0, wristVel) * 0.54 + upRecover * 0.36) * biteAuthority * activeFlap;
 
     // Shallow inner humerus excursion vs. deep sweeping outer hand-wing
-    const innerUp = smoothPos(innerWave) * 0.76;
-    const innerDown = smoothNeg(innerWave) * 0.58;
+    const innerUp = smoothPos(innerWave) * 0.84;
+    const innerDown = smoothNeg(innerWave) * 0.74;
     const innerAsym = innerUp + innerDown;
     const baseFlyPx = w.side * (innerAsym * flapAmp) + rollDihedral + gullArch;
     const baseFlyPy = pitchSweep + (isGliding ? w.side * 0.08 : 0.0) - w.side * therm * 0.04 + rowSweepInner;
     const baseFlyPz = 0.04 + pitchAoa + rollFeather + thermalCamberAoa + innerTwist;
 
-    const outerStroke = (wristWave * 0.36 - 0.05 * Math.cos(2 * (asymPhase - wristLag))) * flapAmp;
+    const outerStroke = (wristWave * 0.48 - 0.06 * Math.cos(2 * (asymPhase - wristLag))) * flapAmp;
     const baseFlyOx = w.side * outerStroke - rollCmd * 0.12 + gullDroop * (0.42 + 0.58 * glide);
     const baseFlyOy = wristAftBase + wristRecoveryFold + wristDownExtend;
     const baseFlyOz = pitchAoa * 0.7 + rollFeather * 0.75 + thermalWristCup + outerTwist;
@@ -196,14 +196,14 @@ export function updateOspreyRig(rig, heli, dt = 0.016, sticks = null) {
 
   // 5. Torso Heave & Pitch Counter-Oscillation (body rises slightly on power downstroke)
   const wave = innerWave;
-  const bodyHeave = inAir ? (-innerWave * flapAmp * 0.052) * (1 - fold) * (1 - stoop) * activeFlap : 0;
-  const bodyPitchBob = inAir ? (strokeVel * flapAmp * 0.056) * (1 - fold) * (1 - stoop) * activeFlap : 0;
+  const bodyHeave = inAir ? (-innerWave * flapAmp * 0.032) * (1 - fold) * (1 - stoop) * activeFlap : 0;
+  const bodyPitchBob = inAir ? (strokeVel * flapAmp * 0.026) * (1 - fold) * (1 - stoop) * activeFlap : 0;
   rig.group.position.set(0, bodyHeave, 0);
   rig.group.rotation.set(0, 0, bodyPitchBob);
 
   // Ground-proximity pre-landing leg & talon extension (0 = tucked in cruise, 1 = extended for landing/perch)
-  const nearGround = inAir ? Math.max(0, Math.min(1, (3.6 - agl) / 3.0)) * Math.max(0, Math.min(1, (14.0 - speed) / 9.0)) : 1.0;
-  const cruiseTuck = inAir && speed > 4.5 && stoop < 0.5 ? (1.0 - nearGround) : 0.0;
+  const nearGround = inAir ? Math.max(0, Math.min(1, (2.2 - agl) / 1.8)) * Math.max(0, Math.min(1, (10.0 - speed) / 6.5)) : 1.0;
+  const cruiseTuck = inAir ? (1.0 - Math.max(nearGround, stoop)) : 0.0;
   rig.legTuckBlend = (rig.legTuckBlend ?? cruiseTuck) + (cruiseTuck - (rig.legTuckBlend ?? cruiseTuck)) * (1 - Math.exp(-safeDt * 6.0));
   const tuck = rig.legTuckBlend;
   const reachForward = inAir ? nearGround * 0.36 : 0;

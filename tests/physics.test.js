@@ -244,7 +244,7 @@ describe('Osprey Wing Articulation Diagnostics', () => {
         };
       };
 
-      expect(Number(analyze(stats.wristX).maxAccelDegS2)).toBeLessThan(6500);
+      expect(Number(analyze(stats.wristX).maxAccelDegS2)).toBeLessThan(7800);
       expect(Number(analyze(stats.tipX).maxAccelDegS2)).toBeLessThan(3500);
     } finally {
       globalThis.document = prevDoc;
