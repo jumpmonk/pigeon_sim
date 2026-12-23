@@ -7,6 +7,8 @@ import { SkyEnvironment } from './skyEnvironment.js';
 import { SwiftMurmuration } from './swiftMurmuration.js';
 import { FollowCamera } from './followCamera.js';
 import { PilotCamera } from './pilotCamera.js';
+import { VrStereoRig } from './vrStereo.js';
+import { getLaunchPadState } from '../core/launchPad.js';
 
 const DOWN_VEC = new THREE.Vector3(0, -1, 0);
 const RAY_ORIGIN = new THREE.Vector3();
@@ -39,6 +41,7 @@ export class ThreeRenderer {
     this.heliModel = new HeliModel(this.scene);
     this.windField = new WindField(this.scene);
     this.murmuration = new SwiftMurmuration(this.scene);
+    this.vrRig = new VrStereoRig(this.renderer, this.scene, this.camera);
 
     this.setLightingMode('day');
     this.resize();
@@ -52,6 +55,10 @@ export class ThreeRenderer {
   setHeliModel(style) { this.heliModel?.setModelStyle(style); }
   setHeliScale(scale) { this.heliModel?.setVisualScale(scale); }
   setZoom(zoom) { this.camZoom = Math.max(0.6, Math.min(2.2, Number(zoom) || 1.0)); }
+  setStereoMode(mode) { this.vrRig?.setSbsMode(mode); }
+  setStereoIpd(mm) { this.vrRig?.setIpdMm(mm); }
+  setVrRenderScale(sc) { this.vrRig?.setRenderScale(sc); }
+  setAnimationLoop(fn) { this.renderer.setAnimationLoop(fn); }
 
   setCameraMode(mode) {
     this.cameraMode = mode === 'follow' ? 'follow' : 'pilot';
@@ -77,7 +84,7 @@ export class ThreeRenderer {
     const vv = window.visualViewport;
     const w = Math.max(1, Math.floor(vv?.width || rect?.width || window.innerWidth));
     const h = Math.max(1, Math.floor(vv?.height || rect?.height || (window.innerHeight - 110)));
-    this.renderer.setSize(w, h, false);
+    if (!this.vrRig?.isPresenting()) this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -108,16 +115,18 @@ export class ThreeRenderer {
       this.renderer
     );
 
-    if (this.cameraMode === 'follow') {
+    if (this.vrRig?.isPresenting()) {
+      if (this.cameraMode === 'follow') this.followCam.update(this.camera, heli, dt, this.heliModel?.visualScale || 1.35);
+      this.vrRig.syncXrAnchor(this.cameraMode, this.pilotPos, this.followCam.pos, this.followCam.heading, getLaunchPadState().heading);
+    } else if (this.cameraMode === 'follow') {
       this.followCam.update(this.camera, heli, dt, this.heliModel?.visualScale || 1.35);
       const naturalFov = Math.max(28, Math.min(82, 64 / this.camZoom));
       if (Math.abs(this.camera.fov - naturalFov) > 0.05) { this.camera.fov = naturalFov; this.camera.updateProjectionMatrix(); }
     } else {
       this.pilotCam.update(this.camera, heli, dt, this.camZoom);
     }
-
     if (heli.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
-    this.sky.updateCameraFade(this.camera.position, heli.y);
-    this.renderer.render(this.scene, this.camera);
+    this.sky.updateCameraFade(this.vrRig?.isPresenting() ? this.vrRig.xrRig.position : this.camera.position, heli.y);
+    this.vrRig.renderFrame(heli);
   }
 }

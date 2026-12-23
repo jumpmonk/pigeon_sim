@@ -7,6 +7,7 @@ export function buildTouchOverlayDom(cb, onZero) {
       <button type="button" id="mHoldBtn" class="touch-pill">Hold</button>
       <button type="button" id="mResetBtn" class="touch-pill">Reset</button>
       <button type="button" id="mCamBtn" class="touch-pill">Cam</button>
+      <button type="button" id="mVrBtn" class="touch-pill">VR</button>
       <button type="button" id="mZeroBtn" class="touch-pill hidden">Zero</button>
       <button type="button" id="mMenuBtn" class="touch-pill">Setup</button>
       ${isStandalone ? '' : '<button type="button" id="mFsBtn" class="touch-pill">Full</button>'}
@@ -54,6 +55,7 @@ export function buildTouchOverlayDom(cb, onZero) {
   bindTap('mHoldBtn', () => cb.onToggleHold?.());
   bindTap('mResetBtn', () => cb.onReset?.());
   bindTap('mCamBtn', () => cb.onToggleCamera?.());
+  bindTap('mVrBtn', () => cb.onToggleVr?.());
   bindTap('mZeroBtn', () => onZero());
   bindTap('mMenuBtn', () => cb.onOpenMenu?.());
 
