@@ -321,7 +321,7 @@ if (audioSel) {
   });
 }
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
-const CREATURE_MODELS = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
+const CREATURE_MODELS = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin']);
 let lastSyncedModel = null;
 function syncModelPreset(modelId, force = false) {
   if (!force && modelId === lastSyncedModel) return;
@@ -340,6 +340,7 @@ if (modelSel) {
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
     cfg.heliModel = next;
+    heli.heliModel = next;
     syncModelPreset(next);
     saveConfig(cfg);
     renderer.setHeliModel(next);

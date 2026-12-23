@@ -10,7 +10,7 @@ import { checkChmcBlackberryCollision } from './chmcObstacles.js';
 
 export const NOMINAL_RPM = HELI_700.NOMINAL_RPM;
 export const MAX_COLLECTIVE_DEG = HELI_700.MAX_COLLECTIVE_DEG;
-const NON_HELI_MODELS = new Set(['pigeon', 'pigeon_2', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
+const NON_HELI_MODELS = new Set(['pigeon', 'pigeon_2', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin']);
 
 export class HeliPhysics {
   constructor() {
@@ -27,6 +27,7 @@ export class HeliPhysics {
     this.pilotPos = { x: 0, y: 1.85, z: 2.0 };
     this.payloadMass = 0;
     this.isHeliModel = true;
+    this.heliModel = 'pro700';
     this.region = 'gorge';
 
     this.attitude = new FblAttitude();
@@ -37,6 +38,7 @@ export class HeliPhysics {
   applyConfig(cfg) {
     if (cfg.region !== undefined) this.region = cfg.region;
     if (cfg.heliModel !== undefined) {
+      this.heliModel = cfg.heliModel;
       this.isHeliModel = !NON_HELI_MODELS.has(cfg.heliModel);
       if (!this.isHeliModel) this.tailStrike = false;
     this.tailStrikeGrace = 0;

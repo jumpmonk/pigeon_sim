@@ -188,6 +188,7 @@ export class RotorSynth {
     this.shaperDrive.gain.setTargetAtTime((1.10 + load * 0.40) * 0.75, now, 0.03);
     this.tailGain.gain.setTargetAtTime((heli.hold ? 0.035 : (0.12 + load * 0.12)) * 0.75, now, 0.03);
 
+    if (heli.heliModel === 'barn_owl') { this.airFilter.frequency.setTargetAtTime(240 + load * 90, now, 0.05); this.airGain.gain.setTargetAtTime(0.05 + load * 0.08, now, 0.04); this.chopCore.gain.setTargetAtTime(0.035 + load * 0.04, now, 0.04); this.chopDepth.gain.setTargetAtTime(0.015, now, 0.04); this.tailGain.gain.setTargetAtTime(0, now, 0.03); this.bus.gain.setTargetAtTime(Math.min(0.16, 0.12 * distAtten), now, 0.04); return; }
     const baseAmp = (0.15 + load * 0.16) * Math.min(1.1, rpmNorm);
     this.chopCore.gain.setTargetAtTime(baseAmp, now, 0.03);
     this.chopDepth.gain.setTargetAtTime(baseAmp * (0.58 + load * 0.40), now, 0.03);
