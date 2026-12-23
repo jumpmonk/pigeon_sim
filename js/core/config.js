@@ -1,10 +1,11 @@
 import { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues } from './presets.js';
 import { getMobileDefaultOverrides } from './mobileDefaults.js';
+import { ensureRadioProfiles } from './radioProfiles.js';
 
 export { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues };
 
 const STORAGE_KEY = 'sim_audio_config_v6';
-const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'bankStates', 'holdStates', 'bankStates', 'deadzone', 'radioConfigured', 'audioMode', 'scaleId', 'lastTuningPage');
+const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'bankStates', 'holdStates', 'bankStates', 'deadzone', 'radioConfigured', 'radioProfiles', 'activeRadioProfileId', 'audioMode', 'scaleId', 'lastTuningPage');
 
 function cloneDefaultPads() {
   return {
@@ -43,13 +44,13 @@ export function loadConfig() {
   const mobileOverrides = getMobileDefaultOverrides();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() };
+    if (!raw) { const fresh = { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() }; ensureRadioProfiles(fresh); return fresh; }
     const parsed = JSON.parse(raw);
     const legacy = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };
     if (parsed.region && legacy[parsed.region]) parsed.region = legacy[parsed.region];
-    return { ...DEFAULT_CONFIG, ...mobileOverrides, ...parsed, launchPads: cloneDefaultPads() };
+    const merged = { ...DEFAULT_CONFIG, ...mobileOverrides, ...parsed, launchPads: cloneDefaultPads() }; ensureRadioProfiles(merged); return merged;
   } catch (_) {
-    return { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() };
+    const fallback = { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() }; ensureRadioProfiles(fallback); return fallback;
   }
 }
 

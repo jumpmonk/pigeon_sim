@@ -3,6 +3,7 @@ import { PAGES } from './tuningSchema.js';
 import { buildRadioPage } from './radioPage.js';
 import { buildTuningPage } from './tuningPage.js';
 import { RadioBinder } from './radioBinder.js';
+import { hasUnsavedRadioChanges } from '../core/radioProfiles.js';
 
 export class SettingsPanel {
   constructor(cfg, onChange, actions = {}) {
@@ -12,6 +13,7 @@ export class SettingsPanel {
     this.drawer = document.getElementById('tuningDrawer');
     this.body = document.getElementById('drawerBody');
     this.presetSel = document.getElementById('presetSel');
+    this.saveMsgEl = document.getElementById('saveMsg');
     const validPages = new Set(PAGES.map((p) => p.id));
     this.activePage = validPages.has(cfg.lastTuningPage) ? cfg.lastTuningPage : 'radio';
     this.binder = new RadioBinder(this);
@@ -163,7 +165,28 @@ export class SettingsPanel {
       this.syncPresetDropdown();
     }
     saveConfig(this.cfg);
+    this.syncRadioDirtyBadge();
     this.onChange(this.cfg);
+  }
+
+  syncRadioDirtyBadge() {
+    const dirty = hasUnsavedRadioChanges(this.cfg);
+    if (this.profileDirtyPill) {
+      this.profileDirtyPill.className = `status-pill ${dirty ? "on" : "ok"}`;
+      this.profileDirtyPill.textContent = dirty ? "Unsaved Changes" : "Saved ✓";
+    }
+    if (this.profileSaveBtn) {
+      this.profileSaveBtn.className = `btn-mini ${dirty ? "active-warn" : "active-ok"}`;
+    }
+    if (this.saveMsgEl) {
+      if (this.activePage === "radio") {
+        this.saveMsgEl.textContent = dirty ? "Unsaved radio profile changes" : "Radio profile saved ✓";
+        this.saveMsgEl.style.color = dirty ? "var(--accent-amber)" : "var(--accent-green)";
+      } else {
+        this.saveMsgEl.textContent = "Saved automatically";
+        this.saveMsgEl.style.color = "var(--accent-green)";
+      }
+    }
   }
 
   render() {
@@ -177,5 +200,6 @@ export class SettingsPanel {
     this.bankStateEl = null;
     if (this.activePage === 'radio') buildRadioPage(this);
     else buildTuningPage(this);
+    this.syncRadioDirtyBadge();
   }
 }
