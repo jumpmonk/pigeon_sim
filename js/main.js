@@ -381,7 +381,7 @@ let lastTime = performance.now();
 function frame(now) {
   const frameDt = Math.min(0.05, Math.max(0.0005, (now - lastTime) / 1000));
   lastTime = now;
-  accumulator += frameDt;
+  accumulator = Math.min(FIXED_DT * 4, accumulator + frameDt);
 
   const hasPad = Boolean(input.getActiveGamepad());
   if (hasPad && !input._initialPadSynced) { input._initialPadSynced = true; input.syncSwitchesNow(); if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; } }

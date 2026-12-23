@@ -8,7 +8,7 @@ export class VrStereoRig {
     this.camera = camera;
     this.sbsEnabled = false;
     this.ipdMm = 64;
-    this.renderScale = 1.0;
+    this.renderScale = 0.75;
     this.xrSupported = false;
     this.xrSession = null;
 
@@ -66,7 +66,7 @@ export class VrStereoRig {
     if (!this.renderer.xr || !navigator.xr) return false;
     if (this.xrSession) { await this.xrSession.end(); return false; }
     const session = await navigator.xr.requestSession('immersive-vr', {
-      optionalFeatures: ['local-floor', 'bounded-floor']
+      optionalFeatures: ['local-floor']
     });
     await this.renderer.xr.setSession(session);
     return true;
