@@ -183,11 +183,12 @@ function resetFlight(exactAlign = false) {
   crashResetAt = 0;
   audio?.restart();
   heli.reset();
-  if (typeof input !== 'undefined') input.syncSwitchesNow();
-  if (heli.hold) {
-    heli.rpm = 0;
-    heli.spoolRate = 0.58;
-  }
+  heli.hold = false;
+  heli.bailout = false;
+  heli.spoolRate = 28.0;
+  heli.targetRpm = cfg.rpm;
+  heli.rpm = heli.targetRpm;
+  if (typeof input !== "undefined") input.syncHoldBaselineOnly?.();
   renderer.resetCamera(heli);
   updateHoldUi();
 }

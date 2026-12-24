@@ -12,15 +12,124 @@ function makeTex(w, h, fn) {
 }
 
 export function createOwlTextures() {
+  // Unified body + head texture:
+  // u = 0.5 is ventral/anterior midline (chest & front face); u = 0.0 / 1.0 is dorsal midline (back & crown)
+  const body = makeTex(512, 512, (g) => {
+    // 1. Base golden-buff dorsal mantle (kept high on crown, nape & upper back)
+    const backGrad = g.createLinearGradient(0, 0, 0, 512);
+    backGrad.addColorStop(0.0, '#cfa672');
+    backGrad.addColorStop(0.7, '#dbb787');
+    backGrad.addColorStop(1.0, '#cfa36c');
+    g.fillStyle = backGrad;
+    g.fillRect(0, 0, 512, 512);
+
+    // Dorsal ash-gray & pearl teardrop speckles strictly on upper back & crown (u < 0.21 or u > 0.79)
+    for (let y = 24; y < 490; y += 24) {
+      for (let x = 8; x < 504; x += 26) {
+        const u = x / 512;
+        if (u > 0.21 && u < 0.79) continue;
+        const ox = x + ((y / 24) % 2) * 13;
+        g.fillStyle = 'rgba(105, 110, 118, 0.24)';
+        g.beginPath();
+        g.arc(ox, y, 9.5, 0, Math.PI);
+        g.fill();
+        g.fillStyle = '#fcfaf6';
+        g.beginPath();
+        g.arc(ox, y + 5.5, 1.3, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+
+    // 2. Broad snowy-white breast, belly, flanks & side of neck (u = 0.16..0.84)
+    const chestGrad = g.createLinearGradient(74, 0, 438, 0);
+    chestGrad.addColorStop(0.00, 'rgba(251, 249, 245, 0.0)');
+    chestGrad.addColorStop(0.14, 'rgba(251, 249, 245, 0.97)');
+    chestGrad.addColorStop(0.50, 'rgba(253, 251, 248, 1.0)');
+    chestGrad.addColorStop(0.86, 'rgba(251, 249, 245, 0.97)');
+    chestGrad.addColorStop(1.00, 'rgba(251, 249, 245, 0.0)');
+    g.fillStyle = chestGrad;
+    g.fillRect(74, 0, 364, 512);
+
+    // Sparse delicate dark-brown flecks on lower chest/flanks
+    for (let i = 0; i < 54; i++) {
+      const x = 156 + ((i * 71) % 200);
+      const y = 186 + ((i * 117) % 295);
+      g.fillStyle = 'rgba(98, 70, 48, 0.26)';
+      g.beginPath();
+      g.ellipse(x, y, 1.4, 2.5, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 3. Plump, softly feathered snowy-white heart-shaped facial disc on anterior head (centered at x=256, y=82)
+    g.save();
+    g.beginPath();
+    g.moveTo(256, 162);
+    g.bezierCurveTo(176, 134, 158, 76, 174, 42);
+    g.arc(214, 46, 40, Math.PI * 1.04, -Math.PI * 0.04, false);
+    g.lineTo(256, 56);
+    g.arc(298, 46, 40, Math.PI * 1.04, -Math.PI * 0.04, false);
+    g.bezierCurveTo(354, 76, 336, 134, 256, 162);
+    g.closePath();
+
+    g.fillStyle = '#fdfbf7';
+    g.fill();
+
+    // Soft feathered warm-buff rim
+    g.shadowColor = 'rgba(182, 138, 96, 0.48)';
+    g.shadowBlur = 11;
+    g.lineWidth = 7;
+    g.strokeStyle = 'rgba(188, 148, 108, 0.34)';
+    g.stroke();
+    g.restore();
+
+    // Subtle Y-shaped nasal-ridge shadow & deep-set eye socket shading
+    const ridgeGrad = g.createLinearGradient(244, 0, 268, 0);
+    ridgeGrad.addColorStop(0.0, 'rgba(182, 148, 112, 0.0)');
+    ridgeGrad.addColorStop(0.5, 'rgba(174, 138, 102, 0.34)');
+    ridgeGrad.addColorStop(1.0, 'rgba(182, 148, 112, 0.0)');
+    g.fillStyle = ridgeGrad;
+    g.fillRect(244, 54, 24, 92);
+
+    for (const ex of Array.of(220, 292)) {
+      const eg = g.createRadialGradient(ex, 84, 3, ex, 84, 20);
+      eg.addColorStop(0.0, 'rgba(66, 36, 20, 0.68)');
+      eg.addColorStop(0.6, 'rgba(108, 66, 40, 0.24)');
+      eg.addColorStop(1.0, 'rgba(108, 66, 40, 0.0)');
+      g.fillStyle = eg;
+      g.fillRect(ex - 22, 62, 44, 44);
+    }
+  });
+
+  // Short, broad snowy-white / pale-cream tail feathers with faint buff bars
+  const tail = makeTex(64, 256, (g) => {
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, '#fbf9f4');
+    grad.addColorStop(0.65, '#f5efe4');
+    grad.addColorStop(1.0, '#ebe2d3');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 256);
+
+    g.fillStyle = 'rgba(184, 158, 126, 0.22)';
+    for (let y = 52; y < 220; y += 54) g.fillRect(0, y, 64, 12);
+  });
+
   const upperWing = makeTex(512, 512, (g) => {
     const base = g.createLinearGradient(0, 0, 0, 512);
-    base.addColorStop(0.00, '#f5efe4');
+    base.addColorStop(0.00, '#f7f2e8');
     base.addColorStop(0.14, '#e3c79e');
     base.addColorStop(0.48, '#d4af7e');
-    base.addColorStop(0.76, '#dfd3be');
-    base.addColorStop(1.00, '#ede7da');
+    base.addColorStop(0.76, '#e5dccb');
+    base.addColorStop(1.00, '#f3efe6');
     g.fillStyle = base;
     g.fillRect(0, 0, 512, 512);
+    // Highlight & crease along the leading-edge humerus/forearm muscle ridge
+    const sparShade = g.createLinearGradient(0, 0, 0, 115);
+    sparShade.addColorStop(0.00, "rgba(255, 250, 240, 0.32)");
+    sparShade.addColorStop(0.38, "rgba(255, 248, 232, 0.16)");
+    sparShade.addColorStop(0.72, "rgba(110, 78, 48, 0.28)");
+    sparShade.addColorStop(1.00, "rgba(110, 78, 48, 0.0)");
+    g.fillStyle = sparShade;
+    g.fillRect(0, 0, 512, 115);
 
     for (let y = 55; y < 330; y += 28) {
       for (let x = 12; x < 500; x += 34) {
@@ -42,7 +151,7 @@ export function createOwlTextures() {
     }
 
     for (let y = 330; y < 512; y += 36) {
-      g.fillStyle = 'rgba(156, 134, 108, 0.22)';
+      g.fillStyle = 'rgba(156, 134, 108, 0.20)';
       g.fillRect(0, y, 512, 13);
     }
   });
@@ -50,12 +159,20 @@ export function createOwlTextures() {
   const underWing = makeTex(512, 512, (g) => {
     const grad = g.createLinearGradient(0, 0, 0, 512);
     grad.addColorStop(0.00, '#edd9bc');
-    grad.addColorStop(0.22, '#fbf9f4');
-    grad.addColorStop(1.00, '#f4f0e8');
+    grad.addColorStop(0.22, '#fcfaf6');
+    grad.addColorStop(1.00, '#f6f3ec');
     g.fillStyle = grad;
     g.fillRect(0, 0, 512, 512);
+    // Warm-buff underwing forearm muscle shadow crease
+    const underSpar = g.createLinearGradient(0, 0, 0, 125);
+    underSpar.addColorStop(0.00, "rgba(176, 138, 96, 0.42)");
+    underSpar.addColorStop(0.45, "rgba(222, 194, 158, 0.22)");
+    underSpar.addColorStop(0.80, "rgba(142, 110, 78, 0.24)");
+    underSpar.addColorStop(1.00, "rgba(142, 110, 78, 0.0)");
+    g.fillStyle = underSpar;
+    g.fillRect(0, 0, 512, 125);
 
-    g.strokeStyle = 'rgba(168, 152, 132, 0.28)';
+    g.strokeStyle = 'rgba(168, 152, 132, 0.24)';
     g.lineWidth = 1.6;
     for (let x = 18; x < 500; x += 24) {
       g.beginPath();
@@ -63,115 +180,21 @@ export function createOwlTextures() {
       g.lineTo(x + 8, 512);
       g.stroke();
     }
-    g.fillStyle = 'rgba(148, 132, 114, 0.18)';
+    g.fillStyle = 'rgba(148, 132, 114, 0.16)';
     for (let y = 260; y < 500; y += 34) g.fillRect(0, y, 512, 11);
-  });
-
-  const faceDisc = makeTex(256, 256, (g) => {
-    g.fillStyle = "#e2c6a0";
-    g.fillRect(0, 0, 256, 256);
-
-    g.save();
-    g.beginPath();
-    g.moveTo(128, 234);
-    g.bezierCurveTo(38, 178, 18, 118, 36, 74);
-    g.arc(82, 76, 46, Math.PI * 1.02, -Math.PI * 0.04, false);
-    g.lineTo(128, 86);
-    g.arc(174, 76, 46, Math.PI * 1.04, -Math.PI * 0.02, false);
-    g.bezierCurveTo(238, 118, 218, 178, 128, 234);
-    g.closePath();
-    g.fillStyle = "#fbf9f5";
-    g.fill();
-    g.save();
-    g.shadowColor = "rgba(186, 144, 102, 0.55)";
-    g.shadowBlur = 14;
-    g.lineWidth = 12;
-    g.strokeStyle = "rgba(196, 158, 118, 0.34)";
-    g.stroke();
-    g.shadowBlur = 6;
-    g.lineWidth = 5;
-    g.strokeStyle = "rgba(176, 134, 92, 0.28)";
-    g.stroke();
-    g.restore();
-    g.restore();
-
-    // Soft central V-shaped feather ridge ("nose bridge")
-    const ridge = g.createLinearGradient(112, 0, 144, 0);
-    ridge.addColorStop(0.0, "rgba(186, 154, 120, 0.0)");
-    ridge.addColorStop(0.5, "rgba(176, 142, 108, 0.42)");
-    ridge.addColorStop(1.0, "rgba(186, 154, 120, 0.0)");
-    g.fillStyle = ridge;
-    g.fillRect(112, 54, 32, 150);
-
-    // Deep-set smoky chestnut shading around the eye sockets
-    for (const ex of Array.of(82, 174)) {
-      const eg = g.createRadialGradient(ex, 114, 4, ex, 114, 26);
-      eg.addColorStop(0.0, "rgba(68, 38, 22, 0.72)");
-      eg.addColorStop(0.55, "rgba(110, 68, 42, 0.32)");
-      eg.addColorStop(1.0, "rgba(110, 68, 42, 0.0)");
-      g.fillStyle = eg;
-      g.fillRect(ex - 28, 86, 56, 56);
-    }
-  });
-
-  const body = makeTex(256, 256, (g) => {
-    g.fillStyle = '#fbf9f4';
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 70; i++) {
-      const x = (i * 59) % 135;
-      const y = 30 + ((i * 97) % 200);
-      g.fillStyle = 'rgba(110, 82, 58, 0.28)';
-      g.beginPath();
-      g.ellipse(x, y, 1.4, 2.6, 0, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = '#d4af7e';
-    g.fillRect(142, 0, 114, 256);
-    for (let y = 16; y < 245; y += 22) {
-      for (let x = 148; x < 246; x += 24) {
-        const ox = x + ((y / 22) % 2) * 12;
-        g.fillStyle = 'rgba(115, 118, 124, 0.24)';
-        g.beginPath();
-        g.arc(ox, y, 9, 0, Math.PI);
-        g.fill();
-        g.fillStyle = '#fcfaf6';
-        g.beginPath();
-        g.arc(ox, y + 6, 1.2, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
   });
 
   const primary = makeTex(64, 256, (g) => {
     const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, '#efe7d8');
-    grad.addColorStop(0.55, '#dcc39e');
-    grad.addColorStop(1.0, '#b59872');
+    grad.addColorStop(0.0, '#f5efe4');
+    grad.addColorStop(0.55, '#e2cca8');
+    grad.addColorStop(1.0, '#bfa37e');
     g.fillStyle = grad;
     g.fillRect(0, 0, 64, 256);
-    g.fillStyle = 'rgba(128, 108, 86, 0.28)';
-    for (let y = 38; y < 230; y += 46) g.fillRect(0, y, 64, 13);
+
+    g.fillStyle = 'rgba(128, 108, 86, 0.24)';
+    for (let y = 38; y < 230; y += 46) g.fillRect(0, y, 64, 12);
   });
 
-  // Cranial hood texture: golden-buff crown on top, fading smoothly to snowy-white throat below (no ball seam)
-  const headHood = makeTex(256, 256, (g) => {
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.00, "#cca06b");
-    grad.addColorStop(0.46, "#dec096");
-    grad.addColorStop(0.66, "#f4eee4");
-    grad.addColorStop(1.00, "#fbf9f4");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 256, 256);
-
-    for (let y = 18; y < 120; y += 20) {
-      for (let x = 14; x < 244; x += 24) {
-        g.fillStyle = "rgba(110, 88, 66, 0.22)";
-        g.beginPath();
-        g.arc(x + ((y / 20) % 2) * 12, y, 4.5, 0, Math.PI);
-        g.fill();
-      }
-    }
-  });
-
-  return { upperWing, underWing, faceDisc, headHood, body, primary };
+  return { body, tail, upperWing, underWing, primary };
 }

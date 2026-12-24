@@ -3,10 +3,12 @@ import { terrainHeight } from '../core/math.js';
 import { getPilotStandPos } from '../core/launchPad.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
+const BODY_UP_LOCAL = new THREE.Vector3(0, 1, 0);
 const FWD_LOCAL = new THREE.Vector3(1, 0, 0);
-const PILOT_LOCK_RADIUS_M = 30.48; // 100 feet
+const PILOT_LOCK_RADIUS_M = 21.34; // 70 feet (30% shorter lock radius)
 
 export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
+  if (!rig?.headBone) return;
   if (!rig.headWorldTarget) {
     rig.headWorldTarget = new THREE.Vector3(heli.x + 12, heli.y, heli.z);
     rig.lockedAimPos = rig.headWorldTarget.clone();
@@ -25,7 +27,7 @@ export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
   rig.bodyQuat.set(heli.q[1], heli.q[2], heli.q[3], heli.q[0]).normalize();
   rig.invBodyQuat.copy(rig.bodyQuat).invert();
   rig.headWorldPos
-    .set(0.162, 0.036, 0)
+    .set(0.180, 0.047, 0)
     .applyQuaternion(rig.bodyQuat)
     .add(new THREE.Vector3(heli.x, heli.y, heli.z));
 
@@ -35,7 +37,6 @@ export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
     ? new THREE.Vector3(heli.vx / spd, Math.max(-0.45, Math.min(0.45, (heli.vy || 0) / spd)), heli.vz / spd).normalize()
     : new THREE.Vector3(fwdWorld.x, 0, fwdWorld.z).normalize();
 
-  // Compute exact 3D world eye-level position of the pilot stand
   const stand = getPilotStandPos(10.0);
   const pilotX = heli.pilotPos?.x ?? stand.x;
   const pilotZ = heli.pilotPos?.z ?? stand.z;
@@ -44,10 +45,8 @@ export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
   const distToPilot = Math.hypot(rig.headWorldPos.x - pilotX, rig.headWorldPos.y - pilotY, rig.headWorldPos.z - pilotZ);
 
   if (!inAir || distToPilot <= PILOT_LOCK_RADIUS_M) {
-    // Within 100 ft of the pilot (or perched): lock gaze steadily onto the pilot
     rig.headWorldTarget.set(pilotX, pilotY, pilotZ);
   } else {
-    // Beyond 100 ft: keep head stabilized steadily along the direction of flight
     rig.headWorldTarget.copy(rig.headWorldPos).addScaledVector(flightDir, 24.0);
   }
 
@@ -57,7 +56,12 @@ export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
   rig.lookDir.subVectors(rig.lockedAimPos, rig.headWorldPos);
   if (rig.lookDir.lengthSq() > 1e-4) {
     rig.lookDir.normalize();
-    rig.rightVec.crossVectors(rig.lookDir, UP_VEC);
+    // Use body dorsal axis (blended gently toward world UP when upright) so inverted flight never hits a 180-deg roll/yaw gimbal lock
+    const bodyUp = BODY_UP_LOCAL.clone().applyQuaternion(rig.bodyQuat);
+    const uprightness = Math.max(0, bodyUp.y);
+    const refUp = bodyUp.lerp(UP_VEC, uprightness * 0.35).normalize();
+
+    rig.rightVec.crossVectors(rig.lookDir, refUp);
     if (rig.rightVec.lengthSq() < 1e-4) rig.rightVec.set(0, 0, 1);
     else rig.rightVec.normalize();
 
@@ -67,16 +71,32 @@ export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
 
     rig.localHeadQuat.copy(rig.invBodyQuat).multiply(rig.desiredWorldQuat);
     rig.localEuler.setFromQuaternion(rig.localHeadQuat, 'YXZ');
-    rig.localEuler.y = Math.max(-2.20, Math.min(2.20, rig.localEuler.y));
-    const yawRatio = Math.min(1.0, Math.abs(rig.localEuler.y) / 1.4);
-    const minPitch = -0.38 + 0.32 * yawRatio;
-    rig.localEuler.z = Math.max(minPitch, Math.min(0.95, rig.localEuler.z));
-    rig.localEuler.x = Math.max(-0.85, Math.min(0.85, rig.localEuler.x));
-    rig.headGroup.rotation.copy(rig.localEuler);
 
-    const pitchDown = Math.max(0, -rig.localEuler.z);
-    const turnMag = Math.min(1.0, Math.hypot(yawRatio, pitchDown / 0.45));
-    const sideShift = -Math.sin(rig.localEuler.y) * 0.024 * yawRatio;
-    rig.headGroup.position.set(0.068 * turnMag, 0.044 * turnMag, sideShift);
+    // Unwrap yaw continuously & add rear-hemisphere hysteresis so crossing behind 180 deg never whips 270 deg
+    let rawYaw = rig.localEuler.y;
+    const prevYaw = rig.smoothYaw ?? rawYaw;
+    while (rawYaw - prevYaw > Math.PI) rawYaw -= Math.PI * 2;
+    while (rawYaw - prevYaw < -Math.PI) rawYaw += Math.PI * 2;
+
+    const maxYaw = 2.18; // ~125 deg anatomical limit per side
+    let clampedYaw = Math.max(-maxYaw, Math.min(maxYaw, rawYaw));
+    // Hysteresis: if target is directly behind (> 2.35 rad), hold current side until target crosses at least 0.32 rad past 180 deg
+    if (Math.abs(rawYaw) > 2.35 && Math.sign(rawYaw) !== Math.sign(prevYaw) && Math.abs(prevYaw) > 1.5) {
+      clampedYaw = Math.sign(prevYaw) * maxYaw;
+    }
+
+    const clampedPitch = Math.max(-0.72, Math.min(0.82, rig.localEuler.z));
+    const clampedRoll = Math.max(-0.75, Math.min(0.75, rig.localEuler.x));
+
+    const headAlpha = 1 - Math.exp(-safeDt * 9.5);
+    rig.smoothYaw = prevYaw + (clampedYaw - prevYaw) * headAlpha;
+    rig.smoothPitch = (rig.smoothPitch ?? clampedPitch) + (clampedPitch - (rig.smoothPitch ?? clampedPitch)) * headAlpha;
+    rig.smoothRoll = (rig.smoothRoll ?? clampedRoll) + (clampedRoll - (rig.smoothRoll ?? clampedRoll)) * headAlpha;
+
+    // Share 35% of cervical rotation across neckBone and 65% on headBone for smooth plumage deformation
+    if (rig.neckBone) {
+      rig.neckBone.rotation.set(rig.smoothRoll * 0.35, rig.smoothYaw * 0.35, rig.smoothPitch * 0.35, 'YXZ');
+    }
+    rig.headBone.rotation.set(rig.smoothRoll * 0.65, rig.smoothYaw * 0.65, rig.smoothPitch * 0.65, 'YXZ');
   }
 }

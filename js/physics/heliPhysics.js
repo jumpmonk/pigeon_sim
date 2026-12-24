@@ -159,7 +159,7 @@ export class HeliPhysics {
 
     const totalMass = HELI_700.MASS + Math.max(0, Number(this.payloadMass) || 0);
     const verticalLift = aero.forceWorld[1] / totalMass;
-    if (this.grounded && verticalLift <= ENV.G) {
+    if (this.grounded && verticalLift <= ENV.G * 1.04) {
       this.vx = 0;
       this.vy = 0;
       this.vz = 0;

@@ -42,8 +42,8 @@ export class FblAttitude {
       heli.wy = 0;
       heli.wz = 0;
       const cantMag = Math.hypot(cmd.roll, cmd.pitch);
-      if (cantMag > 0.04 && heli.rpm > 400) {
-        const maxCantRad = 0.49; // up to 28 deg forward/side skid-tip pivot
+      if (heli.isHeliModel && cantMag > 0.08 && heli.rpm > 400) {
+        const maxCantRad = 0.24; // up to 14 deg forward/side skid-tip pivot
         const targetPitch = -cmd.pitch * maxCantRad;
         const targetRoll = cmd.roll * maxCantRad;
         const fwdLocal = Q.rotateVec(heli.q, Array.of(1, 0, 0));

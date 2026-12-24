@@ -132,7 +132,7 @@ export function resolveGroundTouchdown(heli, dt, groundY, verticalLift) {
   heli.agl = 0;
 
   if (softTouchdown) {
-    heli.vy = 0;
+    if (verticalLift <= 9.81) heli.vy = 0;
     heli.vx *= 0.85;
     heli.vz *= 0.85;
     if (Math.abs(heli.vx) < 0.35 && Math.abs(heli.vz) < 0.35 && verticalLift <= 9.81) {
