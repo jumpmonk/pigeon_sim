@@ -127,7 +127,7 @@ export function resolveGroundTouchdown(heli, dt, groundY, verticalLift) {
   const mastAlign = heli.mastWorld[0] * gNorm[0] + heli.mastWorld[1] * gNorm[1] + heli.mastWorld[2] * gNorm[2];
   const softTouchdown = Math.abs(heli.vy) < 7.5 && mastAlign > 0.72 && slopeCos > 0.78;
 
-  alignHeliToGround(heli, dt);
+  if (verticalLift <= 9.81) alignHeliToGround(heli, dt);
   heli.y = groundY + computeGroundClearance(heli);
   heli.agl = 0;
 

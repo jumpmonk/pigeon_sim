@@ -349,6 +349,20 @@ console.log(`   End Nose Vector: [${noseWorld.map((v) => v.toFixed(3)).join(', '
 console.log(`   End Mast Vector: [${mastWorldEnd.map((v) => v.toFixed(3)).join(', ')}] (started, stays [0,0,1] if zero plane drift)`);
 console.log(`   Path Exit Vel: vx=${hKnife.vx.toFixed(2)} m/s, vz=${hKnife.vz.toFixed(2)} m/s, vy=${hKnife.vy.toFixed(2)} m/s`);
 
+// 22. Forward Flight Acceleration & Ground Distance Coverage (4.0s @ 35-deg nose-down, 2300 RPM)
+const hPass = makeHeli({ inverted: false, agl: 40 });
+hPass.q = Q.norm(Q.fromAxisAngle(0, 0, 1, (-35 * Math.PI) / 180));
+hPass.mastWorld = Q.rotateVec(hPass.q, [0, 1, 0]);
+const passStartX = hPass.x;
+let peakGroundSpeed = 0;
+for (let i = 0; i < Math.round(4.0 / DT); i++) {
+  hPass.step(DT, { col: 0.90, yaw: 0, pitch: 0, roll: 0 }, 0);
+  peakGroundSpeed = Math.max(peakGroundSpeed, Math.hypot(hPass.vx, hPass.vz));
+}
+const groundDistM = Math.hypot(hPass.x - passStartX, hPass.z);
+console.log("\n22. FORWARD FLIGHT ACCELERATION & GROUND COVERAGE (4.0s @ ~35-deg pitch)");
+console.log(`   Peak Ground Speed: ${peakGroundSpeed.toFixed(1)} m/s (${(peakGroundSpeed * 2.23694).toFixed(0)} mph) | Distance Covered: ${groundDistM.toFixed(1)} m (${(groundDistM * 3.28084).toFixed(0)} ft)`);
+
 // Hard CI assertions on key FBL-V2 invariants
 const symDelta = Math.abs(Math.abs(upHover.colDeg) - Math.abs(invHover.colDeg));
 const skewDeg = offAxisTiltDeg;

@@ -161,7 +161,7 @@ export class HeliPhysics {
       this.vx = 0;
       this.vy = 0;
       this.vz = 0;
-      alignHeliToGround(this, dt);
+      if (Math.hypot(cmd.roll, cmd.pitch) <= 0.05 || this.rpm <= 400) alignHeliToGround(this, dt);
       this.y = groundBefore + computeGroundClearance(this);
       this.agl = 0;
       return;

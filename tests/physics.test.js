@@ -75,6 +75,27 @@ describe('6-DOF FBL Flight Dynamics Invariants', () => {
     expect(Math.abs(uprightVy - invertedVy)).toBeLessThan(0.01);
   });
 
+it('achieves realistic 700-class forward pass ground speed and distance coverage', () => {
+    const dt = 1 / 240;
+    heli.grounded = false;
+    heli.y += 40;
+    heli.q = Q.norm(Q.fromAxisAngle(0, 0, 1, (-35 * Math.PI) / 180));
+    heli.mastWorld = Q.rotateVec(heli.q, [0, 1, 0]);
+    const startX = heli.x;
+
+    let peakSpeed = 0;
+    for (let i = 0; i < Math.round(4.0 / dt); i++) {
+      heli.step(dt, { col: 0.90, yaw: 0, pitch: 0, roll: 0 }, 0);
+      peakSpeed = Math.max(peakSpeed, Math.hypot(heli.vx, heli.vz));
+    }
+    const distM = Math.hypot(heli.x - startX, heli.z);
+
+    expect(peakSpeed).toBeGreaterThan(26.0);
+    expect(peakSpeed).toBeLessThan(44.0);
+    expect(distM).toBeGreaterThan(65.0);
+    expect(distM).toBeLessThan(125.0);
+  });
+
   it('conditions sticks with exact odd symmetry around center', () => {
     const pos = conditionInputs({ col: 0.45, yaw: 0.6, pitch: -0.35, roll: 0.8 }, heli);
     const neg = conditionInputs({ col: -0.45, yaw: -0.6, pitch: 0.35, roll: -0.8 }, heli);

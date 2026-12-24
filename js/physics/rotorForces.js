@@ -91,7 +91,7 @@ export class RotorForces {
     heli.inducedVel = this.inducedVel;
 
     // 4. Single source of vertical collective damping (symmetric axial inflow damping)
-    const axialDampGain = 1.75;
+    const axialDampGain = 1.15;
     const diskInflow = -vAxial * axialDampGain - this.inducedVel;
     const inflowAngle = Math.atan2(diskInflow, vBlade75);
     const alpha = pitchRad + inflowAngle;
@@ -119,7 +119,7 @@ export class RotorForces {
 
     const groundEffect = heli.agl < 2.8 ? 1 + (1 - heli.agl / 2.8) * 0.16 : 1.0;
     // Translational lift: clean airflow across disk in fast circles/passes boosts rotor efficiency
-    const transLiftBoost = 1.0 + 0.22 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
+    const transLiftBoost = 1.0 + 0.30 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
 
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
     const ct = (SOLIDITY * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
@@ -141,7 +141,7 @@ export class RotorForces {
     const diskTiltZ = cmd.roll * flapLead;
 
     const cyclicMag = Math.hypot(cmd.roll, cmd.pitch);
-    const physicalHForce = 0.25 * ENV.RHO * DISK_AREA * vTip * SOLIDITY * HELI_700.CD0 * 5.5;
+    const physicalHForce = 0.25 * ENV.RHO * DISK_AREA * vTip * SOLIDITY * HELI_700.CD0 * 1.0;
     const hoverSpeedFade = Math.exp(-airspeed / 4.5);
     const hoverCushion = (3.6 + Math.max(0, 1 - cyclicMag / 0.25) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
     const hForceCoeff = physicalHForce + hoverCushion;
