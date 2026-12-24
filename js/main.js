@@ -17,6 +17,7 @@ import { AudioEngine } from './audio/audioEngine.js';
 import { HudController } from './ui/hud.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
 import { initWelcomePigeon } from './ui/welcomePigeon.js';
+import { initVrControls } from './ui/vrControls.js';
 
 const STATIONS = {
   gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
@@ -66,6 +67,8 @@ renderer.setHeliModel(cfg.heliModel);
 renderer.setHeliScale(cfg.heliScale);
 renderer.setTerrainRegion(cfg.region);
 renderer.setLightingMode(cfg.lightingMode);
+renderer.setVrRenderScale(cfg.vrRenderScale);
+const vrCtrl = initVrControls({ cfg, renderer, heli, getSettings: () => settings });
 
 const lightBtn = document.getElementById("lightBtn");
 const LIGHT_MODES = ["day", "night", "spotlight"];
@@ -251,6 +254,10 @@ const settings = new SettingsPanel(
     renderer.setHeliScale(updated.heliScale);
     renderer.setLightingMode(updated.lightingMode);
     syncLightUi();
+    renderer.setStereoMode(updated.stereoMode);
+    renderer.setStereoIpd(updated.stereoIpdMm);
+    renderer.setVrRenderScale(updated.vrRenderScale);
+    vrCtrl.syncVrUi(renderer.vrRig?.isPresenting());
     audio.setSeaboardSnap(updated.seaboardSnap);
 
     if (updated.audioMode && updated.audioMode !== audio.mode) {
@@ -288,6 +295,7 @@ const settings = new SettingsPanel(
 let mobileMenu = null;
 const touchSticks = new TouchSticks({ onToggleHold: () => setHold(!heli.hold), onReset: resetFlight,
   onToggleCamera: toggleCameraMode,
+  onToggleVr: () => vrCtrl.toggleVrOrStereo(),
   onOpenMenu: () => mobileMenu?.open() });
 touchSticks.setSensitivity(cfg.touchSensitivity || 1.0);
 touchSticks.setExpo((cfg.touchExpo ?? 78) / 100);
@@ -373,7 +381,7 @@ let lastTime = performance.now();
 function frame(now) {
   const frameDt = Math.min(0.05, Math.max(0.0005, (now - lastTime) / 1000));
   lastTime = now;
-  accumulator += frameDt;
+  accumulator = Math.min(FIXED_DT * 4, accumulator + frameDt);
 
   const hasPad = Boolean(input.getActiveGamepad());
   if (hasPad && !input._initialPadSynced) { input._initialPadSynced = true; input.syncSwitchesNow(); if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; } }
@@ -415,7 +423,6 @@ function frame(now) {
   renderer.render(heli, windMph, frameDt, sticks);
   hud.update(heli);
   
-  requestAnimationFrame(frame);
 }
 
 initWelcomePigeon();
@@ -454,4 +461,4 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && helpModal && !helpModal.classList.contains('hidden')) toggleHelp(false);
 });
 
-requestAnimationFrame(frame);
+renderer.setAnimationLoop(frame);

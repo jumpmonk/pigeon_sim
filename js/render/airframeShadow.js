@@ -93,6 +93,8 @@ export class AirframeShadow {
     const rn = renderedGround?.normal;
     const n = rn ? [rn.x, rn.y, rn.z] : terrainNormal(heli.x, heli.z);
 
+    this._frameSkip = ((this._frameSkip || 0) + 1) % 2;
+    if (renderer.xr?.isPresenting && this._frameSkip === 1 && this.mesh.visible) return;
     if (meshAgl > 6.5 || n[1] < 0.85) {
       this.mesh.visible = false;
       return;
