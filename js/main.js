@@ -127,7 +127,6 @@ function applyRegionChange(nextRegion) {
   const pad = getLaunchPad(cfg);
   setLaunchPad(pad.x, pad.z, pad.heading);
   syncWeather(activeRegion);
-  syncModelPreset(cfg.heliModel, true);
 resetFlight();
   syncRegionAssets(activeRegion);
   if (settings?.activePage === 'env') settings.render();
@@ -330,27 +329,12 @@ if (audioSel) {
   });
 }
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
-const CREATURE_MODELS = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin']);
-let lastSyncedModel = null;
-function syncModelPreset(modelId, force = false) {
-  if (!force && modelId === lastSyncedModel) return;
-  lastSyncedModel = modelId;
-  const presetSel = document.getElementById('presetSel');
-  if (!presetSel || cfg.preset === 'user' || cfg.preset === 'sport') return;
-  const target = CREATURE_MODELS.has(modelId) ? 'standard3d' : 'smack';
-  if (cfg.preset !== target) {
-    presetSel.value = target;
-    presetSel.dispatchEvent(new Event('change'));
-  }
-}
-
 if (modelSel) {
   modelSel.value = cfg.heliModel || 'pro700';
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
     cfg.heliModel = next;
     heli.heliModel = next;
-    syncModelPreset(next);
     saveConfig(cfg);
     renderer.setHeliModel(next);
     e.target.blur();
