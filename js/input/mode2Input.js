@@ -1,4 +1,4 @@
-import { BANK_RPMS, evaluateBankSlot } from '../ui/bankCapture.js';
+import { getBankRpmsForModel, evaluateBankSlot } from '../ui/bankCapture.js';
 import { evaluateHoldSlot } from '../ui/holdCapture.js';
 
 export class Mode2Input {
@@ -73,7 +73,7 @@ export class Mode2Input {
     const nextBankSlot = evaluateBankSlot(pad, this.cfg);
     if (nextBankSlot !== -1) {
       this.bankIndex = nextBankSlot;
-      this.cb.onSetBank(BANK_RPMS[this.bankIndex]);
+      this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex]);
     }
   }
 
@@ -123,7 +123,7 @@ export class Mode2Input {
       const nextBankSlot = evaluateBankSlot(pad, this.cfg);
       if (nextBankSlot !== -1 && nextBankSlot !== this.bankIndex) {
         this.bankIndex = nextBankSlot;
-        this.cb.onSetBank(BANK_RPMS[this.bankIndex]);
+        this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex]);
       }
 
       this.cb.onTxStatus(`TX: ${pad.id.slice(0, 26)}`);
@@ -158,9 +158,9 @@ export class Mode2Input {
       if (e.code === 'KeyN') this.cb.onCycleLighting?.();
       if (e.code === 'KeyL') this.cb.onToggleRecord?.();
       if (e.key === '?' || e.code === 'KeyH') this.cb.onToggleHelp?.();
-      if (e.code === 'Digit1') this.cb.onSetBank(1850);
-      if (e.code === 'Digit2') this.cb.onSetBank(2150);
-      if (e.code === 'Digit3') this.cb.onSetBank(2300);
+      if (e.code === 'Digit1') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[0]);
+      if (e.code === 'Digit2') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[1]);
+      if (e.code === 'Digit3') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[2]);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
