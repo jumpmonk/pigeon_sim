@@ -5,7 +5,7 @@ import { FlightRecorder } from './input/flightRecorder.js';
  * Copyright (c) 2026 Ben Green. All Rights Reserved.
  */
 import { loadConfig, saveConfig, getLaunchPad } from './core/config.js';
-import { setTerrainRegion, Q } from './core/math.js';
+import { setTerrainRegion, setWindDirectionDeg, Q } from './core/math.js';
 import { setLaunchPad } from './core/launchPad.js';
 import { isSatelliteRegion, loadSatelliteSite } from './render/satelliteTerrain.js';
 import { HeliPhysics } from './physics/heliPhysics.js';
@@ -114,6 +114,7 @@ const regionSel = document.getElementById('regionSel');
 const modelSel = document.getElementById('modelSel');
 
 let liveWindMph = 12;
+window.__liveWindStatus = 'Syncing...';
 let activeRegion = cfg.region;
 
 function applyRegionChange(nextRegion) {
@@ -150,23 +151,34 @@ async function syncRegionAssets(regionId) {
 async function syncWeather(regionId) {
   if (regionId === 'mars_jezero') {
     liveWindMph = 11.5;
-    if (wxBadge) wxBadge.textContent = 'Jezero Crater, Mars • 11.5 mph Dust Breeze';
+    setWindDirectionDeg(90);
+    window.__liveWindStatus = 'Jezero Crater, Mars • 11.5 mph @ 90°';
+    if (wxBadge) wxBadge.textContent = window.__liveWindStatus;
     return;
   }
   const st = STATIONS[regionId] || STATIONS.gorge;
+  window.__liveWindStatus = `${st.label} • Syncing...`;
   if (wxBadge) wxBadge.textContent = '80m Wind: Syncing...';
   try {
     const apiHost = 'https://open-meteo.com';
-    const url = `${apiHost}?latitude=${st.lat}&longitude=${st.lon}&hourly=wind_speed_80m,wind_direction_80m&wind_speed_unit=mph&forecast_days=1`;
+    const url = `${apiHost}?latitude=${st.lat}&longitude=${st.lon}&current=wind_speed_80m,wind_direction_80m&hourly=wind_speed_80m,wind_direction_80m&wind_speed_unit=mph&forecast_days=1`;
     const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const json = await res.json();
     const hr = Math.min(new Date().getUTCHours(), (json.hourly?.wind_speed_80m?.length || 1) - 1);
-    liveWindMph = Number((json.hourly?.wind_speed_80m?.[hr] ?? 12).toFixed(1));
-    const deg = Math.round(json.hourly?.wind_direction_80m?.[hr] ?? 90);
-    if (wxBadge) wxBadge.textContent = `${st.label} • ${liveWindMph} mph @ ${deg}°`;
+    const spd = json.current?.wind_speed_80m ?? json.hourly?.wind_speed_80m?.[hr] ?? 12;
+    const dir = json.current?.wind_direction_80m ?? json.hourly?.wind_direction_80m?.[hr] ?? 90;
+    liveWindMph = Number(Number(spd).toFixed(1));
+    const deg = Math.round(Number(dir));
+    setWindDirectionDeg(deg);
+    window.__liveWindStatus = `${st.label} • ${liveWindMph} mph @ ${deg}°`;
+    if (wxBadge) wxBadge.textContent = window.__liveWindStatus;
+    if (settings?.activePage === 'env') settings.render();
   } catch (_) {
     liveWindMph = 12;
-    if (wxBadge) wxBadge.textContent = `${st.label} • 12.0 mph (Offline)`;
+    setWindDirectionDeg(90);
+    window.__liveWindStatus = `${st.label} • 12.0 mph (Offline)`;
+    if (wxBadge) wxBadge.textContent = window.__liveWindStatus;
   }
 }
 
@@ -312,7 +324,11 @@ const input = new Mode2Input(cfg, {
   onCycleLighting: cycleLightingMode,
   onToggleHelp: () => toggleHelp(),
   onToggleRecord: () => recorder.toggle(heli, cfg),
-  onSetBank: (rpm) => heli.setTargetRpm(rpm)
+  onSetBank: (rpm) => {
+    cfg.rpm = rpm;
+    heli.setTargetRpm(rpm);
+    if (settings?.activePage === 'heli') settings.render();
+  }
 });
 
 holdBtn.addEventListener('click', () => setHold(!heli.hold));
@@ -334,8 +350,10 @@ if (modelSel) {
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
     const prev = cfg.heliModel; cfg.heliModel = next; heli.heliModel = next;
-    if (next === "pro580" && prev !== "pro580") { cfg.rpm = Math.min(2850, Math.round((cfg.rpm || 2150) * 1.18)); heli.setTargetRpm(cfg.rpm); }
-    else if (next !== "pro580" && prev === "pro580") { cfg.rpm = Math.max(1400, Math.min(2450, Math.round((cfg.rpm || 2550) / 1.18))); heli.setTargetRpm(cfg.rpm); }
+    if (!input.syncBankSwitchNow()) {
+      if (next === "pro580" && prev !== "pro580") { cfg.rpm = Math.min(2850, Math.round((cfg.rpm || 2150) * 1.18)); heli.setTargetRpm(cfg.rpm); }
+      else if (next !== "pro580" && prev === "pro580") { cfg.rpm = Math.max(1400, Math.min(2450, Math.round((cfg.rpm || 2550) / 1.18))); heli.setTargetRpm(cfg.rpm); }
+    }
     saveConfig(cfg);
     renderer.setHeliModel(next);
     e.target.blur();

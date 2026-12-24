@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getWindVectorXZ } from '../core/math.js';
 
 function createCloudTexture() {
   const size = 128;
@@ -106,11 +107,15 @@ export class CloudLayer {
     if (!this.group.visible) return;
     const half = this.span * 0.5;
     const windDrift = Math.max(2.5, windMph * 0.45);
+    const dir = getWindVectorXZ(1.0);
     for (let i = 0; i < this.clouds.length; i++) {
       const c = this.clouds[i];
-      c.offsetX -= windDrift * c.speedFactor * dt;
+      c.offsetX += dir.vx * windDrift * c.speedFactor * dt;
+      c.offsetZ += dir.vz * windDrift * c.speedFactor * dt;
       if (c.offsetX < -half) c.offsetX += this.span;
       if (c.offsetX > half) c.offsetX -= this.span;
+      if (c.offsetZ < -half) c.offsetZ += this.span;
+      if (c.offsetZ > half) c.offsetZ -= this.span;
       c.group.position.x = pilotX + c.offsetX;
       c.group.position.z = pilotZ + c.offsetZ;
     }
