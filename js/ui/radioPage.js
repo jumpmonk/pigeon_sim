@@ -1,5 +1,6 @@
 import { buildBankCard } from './bankCapture.js';
 import { buildHoldCard } from './holdCapture.js';
+import { buildRadioProfileCard } from './radioProfileCard.js';
 
 const CHANNELS = [
   { key: 'col', label: 'Collective', prompt: 'Push Collective FULL UP (+)' },
@@ -29,6 +30,11 @@ function makeSection(titleText) {
 
 export function buildRadioPage(panel) {
   panel.monEls = {};
+
+  // 0. Saved Radio Setups
+  const profSec = makeSection('Radio Setups');
+  profSec.appendChild(buildRadioProfileCard(panel));
+  panel.body.appendChild(profSec);
 
   // 1. Quick Start Guide
   const guideSec = makeSection('Quick Setup Steps');
@@ -200,6 +206,40 @@ export function buildRadioPage(panel) {
   benchRow.append(benchHint, makeBtn('Level Heli', '', () => { window.__heliLevelRequest = true; }));
 
   dzCard.append(dzTop, dzInp, benchRow);
+  // Stick Expo Curves (saved per Radio Setup)
+  const expoSpecs = [
+    { id: "cyclicExpo", label: "Cyclic Expo", min: 0, max: 50, step: 2, def: 32 },
+    { id: "yawExpo", label: "Tail Yaw Expo", min: 0, max: 50, step: 2, def: 25 },
+    { id: "collectiveExpo", label: "Collective Expo", min: -35, max: 40, step: 2, def: 0 }
+  ];
+  expoSpecs.forEach((ex) => {
+    const row = document.createElement("div");
+    row.className = "control-row";
+    const top = document.createElement("div");
+    top.className = "control-top";
+    const lbl = document.createElement("span");
+    lbl.className = "control-label";
+    lbl.textContent = ex.label;
+    const val = document.createElement("span");
+    val.className = "control-val";
+    const curVal = panel.cfg[ex.id] ?? ex.def;
+    val.textContent = `${curVal}%`;
+    top.append(lbl, val);
+
+    const inp = document.createElement("input");
+    inp.type = "range";
+    inp.min = ex.min;
+    inp.max = ex.max;
+    inp.step = ex.step;
+    inp.value = curVal;
+    inp.addEventListener("input", () => {
+      val.textContent = `${inp.value}%`;
+      panel.updateField(ex.id, Number(inp.value));
+    });
+    row.append(top, inp);
+    dzCard.appendChild(row);
+  });
+
   calSec.appendChild(dzCard);
   panel.body.appendChild(calSec);
 }

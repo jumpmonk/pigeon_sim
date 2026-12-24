@@ -21,12 +21,14 @@ export class RadioBinder {
 
   captureBankState(slotIndex) {
     captureBankSlot(this.getActivePad(), this.panel.cfg, slotIndex);
+    saveConfig(this.panel.cfg);
     this.panel.onChange(this.panel.cfg);
     this.panel.render();
   }
 
   captureHoldState(slotIndex) {
     captureHoldSlot(this.getActivePad(), this.panel.cfg, slotIndex);
+    saveConfig(this.panel.cfg);
     this.panel.onChange(this.panel.cfg);
     this.panel.render();
   }

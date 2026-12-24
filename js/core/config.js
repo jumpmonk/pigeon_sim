@@ -1,10 +1,11 @@
 import { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues } from './presets.js';
 import { getMobileDefaultOverrides } from './mobileDefaults.js';
+import { ensureRadioProfiles } from './radioProfiles.js';
 
 export { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues };
 
 const STORAGE_KEY = 'sim_audio_config_v6';
-const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'bankStates', 'holdStates', 'bankStates', 'deadzone', 'radioConfigured', 'audioMode', 'scaleId', 'lastTuningPage');
+const PRESERVED_KEYS = Array.of('colAxis', 'colInv', 'colMin', 'colMax', 'yawAxis', 'yawInv', 'yawPeak', 'pitchAxis', 'pitchInv', 'pitchPeak', 'rollAxis', 'rollInv', 'rollPeak', 'holdType', 'holdIndex', 'holdInv', 'bankType', 'bankIndex', 'bankInv', 'bankStates', 'holdStates', 'bankStates', 'deadzone', 'radioConfigured', 'radioProfiles', 'activeRadioProfileId', 'audioMode', 'scaleId', 'lastTuningPage');
 
 function cloneDefaultPads() {
   return {
@@ -20,7 +21,7 @@ function cloneDefaultPads() {
 
 export const DEFAULT_CONFIG = {
   preset: 'smack', rpm: 2150, ...PRESETS.smack.values, region: 'chmc', launchPads: cloneDefaultPads(),
-  windMode: '0', cameraZoom: 1.0, cameraMode: 'pilot', heliScale: 1.35, heliModel: 'pro700',
+  windMode: '0', cameraZoom: 1.0, cameraMode: 'pilot', stereoMode: 'off', stereoIpdMm: 64, vrRenderScale: 0.75, heliScale: 1.35, heliModel: 'pro700',
   lightingMode: 'spotlight', seaboardSnap: 68, audioMode: 'rotor', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',
   colAxis: 1, colInv: false, colMin: -0.58, colMax: 0.58, yawAxis: 0, yawInv: false, yawPeak: 0.55,
   pitchAxis: 3, pitchInv: false, pitchPeak: 0.55, rollAxis: 2, rollInv: false, rollPeak: 0.55,
@@ -43,13 +44,13 @@ export function loadConfig() {
   const mobileOverrides = getMobileDefaultOverrides();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() };
+    if (!raw) { const fresh = { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() }; ensureRadioProfiles(fresh); return fresh; }
     const parsed = JSON.parse(raw);
     const legacy = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };
     if (parsed.region && legacy[parsed.region]) parsed.region = legacy[parsed.region];
-    return { ...DEFAULT_CONFIG, ...mobileOverrides, ...parsed, launchPads: cloneDefaultPads() };
+    const merged = { ...DEFAULT_CONFIG, ...mobileOverrides, ...parsed, launchPads: cloneDefaultPads() }; ensureRadioProfiles(merged); return merged;
   } catch (_) {
-    return { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() };
+    const fallback = { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() }; ensureRadioProfiles(fallback); return fallback;
   }
 }
 

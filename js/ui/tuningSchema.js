@@ -59,7 +59,10 @@ export const SECTIONS_BY_PAGE = {
         { id: 'lightingMode', type: 'select', label: 'Lighting', desc: 'Daylight, dusk, or spotlight night flying (LED array + 2 spotters)', options: [['day', 'Daylight (Sun & Clouds)'], ['night', 'Dusk / Night'], ['spotlight', 'Spotlight Night Flying']] },
         { id: 'heliScale', type: 'range', label: 'Visual Heli Scale', desc: 'Visual aircraft size only (does not alter physics)', min: 1.0, max: 1.8, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` },
         { id: 'cameraMode', type: 'select', label: 'Camera View [C]', desc: 'Pilot Stand (LOS) or Airframe-Locked Follow Cam', options: [['pilot', 'Pilot Stand (Line of Sight)'], ['follow', 'Follow Camera (Airframe Attitude)']] },
-        { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` }
+        { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` },
+        { id: 'stereoMode', type: 'select', label: 'Stereo / VR Stream', desc: 'Dual-perspective Side-by-Side 3D or standard mono view', options: [['off', 'Off (Mono)'], ['sbs', 'Side-by-Side 3D (Dual Eye)']] },
+        { id: 'stereoIpdMm', type: 'range', label: 'Eye Separation (IPD)', desc: 'Interpupillary distance for stereoscopic 3D depth', min: 50, max: 75, step: 1, fmt: (v) => `${v} mm` },
+        { id: 'vrRenderScale', type: 'range', label: 'VR Render Scale', desc: 'WebXR headset supersampling factor (lower for higher FPS on high-res headsets)', min: 0.75, max: 1.25, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` }
       ]
     }
   ],

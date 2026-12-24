@@ -41,6 +41,22 @@ export class FblAttitude {
       heli.wx = 0;
       heli.wy = 0;
       heli.wz = 0;
+      const cantMag = Math.hypot(cmd.roll, cmd.pitch);
+      if (cantMag > 0.04 && heli.rpm > 400) {
+        const maxCantRad = 0.49; // up to 28 deg forward/side skid-tip pivot
+        const targetPitch = -cmd.pitch * maxCantRad;
+        const targetRoll = cmd.roll * maxCantRad;
+        const fwdLocal = Q.rotateVec(heli.q, Array.of(1, 0, 0));
+        const rightLocal = Q.rotateVec(heli.q, Array.of(0, 0, 1));
+        const curPitch = Math.asin(Math.max(-1, Math.min(1, fwdLocal[1])));
+        const curRoll = Math.asin(Math.max(-1, Math.min(1, -rightLocal[1])));
+        const dP = (targetPitch - curPitch) * Math.min(1, dt * 18);
+        const dR = (targetRoll - curRoll) * Math.min(1, dt * 18);
+        if (Math.abs(dP) > 1e-5) heli.q = Q.norm(Q.mul(heli.q, Q.fromAxisAngle(0, 0, 1, dP)));
+        if (Math.abs(dR) > 1e-5) heli.q = Q.norm(Q.mul(heli.q, Q.fromAxisAngle(1, 0, 0, dR)));
+        heli.mastWorld = Q.rotateVec(heli.q, Array.of(0, 1, 0));
+        heli.upright = heli.mastWorld[1] >= 0;
+      }
       return;
     }
 
