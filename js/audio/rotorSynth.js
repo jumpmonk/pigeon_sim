@@ -129,6 +129,23 @@ export class RotorSynth {
     this.bladeOsc.start();
     this.tailOsc.start();
     this.airSource.start();
+    // 7. Two-stroke glow engine exhaust firing oscillator (for Q700 Nitro)
+    this.nitroOsc = ctx.createOscillator();
+    this.nitroOsc.type = "sawtooth";
+    this.nitroOsc.frequency.value = 36;
+
+    this.nitroFilter = ctx.createBiquadFilter();
+    this.nitroFilter.type = "bandpass";
+    this.nitroFilter.frequency.value = 420;
+    this.nitroFilter.Q.value = 1.65;
+
+    this.nitroGain = ctx.createGain();
+    this.nitroGain.gain.value = 0;
+
+    this.nitroOsc.connect(this.nitroFilter);
+    this.nitroFilter.connect(this.nitroGain);
+    this.nitroGain.connect(this.shaperDrive);
+    this.nitroOsc.start();
     this.chopOsc.start();
   }
 
@@ -147,7 +164,8 @@ export class RotorSynth {
 
     const now = this.ctx.currentTime;
     const rpm = Math.max(0, heli.rpm);
-    if (rpm < 80 || (!heli.isHeliModel && (heli.grounded || heli.crashed))) {
+    const isNitro = heli.heliModel === 'pro700_nitro';
+    if ((rpm < 80 && !(isNitro && heli.hold && !heli.crashed)) || (!heli.isHeliModel && (heli.grounded || heli.crashed))) {
       this.bus.gain.setTargetAtTime(0, now, 0.35);
       return;
     }
@@ -187,6 +205,17 @@ export class RotorSynth {
 
     this.shaperDrive.gain.setTargetAtTime((1.10 + load * 0.40) * 0.75, now, 0.03);
     this.tailGain.gain.setTargetAtTime((heli.hold ? 0.035 : (0.12 + load * 0.12)) * 0.75, now, 0.03);
+    if (this.nitroGain) {
+      if (isNitro && !heli.crashed) {
+        const engineRpm = heli.hold ? 540 : Math.max(540, rpm);
+        const fireHz = (engineRpm / 60) * doppler;
+        this.nitroOsc.frequency.setTargetAtTime(fireHz, now, 0.025);
+        this.nitroFilter.frequency.setTargetAtTime((280 + load * 340 + (heli.hold ? -80 : 0)) * doppler, now, 0.03);
+        this.nitroGain.gain.setTargetAtTime(heli.hold ? 0.18 : (0.24 + load * 0.34), now, 0.03);
+      } else {
+        this.nitroGain.gain.setTargetAtTime(0, now, 0.03);
+      }
+    }
 
     if (heli.heliModel === 'barn_owl') { this.airFilter.frequency.setTargetAtTime(240 + load * 90, now, 0.05); this.airGain.gain.setTargetAtTime(0.05 + load * 0.08, now, 0.04); this.chopCore.gain.setTargetAtTime(0.035 + load * 0.04, now, 0.04); this.chopDepth.gain.setTargetAtTime(0.015, now, 0.04); this.tailGain.gain.setTargetAtTime(0, now, 0.03); this.bus.gain.setTargetAtTime(Math.min(0.16, 0.12 * distAtten), now, 0.04); return; }
     const baseAmp = (0.15 + load * 0.16) * Math.min(1.1, rpmNorm);

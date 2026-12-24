@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-function makeQ700CanopyTexture() {
+function makeQ700CanopyTexture(accentHex = '#ff4f14') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
@@ -34,7 +34,7 @@ function makeQ700CanopyTexture() {
   g.quadraticCurveTo(185, 96, 32, 74);                 // 8. Lower rear edge tapering cleanly to tail tip
   g.closePath();
 
-  g.fillStyle = '#ff4f14';
+  g.fillStyle = accentHex;
   g.fill();
 
   g.strokeStyle = '#f8fafc';
@@ -107,13 +107,14 @@ export function buildClassicBody(group) {
   group.add(mast);
 }
 
-export function buildPro700Body(group) {
-  const canopyMat = new THREE.MeshStandardMaterial({ map: makeQ700CanopyTexture(), roughness: 0.2, metalness: 0.16 });
+export function buildPro700Body(group, isNitro = false) {
+  const accentHex = isNitro ? '#39ff14' : '#ff4f14';
+  const canopyMat = new THREE.MeshStandardMaterial({ map: makeQ700CanopyTexture(accentHex), roughness: 0.2, metalness: 0.16 });
   const carbonMat = new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.38, metalness: 0.35 });
   const frameMat = new THREE.MeshStandardMaterial({ color: '#20242c', roughness: 0.35, metalness: 0.5 });
   const alumMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.26, metalness: 0.82 });
   const gearMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.35, metalness: 0.1 });
-  const orangeMat = new THREE.MeshStandardMaterial({ color: '#ff4f14', roughness: 0.28, metalness: 0.15 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.28, metalness: 0.15 });
 
   // Seamless curved Q700 canopy profile
   const profile = new THREE.Shape();
@@ -154,12 +155,42 @@ export function buildPro700Body(group) {
   lipoPack.position.set(0.025, -0.028, 0);
   lipoPack.rotation.z = -0.14;
 
-  const motorCan = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.055, 16), orangeMat);
-  motorCan.position.set(0.04, 0.028, 0);
-
   const mainGear = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.012, 24), gearMat);
   mainGear.position.set(-0.015, -0.005, 0);
-  group.add(lipoPack, motorCan, mainGear);
+  if (isNitro) {
+    // Finned nitro cylinder head, amber fuel header tank, and side-mounted aluminum tuned pipe
+    const headBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.062, 16), alumMat);
+    headBlock.position.set(0.036, 0.015, 0);
+    for (let f = 0; f < 5; f++) {
+      const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 18), alumMat);
+      fin.position.set(0.036, -0.004 + f * 0.011, 0);
+      group.add(fin);
+    }
+    // Translucent left-side fuel tank with draining pink nitro fuel column
+    const tankShell = new THREE.Mesh(
+      new THREE.BoxGeometry(0.115, 0.056, 0.036),
+      new THREE.MeshPhysicalMaterial({ color: "#f8fafc", transparent: true, opacity: 0.34, roughness: 0.18, depthWrite: false })
+    );
+    tankShell.position.set(0.015, -0.022, -0.068);
+    const pinkFuel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.108, 0.050, 0.030),
+      new THREE.MeshStandardMaterial({ color: "#ff4db8", emissive: "#ec4899", emissiveIntensity: 0.32, transparent: true, opacity: 0.88, roughness: 0.22 })
+    );
+    pinkFuel.position.set(0.015, -0.022, -0.068);
+    group.userData.nitroFuelMesh = pinkFuel;
+    const pipeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.027, 0.24, 16), alumMat);
+    pipeBody.rotation.z = Math.PI * 0.52;
+    pipeBody.position.set(-0.08, -0.088, 0.072);
+    const stinger = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.075, 10), alumMat);
+    stinger.rotation.z = Math.PI * 0.56;
+    stinger.rotation.y = -0.22;
+    stinger.position.set(-0.21, -0.098, 0.082);
+    group.add(headBlock, tankShell, pinkFuel, pipeBody, stinger, mainGear);
+  } else {
+    const motorCan = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.055, 16), orangeMat);
+    motorCan.position.set(0.04, 0.028, 0);
+    group.add(lipoPack, motorCan, mainGear);
+  }
 
   // Lowered stout dark carbon 700-class tail boom
   const boomGeo = new THREE.CylinderGeometry(0.020, 0.026, 0.80, 16);

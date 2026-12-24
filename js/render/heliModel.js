@@ -21,6 +21,7 @@ import { updateDolphinRig } from './dolphinUpdate.js';
 import { DolphinBeachBall } from './dolphinBall.js';
 import { AirframeShadow } from './airframeShadow.js';
 import { FlockShadows } from './flockShadows.js';
+import { NitroSmokeTrail } from './nitroSmoke.js';
 
 const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin']);
 
@@ -86,6 +87,9 @@ export class HeliModel {
     this.flockShadows = new FlockShadows(scene);
     this.wingman = new PigeonWingman(scene);
     this.flock = new PigeonFlock(scene);
+    this.nitroSmoke = new NitroSmokeTrail(scene);
+    this.lightingMode = 'day';
+    this.windMph = 0;
     this.setModelStyle('pro700');
   }
 
@@ -106,7 +110,7 @@ export class HeliModel {
 
   setModelStyle(style) {
     const mapped = style === 'pigeon_2' ? 'pigeon' : style;
-    const next = (CREATURE_STYLES.has(mapped)) ? mapped : 'pro700';
+    const next = (CREATURE_STYLES.has(mapped) || mapped === 'pro700_nitro') ? mapped : 'pro700';
     if (this.currentStyle === next) return;
     this.currentStyle = next;
 
@@ -160,8 +164,9 @@ export class HeliModel {
     this.bodyGroup.position.y = (this.currentStyle === 'osprey' || this.currentStyle === 'osprey_swifts') ? -0.03 : -0.08;
     this.rebuildBlades(next);
 
-    if (next === 'pro700') {
-      buildPro700Body(this.bodyGroup);
+    this.nitroSmoke?.setVisible(next === 'pro700_nitro');
+    if (next === 'pro700' || next === 'pro700_nitro') {
+      buildPro700Body(this.bodyGroup, next === 'pro700_nitro');
       this.tailBladeMat.color.set('#cbd5e1');
       this.mainRotor.position.set(0, 0.115, 0);
       this.tailRotor.position.set(-0.94, -0.036, -0.042);
@@ -208,7 +213,7 @@ export class HeliModel {
     this.tailRotor.visible = !CREATURE_STYLES.has(this.currentStyle) && !heli.tailStrike;
     this.tailRotor.rotation.z = this.bladePhase * 4.65;
 
-    const baseDisc = this.currentStyle === 'pro700' ? '#94a3b8' : '#6b9ac4';
+    const baseDisc = (this.currentStyle === 'pro700' || this.currentStyle === 'pro700_nitro') ? '#94a3b8' : '#6b9ac4';
     this.discMat.color.set(heli.crashed ? '#c96a6a' : heli.hold ? '#d99b52' : baseDisc);
     const blurBlend = Math.max(0, Math.min(1, (heli.rpm - 320) / 580));
     const spotHit = Math.max(0, Math.min(1, Number(heli.spotlightHit) || 0));
@@ -228,6 +233,14 @@ export class HeliModel {
     const bladeAlpha = Math.max(0.11, 1.0 - blurBlend * 0.89);
     this.bladesGroup.traverse((obj) => { if (obj.isMesh && obj.material) obj.material.opacity = bladeAlpha; });
 
+    const fuelMesh = this.bodyGroup.userData?.nitroFuelMesh;
+    if (fuelMesh) {
+      const f = Math.max(0.001, Math.min(1.0, heli.nitroFuel ?? 1.0));
+      fuelMesh.visible = (heli.nitroFuel ?? 1.0) > 0.005;
+      fuelMesh.scale.y = f;
+      fuelMesh.position.y = -0.022 - (1.0 - f) * 0.025;
+    }
+    this.nitroSmoke?.update(heli, safeDt, this.windMph, this.visualScale, this.lightingMode);
     this.airframeShadow.update(glRenderer, this.scene, this.root, heli, renderedGround, this.visualScale);
     const companionRoot = this.currentStyle === 'pigeon_pair' ? this.wingman?.root : this.currentStyle === 'pigeon_flock' ? this.flock?.root : null;
     if (companionRoot) this.flockShadows.update(glRenderer, this.scene, companionRoot, heli, renderedGround, this.visualScale);

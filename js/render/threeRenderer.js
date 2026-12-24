@@ -47,7 +47,7 @@ export class ThreeRenderer {
     this.resize();
   }
 
-  setLightingMode(mode) { this.sky?.setMode(mode, this.hemi, this.sun, (x, z) => this.sampleRenderedGround(x, z)); }
+  setLightingMode(mode) { if (this.heliModel) this.heliModel.lightingMode = mode; this.sky?.setMode(mode, this.hemi, this.sun, (x, z) => this.sampleRenderedGround(x, z)); }
   setTerrainRegion(region) {
     this.terrain?.forceRefresh(0, 12);
     this.sky?.setRegion(region, this.hemi, this.sun, (x, z) => this.sampleRenderedGround(x, z));
@@ -99,6 +99,7 @@ export class ThreeRenderer {
     this.windField.update(heli.x, heli.z, windMph, dt);
     this.murmuration.update(heli, dt, sticks, this.heliModel?.currentStyle);
 
+    if (this.heliModel) this.heliModel.windMph = windMph;
     const heliGround = this.sampleRenderedGround(heli.x, heli.z);
     heli.renderedGroundY = heliGround.y;
     this.heliModel.update(
