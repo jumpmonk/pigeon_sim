@@ -10,6 +10,8 @@ import { PigeonFlock } from './pigeonFlock.js';
 import { buildOspreyRig, updateOspreyRig } from './ospreyModel.js';
 import { buildHarpyRig } from './harpyModel.js';
 import { updateHarpyRig } from './harpyUpdate.js';
+import { buildOwlRig } from './owlModel.js';
+import { updateOwlRig } from './owlUpdate.js';
 import { HarpyHunt } from './harpyHunt.js';
 import { OspreyHunt } from './ospreyHunt.js';
 import { buildDragonflyRig } from './dragonflyModel.js';
@@ -20,7 +22,7 @@ import { DolphinBeachBall } from './dolphinBall.js';
 import { AirframeShadow } from './airframeShadow.js';
 import { FlockShadows } from './flockShadows.js';
 
-const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'dragonfly', 'dolphin']);
+const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin']);
 
 export class HeliModel {
   constructor(scene) {
@@ -120,13 +122,14 @@ export class HeliModel {
     this.ospreyHunt = null;
     this.ospreyRig = null;
     this.harpyRig = null;
+    this.owlRig = null;
 
     this.wingman?.setVisible(next === 'pigeon_pair');
     this.flock?.setVisible(next === 'pigeon_flock');
     if (CREATURE_STYLES.has(next)) {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
-      this.bodyGroup.position.y = (next === 'osprey' || next === 'osprey_swifts') ? 0.102 : next === 'harpy' ? 0.108 : (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') ? 0.090 : 0;
+      this.bodyGroup.position.y = (next === 'osprey' || next === 'osprey_swifts') ? 0.102 : (next === 'harpy' || next === 'barn_owl') ? 0.108 : (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') ? 0.090 : 0;
       if (next === 'pigeon' || next === 'pigeon_pair' || next === 'pigeon_flock') {
         this.pigeonRig = buildPigeon2Rig();
         this.bodyGroup.add(this.pigeonRig.group);
@@ -141,6 +144,9 @@ export class HeliModel {
         this.harpyRig = buildHarpyRig();
         this.bodyGroup.add(this.harpyRig.group);
         this.harpyHunt = new HarpyHunt(this.scene, this.harpyRig);
+      } else if (next === 'barn_owl') {
+        this.owlRig = buildOwlRig();
+        this.bodyGroup.add(this.owlRig.group);
       } else {
         this.ospreyRig = buildOspreyRig();
         this.bodyGroup.add(this.ospreyRig.group);
@@ -192,6 +198,8 @@ export class HeliModel {
     } else if (this.harpyRig) {
       updateHarpyRig(this.harpyRig, heli, dt, sticks);
       this.harpyHunt?.update(heli, dt, sticks, jellyList);
+    } else if (this.owlRig) {
+      updateOwlRig(this.owlRig, heli, dt, sticks, jellyList);
     } else if (this.ospreyRig) {
       updateOspreyRig(this.ospreyRig, heli, dt, sticks);
       this.ospreyHunt?.update(heli, renderedGround ? renderedGround.y : terrainHeight(heli.x, heli.z), dt, sticks, jellyList);

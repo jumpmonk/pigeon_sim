@@ -31,7 +31,8 @@ export class Mode2Input {
 
   readLegacyHold(pad) {
     const type = this.cfg.holdType, idx = this.cfg.holdIndex, inv = this.cfg.holdInv;
-    if (type === 'none' || idx < 0) return false;
+    const has3PosHold = Array.isArray(this.cfg.holdStates) && this.cfg.holdStates.some(Boolean);
+    if (has3PosHold || type === 'none' || idx < 0) return false;
     const raw = type === 'axis' ? (pad.axes[idx] ?? 0) > 0.25 : Boolean(pad.buttons[idx]?.pressed || (pad.buttons[idx]?.value ?? 0) > 0.5);
     return inv ? !raw : raw;
   }
@@ -42,6 +43,15 @@ export class Mode2Input {
     const mag = Math.abs(clamped);
     if (mag <= deadzone) return 0;
     return Math.sign(clamped) * ((mag - deadzone) / (1 - deadzone));
+  }
+
+  syncHoldBaselineOnly() {
+    const pad = this.getActiveGamepad();
+    if (!pad) return;
+    const hSlot = evaluateHoldSlot(pad, this.cfg);
+    const holdActive = hSlot >= 0 ? hSlot !== 0 : this.readLegacyHold(pad);
+    const bailoutReady = hSlot >= 0 ? hSlot === 1 : holdActive;
+    this.prevHoldState = `${holdActive}:${bailoutReady}`;
   }
 
   syncSwitchesNow() {

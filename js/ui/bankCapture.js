@@ -82,7 +82,7 @@ export function evaluateDomainSlot(pad, cfg, states) {
     }
   }
 
-  return bestScore < 5 ? bestSlot : -1;
+  return bestScore < 0.35 ? bestSlot : -1;
 }
 
 export function evaluateBankSlot(pad, cfg) {
