@@ -1,4 +1,4 @@
-import { Q, getWindShearFactor, getWindVectorXZ, terrainSlope } from '../core/math.js';
+import { Q, getWindShearFactor, getWindVectorXZ } from '../core/math.js';
 import { ENV, HELI_700 } from './constants.js';
 import { stepThermals, sampleThermalUpdraft } from './thermals.js';
 
