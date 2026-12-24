@@ -132,3 +132,20 @@ export function getWindShearFactor(aglMeters) {
   const shear = Math.pow(h / 25, 0.22);
   return Math.max(0.35, Math.min(1.32, shear));
 }
+
+let activeWindFromDeg = 90; // Default: wind FROM East (90 deg) blowing toward West (-X)
+export function setWindDirectionDeg(deg) {
+  const n = Number(deg);
+  activeWindFromDeg = Number.isFinite(n) ? ((n % 360) + 360) % 360 : 90;
+}
+export function getWindDirectionDeg() {
+  return activeWindFromDeg;
+}
+export function getWindVectorXZ(speedMs) {
+  // Meteorological wind direction is where wind blows FROM (0 deg = North/-Z, 90 deg = East/+X)
+  const rad = (activeWindFromDeg * Math.PI) / 180;
+  return {
+    vx: -Math.sin(rad) * speedMs,
+    vz: Math.cos(rad) * speedMs
+  };
+}

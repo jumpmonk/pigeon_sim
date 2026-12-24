@@ -1,4 +1,4 @@
-import { Q, getWindShearFactor } from '../core/math.js';
+import { Q, getWindShearFactor, getWindVectorXZ, terrainSlope } from '../core/math.js';
 import { ENV, HELI_700 } from './constants.js';
 import { stepThermals, sampleThermalUpdraft } from './thermals.js';
 
@@ -30,16 +30,19 @@ export class RotorForces {
     // 2. Relative airflow in world & body frames
     const shearFactor = getWindShearFactor(heli.agl);
     const localWindMph = windMph * shearFactor;
-    const windVx = -localWindMph * ENV.MPH_TO_MS;
+    const windVec = getWindVectorXZ(localWindMph * ENV.MPH_TO_MS);
+    const windVx = windVec.vx;
+    const windVz = windVec.vz;
     const contourHug = Math.exp(-heli.agl / 26);
 
     stepThermals(dt, localWindMph);
     const thermalUpdraft = windMph > 0.5 ? sampleThermalUpdraft(heli.x, heli.z, heli.agl) : 0;
-    const ridgeUpdraft = -windVx * slope * contourHug * 0.95;
+    const slopeZ = typeof heli.terrainSlopeZ === 'number' ? heli.terrainSlopeZ : 0;
+    const ridgeUpdraft = -(windVx * slope + windVz * slopeZ) * contourHug * 0.95;
 
     const relVx = heli.vx - windVx;
     const relVy = heli.vy - ridgeUpdraft - thermalUpdraft;
-    const relVz = heli.vz;
+    const relVz = heli.vz - windVz;
     const airspeed = Math.hypot(relVx, relVy, relVz);
 
     const qInv = Array.of(heli.q[0], -heli.q[1], -heli.q[2], -heli.q[3]);

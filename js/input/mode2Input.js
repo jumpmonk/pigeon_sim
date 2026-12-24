@@ -54,6 +54,18 @@ export class Mode2Input {
     this.prevHoldState = `${holdActive}:${bailoutReady}`;
   }
 
+  syncBankSwitchNow() {
+    const pad = this.getActiveGamepad();
+    if (!pad) return false;
+    const nextBankSlot = evaluateBankSlot(pad, this.cfg);
+    if (nextBankSlot !== -1) {
+      this.bankIndex = nextBankSlot;
+      this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex]);
+      return true;
+    }
+    return false;
+  }
+
   syncSwitchesNow() {
     const pad = this.getActiveGamepad();
     if (!pad) return;

@@ -43,6 +43,7 @@ export function buildTuningPage(panel) {
         });
         row.appendChild(inp);
       } else if (item.type === 'select') {
+        if (item.fmtValue) valSpan.textContent = item.fmtValue(panel.cfg);
         const sel = document.createElement('select');
         item.options.forEach((pair) => {
           const opt = document.createElement('option');

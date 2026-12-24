@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getWindVectorXZ } from '../core/math.js';
 
 const COUNT = 110;
 
@@ -30,11 +31,15 @@ export class WindField {
     if (!this.lines.visible) return;
 
     const speed = windMph * 0.44704 * 1.4;
+    const dir = getWindVectorXZ(1.0);
     for (let i = 0; i < COUNT; i++) {
       const s = this.seeds[i];
-      s.x -= speed * dt;
+      s.x += dir.vx * speed * dt;
+      s.z += dir.vz * speed * dt;
       if (s.x < -45) s.x += 90;
       if (s.x > 45) s.x -= 90;
+      if (s.z < -45) s.z += 90;
+      if (s.z > 45) s.z -= 90;
 
       const wx = heliX + s.x;
       const wz = heliZ + s.z;
@@ -43,9 +48,9 @@ export class WindField {
       this.positions[idx] = wx;
       this.positions[idx + 1] = s.y;
       this.positions[idx + 2] = wz;
-      this.positions[idx + 3] = wx + streak;
+      this.positions[idx + 3] = wx - dir.vx * streak;
       this.positions[idx + 4] = s.y;
-      this.positions[idx + 5] = wz;
+      this.positions[idx + 5] = wz - dir.vz * streak;
     }
     this.lines.geometry.attributes.position.needsUpdate = true;
   }
