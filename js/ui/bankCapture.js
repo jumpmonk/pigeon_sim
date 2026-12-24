@@ -1,6 +1,8 @@
 import { saveConfig } from '../core/config.js';
 
 export const BANK_RPMS = Array.of(1850, 2150, 2300);
+export const BANK_RPMS_580 = Array.of(2200, 2550, 2750);
+export const getBankRpmsForModel = (m) => (m === "pro580" ? BANK_RPMS_580 : BANK_RPMS);
 
 export function getNonStickSnapshot(pad, cfg) {
   const btns = pad.buttons || [];
@@ -154,7 +156,7 @@ export function buildBankCard(panel) {
   grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;';
   const states = Array.isArray(panel.cfg.bankStates) ? panel.cfg.bankStates : [null, null, null];
 
-  BANK_RPMS.forEach((rpm, slot) => {
+  getBankRpmsForModel(panel.cfg.heliModel).forEach((rpm, slot) => {
     const st = states[slot];
     const col = document.createElement('div');
     col.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid var(--border-subtle);border-radius:5px;background:rgba(255,255,255,0.02);';

@@ -44,7 +44,7 @@ export class HeliPhysics {
     this.tailStrikeGrace = 0;
     }
     if (cfg.rpm !== undefined) {
-      this.targetRpm = Math.max(1400, Math.min(2450, Number(cfg.rpm) || NOMINAL_RPM));
+      this.targetRpm = Math.max(1400, Math.min(this.heliModel === "pro580" ? 2850 : 2450, Number(cfg.rpm) || NOMINAL_RPM));
       if (!this.hold && !this.crashed) this.rpm = this.targetRpm;
     }
     if (cfg.style !== undefined) this.style = Math.max(0, Math.min(100, Number(cfg.style))) / 100;
@@ -63,7 +63,7 @@ export class HeliPhysics {
   }
 
   setTargetRpm(rpm) {
-    this.targetRpm = Math.max(1400, Math.min(2450, Number(rpm) || NOMINAL_RPM));
+    this.targetRpm = Math.max(1400, Math.min(this.heliModel === "pro580" ? 2850 : 2450, Number(rpm) || NOMINAL_RPM));
     if (!this.hold && !this.crashed) this.rpm = this.targetRpm;
   }
 
@@ -178,7 +178,8 @@ export class HeliPhysics {
     }
 
     const nitroFuelMass = this.heliModel === 'pro700_nitro' ? Math.max(0, Math.min(1, this.nitroFuel ?? 1.0)) * 0.55 : 0;
-    const totalMass = HELI_700.MASS + Math.max(0, Number(this.payloadMass) || 0) + nitroFuelMass;
+    const baseMass = this.heliModel === "pro580" ? 3.15 : HELI_700.MASS;
+    const totalMass = baseMass + Math.max(0, Number(this.payloadMass) || 0) + nitroFuelMass;
     const verticalLift = aero.forceWorld[1] / totalMass;
     if (this.grounded && verticalLift <= ENV.G * 1.04) {
       this.vx = 0;

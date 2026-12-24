@@ -1,5 +1,5 @@
 import { Q, getWindShearFactor } from '../core/math.js';
-import { ENV, HELI_700, DISK_AREA, SOLIDITY } from './constants.js';
+import { ENV, HELI_700 } from './constants.js';
 import { stepThermals, sampleThermalUpdraft } from './thermals.js';
 
 export class RotorForces {
@@ -76,8 +76,14 @@ export class RotorForces {
     }
 
     // 3. Rotor tip speed & strictly symmetric induced inflow (zero sign/lag traps)
+    const is580 = heli.heliModel === "pro580";
+    const rotorRadius = is580 ? 0.650 : HELI_700.ROTOR_RADIUS;
+    const diskArea = Math.PI * rotorRadius * rotorRadius;
+    const bladeChord = is580 ? 0.052 : HELI_700.BLADE_CHORD;
+    const solidity = (HELI_700.BLADE_COUNT * bladeChord) / (Math.PI * rotorRadius);
+    const classMassScale = (is580 ? 3.15 : HELI_700.MASS) / HELI_700.MASS;
     const omega = (heli.rpm * 2 * Math.PI) / 60;
-    const vTip = Math.max(6, omega * HELI_700.ROTOR_RADIUS);
+    const vTip = Math.max(6, omega * rotorRadius);
     const vBlade75 = vTip * 0.75;
     const rpmRatio = heli.rpm / 2200;
     const rpmSq = rpmRatio * rpmRatio;
@@ -122,14 +128,14 @@ export class RotorForces {
     const transLiftBoost = 1.0 + 0.30 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
 
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
-    const ct = (SOLIDITY * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
+    const ct = (solidity * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
     const nitroPowerBoost = heli.heliModel === 'pro700_nitro' ? 1.265 : 1.0;
     const thrustMult = (heli.hold ? 0.72 : 0.84) * nitroPowerBoost;
     const steadyThrustN =
-      0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
+      0.5 * ENV.RHO * diskArea * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
 
-    const ffGainN = (6.0 + s * 11.0) * popScale * nitroPowerBoost;
-    const ffCapN = (11.0 + s * 18.0) * popScale * nitroPowerBoost;
+    const ffGainN = (6.0 + s * 11.0) * popScale * nitroPowerBoost * classMassScale;
+    const ffCapN = (11.0 + s * 18.0) * popScale * nitroPowerBoost * classMassScale;
     const ffThrustN = (heli.hold || heli.grounded)
       ? 0
       : rpmSq * Math.max(-ffCapN, Math.min(ffCapN, this.colRate * ffGainN));
@@ -142,7 +148,7 @@ export class RotorForces {
     const diskTiltZ = cmd.roll * flapLead;
 
     const cyclicMag = Math.hypot(cmd.roll, cmd.pitch);
-    const physicalHForce = 0.25 * ENV.RHO * DISK_AREA * vTip * SOLIDITY * HELI_700.CD0 * 1.0;
+    const physicalHForce = 0.25 * ENV.RHO * diskArea * vTip * solidity * HELI_700.CD0 * 1.0;
     const hoverSpeedFade = Math.exp(-airspeed / 4.5);
     const hoverCushion = (3.6 + Math.max(0, 1 - cyclicMag / 0.25) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
     const hForceCoeff = physicalHForce + hoverCushion;
@@ -163,7 +169,7 @@ export class RotorForces {
     }
 
     // 8. Autorotation RPM Balance
-    const qRotor = 0.5 * ENV.RHO * DISK_AREA * (vTip * vTip) * HELI_700.ROTOR_RADIUS * SOLIDITY;
+    const qRotor = 0.5 * ENV.RHO * diskArea * (vTip * vTip) * rotorRadius * solidity;
     const absPitchDeg = Math.abs(heli.collectiveDeg);
     const isUnloadedIntoFlow = (vAxial < -1.2 && heli.collectiveDeg < -1.2) || (vAxial > 1.2 && heli.collectiveDeg > 1.2);
     const autoSweetSpot = isUnloadedIntoFlow ? Math.max(0, 1.0 - Math.pow((absPitchDeg - 4.0) / 3.2, 2)) : 0;
@@ -194,7 +200,7 @@ export class RotorForces {
       (profileTorque + inducedTorque + stallTorque + cyclicTorque + frictionTorque + vrsPowerLoss);
 
     this.autoTorqueNm += (rawRotorTorqueNm - this.autoTorqueNm) * Math.min(1, dt * 14);
-    const netAutoRpmRate = ((this.autoTorqueNm / HELI_700.ROTOR_INERTIA) * 60) / (2 * Math.PI);
+    const netAutoRpmRate = ((this.autoTorqueNm / (is580 ? 0.088 : HELI_700.ROTOR_INERTIA)) * 60) / (2 * Math.PI);
 
     return {
       localWindMph,

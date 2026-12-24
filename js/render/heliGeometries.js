@@ -7,7 +7,7 @@ function makeQ700CanopyTexture(accentHex = '#ff4f14') {
   const g = c.getContext('2d');
 
   // Gloss dark carbon-charcoal base
-  g.fillStyle = '#181b20';
+  g.fillStyle = accentHex === '#38bdf8' ? '#cbd5e1' : '#181b20';
   g.fillRect(0, 0, 512, 256);
 
   // Subtle smoked windshield tint along upper crown
@@ -107,14 +107,16 @@ export function buildClassicBody(group) {
   group.add(mast);
 }
 
-export function buildPro700Body(group, isNitro = false) {
-  const accentHex = isNitro ? '#39ff14' : '#ff4f14';
-  const canopyMat = new THREE.MeshStandardMaterial({ map: makeQ700CanopyTexture(accentHex), roughness: 0.2, metalness: 0.16 });
+export function buildPro700Body(group, variant = "pro700") {
+  const isNitro = variant === "pro700_nitro" || variant === true;
+  const is580 = variant === "pro580";
+  const accentHex = isNitro ? '#39ff14' : is580 ? '#38bdf8' : '#ff4f14';
+  const canopyMat = new THREE.MeshStandardMaterial({ map: makeQ700CanopyTexture(accentHex), roughness: is580 ? 0.27 : 0.2, metalness: is580 ? 0.32 : 0.16 });
   const carbonMat = new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.38, metalness: 0.35 });
   const frameMat = new THREE.MeshStandardMaterial({ color: '#20242c', roughness: 0.35, metalness: 0.5 });
   const alumMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.26, metalness: 0.82 });
   const gearMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.35, metalness: 0.1 });
-  const orangeMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.28, metalness: 0.15 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: is580 ? "#e2e8f0" : accentHex, roughness: is580 ? 0.30 : 0.28, metalness: is580 ? 0.42 : 0.15 });
 
   // Seamless curved Q700 canopy profile
   const profile = new THREE.Shape();
