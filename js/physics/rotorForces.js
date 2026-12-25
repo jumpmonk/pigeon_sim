@@ -21,7 +21,7 @@ export class RotorForces {
 
     // 1. Collective pitch servo (single smoothing stage)
     const prevCol = this.servoCol;
-    const servoFreq = 68 + s * 72;
+    const servoFreq = 95 + s * 95;
     this.servoCol += (cmd.col - this.servoCol) * Math.min(1, dt * servoFreq);
     const rawColRate = dt > 0 ? (this.servoCol - prevCol) / dt : 0;
     this.colRate += (rawColRate - this.colRate) * Math.min(1, dt * 42);
@@ -100,7 +100,7 @@ export class RotorForces {
     heli.inducedVel = this.inducedVel;
 
     // 4. Single source of vertical collective damping (symmetric axial inflow damping)
-    const axialDampGain = 1.15;
+    const axialDampGain = 0.85;
     const diskInflow = -vAxial * axialDampGain - this.inducedVel;
     const inflowAngle = Math.atan2(diskInflow, vBlade75);
     const alpha = pitchRad + inflowAngle;
@@ -114,31 +114,33 @@ export class RotorForces {
       ? alpha
       : Math.sign(alpha) * (stallLimitDeg * (1.0 - stallDrop)) * ENV.DEG_TO_RAD;
 
-    // 5. Vortex Ring State & Symmetric Ground Effect
-    const axialSinkAgainstThrust = Math.max(0, -vAxial * Math.sign(heli.collectiveDeg || 1));
+    // 5. Smooth C1-Continuous Vortex Ring State & Symmetric Ground Effect (zero center-crossing jump)
+    const thrustDirSmooth = Math.tanh(heli.collectiveDeg / 1.8);
+    const pitchEngage = Math.min(1.0, Math.pow(Math.abs(heli.collectiveDeg) / 2.5, 2));
+    const axialSinkAgainstThrust = Math.max(0, -vAxial * thrustDirSmooth);
     let vrsEfficiency = 1.0;
     let vrsPowerLoss = 0;
-    if (axialSinkAgainstThrust > 2.2 && axialSinkAgainstThrust < 9.5 && edgewiseSpeed < 7.0 && Math.abs(heli.collectiveDeg) > 1.0) {
+    if (axialSinkAgainstThrust > 2.2 && axialSinkAgainstThrust < 9.5 && edgewiseSpeed < 7.0 && pitchEngage > 0.01) {
       const sinkBell = Math.sin(((axialSinkAgainstThrust - 2.2) / 7.3) * Math.PI);
       const speedWashout = 1 - edgewiseSpeed / 7.0;
-      const vrsSeverity = Math.max(0, sinkBell * speedWashout * auto.vrsPenalty);
+      const vrsSeverity = Math.max(0, sinkBell * speedWashout * auto.vrsPenalty * pitchEngage);
       vrsEfficiency = Math.max(0.58, 1 - vrsSeverity * 0.38);
       vrsPowerLoss = vrsSeverity * 18.0 * rpmSq;
     }
 
     const groundEffect = heli.agl < 2.8 ? 1 + (1 - heli.agl / 2.8) * 0.16 : 1.0;
     // Translational lift: clean airflow across disk in fast circles/passes boosts rotor efficiency
-    const transLiftBoost = 1.0 + 0.30 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
+    const transLiftBoost = 1.0 + 0.22 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
 
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
     const ct = (solidity * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
     const nitroPowerBoost = heli.heliModel === 'pro700_nitro' ? 1.265 : 1.0;
-    const thrustMult = (heli.hold ? 0.72 : 0.84) * nitroPowerBoost;
+    const thrustMult = (heli.hold ? 0.72 : 0.85) * nitroPowerBoost;
     const steadyThrustN =
       0.5 * ENV.RHO * diskArea * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
 
-    const ffGainN = (6.0 + s * 11.0) * popScale * nitroPowerBoost * classMassScale;
-    const ffCapN = (11.0 + s * 18.0) * popScale * nitroPowerBoost * classMassScale;
+    const ffGainN = (7.5 + s * 13.0) * popScale * nitroPowerBoost * classMassScale;
+    const ffCapN = (16.0 + s * 24.0) * popScale * nitroPowerBoost * classMassScale;
     const ffThrustN = (heli.hold || heli.grounded)
       ? 0
       : rpmSq * Math.max(-ffCapN, Math.min(ffCapN, this.colRate * ffGainN));
@@ -153,7 +155,7 @@ export class RotorForces {
     const cyclicMag = Math.hypot(cmd.roll, cmd.pitch);
     const physicalHForce = 0.25 * ENV.RHO * diskArea * vTip * solidity * HELI_700.CD0 * 1.0;
     const hoverSpeedFade = Math.exp(-airspeed / 4.5);
-    const hoverCushion = (3.6 + Math.max(0, 1 - cyclicMag / 0.25) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
+    const hoverCushion = (3.6 + Math.exp(-Math.pow(cyclicMag / 0.22, 2)) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
     const hForceCoeff = physicalHForce + hoverCushion;
 
     const forceBody = Array.of(

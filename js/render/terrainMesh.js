@@ -95,8 +95,8 @@ export class TerrainMesh {
   }
 
   update(centerX, centerZ = 12.0) {
-    const snapX = Math.round(centerX / 6) * 6;
-    const snapZ = Math.round(centerZ / 6) * 6;
+    const snapX = Math.round(centerX / 18) * 18;
+    const snapZ = Math.round(centerZ / 18) * 18;
     const region = getTerrainRegion();
     const isMars = region === 'mars_jezero';
     const satSite = (!isMars && isSatelliteRegion(region)) ? getCachedSatelliteSite(region) : null;

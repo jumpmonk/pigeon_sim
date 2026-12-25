@@ -379,4 +379,68 @@ if (!Number.isFinite(maxParasiticYaw) || maxParasiticYaw >= 0.05) {
   console.error(`FAIL: Parasitic yaw coupling ${maxParasiticYaw} deg/s >= 0.05 deg/s`);
   process.exit(1);
 }
+// 23. Tomahawk Corner & 250ms Collective Snap Acceleration
+const hSnap = makeHeli({ inverted: false, agl: 40 });
+let vy100 = 0, vy250 = 0, peakG = 0;
+const snapSteps = Math.round(0.30 / DT);
+for (let i = 0; i < snapSteps; i++) {
+  const prevVy = hSnap.vy;
+  hSnap.step(DT, { col: 1.0, yaw: 0, pitch: 0, roll: 0 }, 0);
+  const gLoad = ((hSnap.vy - prevVy) / DT + 9.80665) / 9.80665;
+  peakG = Math.max(peakG, gLoad);
+  const t = (i + 1) * DT;
+  if (Math.abs(t - 0.10) < DT * 0.6) vy100 = hSnap.vy;
+  if (Math.abs(t - 0.25) < DT * 0.6) vy250 = hSnap.vy;
+}
+
+const hToma = makeHeli({ inverted: false, agl: 60 });
+hToma.vx = 12.0;
+hToma.vy = -16.0;
+let tomaPeakG = 0, arrestTimeMs = -1;
+for (let i = 0; i < Math.round(0.60 / DT); i++) {
+  const prevVy = hToma.vy;
+  hToma.step(DT, { col: 1.0, yaw: 0, pitch: 0, roll: 0 }, 0);
+  const gVert = ((hToma.vy - prevVy) / DT + 9.80665) / 9.80665;
+  tomaPeakG = Math.max(tomaPeakG, gVert);
+  if (arrestTimeMs < 0 && prevVy < 0 && hToma.vy >= 0) arrestTimeMs = Math.round((i + 1) * DT * 1000);
+}
+console.log(`   Tomahawk Bottom-Out (-16 m/s sink -> +14 deg punch): Arrest Time=${arrestTimeMs} ms | Exit vy@0.6s=${hToma.vy.toFixed(2)} m/s | Peak Vertical=${tomaPeakG.toFixed(2)} G`);
+
+// 24. Combined Elevator + Collective Tomahawk Corner (18 m/s level pass -> simultaneous aft elevator + full collective)
+const hTomaCombo = makeHeli({ inverted: false, agl: 40 });
+hTomaCombo.vx = 18.0;
+hTomaCombo.q = Q.norm(Q.fromAxisAngle(0, 1, 0, 0));
+hTomaCombo.mastWorld = Q.rotateVec(hTomaCombo.q, [0, 1, 0]);
+let comboPeakPitchDeg = 0;
+for (let i = 0; i < Math.round(0.45 / DT); i++) {
+  const t = i * DT;
+  hTomaCombo.step(DT, { col: 1.0, yaw: 0, pitch: t < 0.25 ? -0.85 : 0.0, roll: 0 }, 0);
+  comboPeakPitchDeg = Math.max(comboPeakPitchDeg, Math.abs(hTomaCombo.wz) * (180 / Math.PI));
+}
+console.log('\n24. TOMAHAWK CORNER (18 m/s pass -> simultaneous Elevator + Collective)');
+console.log(`   Peak Pitch Rate: ${comboPeakPitchDeg.toFixed(0)} deg/s | Exit vy@0.45s: ${hTomaCombo.vy.toFixed(2)} m/s | Braking vx: 18.0 -> ${hTomaCombo.vx.toFixed(2)} m/s`);
+
+// 25. Center-Crossing Continuity Audit (smooth -50% -> +50% sweep through 0.0 on all 4 axes)
+let maxColJerk = 0, maxCycJerk = 0;
+const hCross = makeHeli({ inverted: false, agl: 40 });
+hCross.vy = -4.0; // descend through VRS regime while sweeping collective through 0
+let prevAy = 0, prevWxCross = 0, prevAlphaX = 0;
+for (let i = 0; i < Math.round(1.0 / DT); i++) {
+  const frac = i / Math.round(1.0 / DT);
+  const sweep = -0.5 + frac * 1.0;
+  const prevVy = hCross.vy;
+  hCross.step(DT, { col: sweep, yaw: sweep * 0.5, pitch: sweep, roll: sweep }, 0);
+  const ay = (hCross.vy - prevVy) / DT;
+  const alphaX = (hCross.wx - prevWxCross) / DT;
+  if (i > 3) {
+    maxColJerk = Math.max(maxColJerk, Math.abs(ay - prevAy) / DT);
+    maxCycJerk = Math.max(maxCycJerk, Math.abs(alphaX - prevAlphaX) / DT);
+  }
+  prevAy = ay;
+  prevWxCross = hCross.wx;
+  prevAlphaX = alphaX;
+}
+console.log('\n25. CENTER-CROSSING CONTINUITY AUDIT (-50% -> +50% through 0.0)');
+console.log(`   Peak Vertical Jerk across Col=0: ${maxColJerk.toFixed(1)} m/s^3 | Peak Angular Jerk across Cyclic=0: ${(maxCycJerk * 180 / Math.PI).toFixed(0)} deg/s^3`);
+
 console.log(`\nHard CI gates verified: symDelta=${symDelta.toFixed(4)} deg, skewDeg=${skewDeg.toFixed(2)} deg, parasiticYaw=${maxParasiticYaw.toFixed(4)} deg/s`);

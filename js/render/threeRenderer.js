@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight } from '../core/math.js';
+import { terrainHeight, terrainNormal } from '../core/math.js';
 import { TerrainMesh } from './terrainMesh.js';
 import { HeliModel } from './heliModel.js';
 import { WindField } from './windField.js';
@@ -9,9 +9,6 @@ import { FollowCamera } from './followCamera.js';
 import { PilotCamera } from './pilotCamera.js';
 import { VrStereoRig } from './vrStereo.js';
 import { getLaunchPadState } from '../core/launchPad.js';
-
-const DOWN_VEC = new THREE.Vector3(0, -1, 0);
-const RAY_ORIGIN = new THREE.Vector3();
 
 export class ThreeRenderer {
   constructor(canvas) {
@@ -28,7 +25,6 @@ export class ThreeRenderer {
     this.camZoom = 1.0;
     this.cameraMode = 'pilot';
     this.followCam = new FollowCamera();
-    this.raycaster = new THREE.Raycaster();
 
     this.hemi = new THREE.HemisphereLight('#e0f2fe', '#6b5b45', 1.48);
     this.scene.add(this.hemi);
@@ -67,11 +63,8 @@ export class ThreeRenderer {
   }
 
   sampleRenderedGround(x, z) {
-    if (!this.terrain?.mesh) return { y: terrainHeight(x, z), normal: null };
-    RAY_ORIGIN.set(x, 600, z);
-    this.raycaster.set(RAY_ORIGIN, DOWN_VEC);
-    const hits = this.raycaster.intersectObject(this.terrain.mesh, false);
-    return hits.length > 0 ? { y: hits[0].point.y, normal: hits[0].face?.normal || null } : { y: terrainHeight(x, z), normal: null };
+    const n = terrainNormal(x, z);
+    return { y: terrainHeight(x, z), normal: new THREE.Vector3(n[0], n[1], n[2]) };
   }
 
   resetCamera(heli) {
