@@ -1,10 +1,11 @@
 export class FlightRecorder {
-  constructor(maxSeconds = 25) {
+  constructor(maxSeconds = 90) {
     this.maxSeconds = maxSeconds;
     this.active = false;
     this.elapsed = 0;
     this.frames = [];
     this.meta = null;
+    this.onStopPayload = null;
   }
 
   toggle(heli, cfg) {
@@ -22,6 +23,7 @@ export class FlightRecorder {
       maxSeconds: this.maxSeconds,
       fixedDt: 1 / 240,
       model: cfg.heliModel,
+      site: cfg.region,
       preset: cfg.preset,
       tuning: {
         rpm: cfg.rpm,
@@ -35,7 +37,7 @@ export class FlightRecorder {
         yawExpo: cfg.yawExpo
       }
     };
-    if (heli) heli.statusMsg = `REC 0.0s / ${this.maxSeconds}s [Press L to save]`;
+    if (heli) heli.statusMsg = 'REC 0.0s / ' + this.maxSeconds + 's [Click Rec or L to stop]';
   }
 
   recordStep(dt, sticks, heli, windMph) {
@@ -43,15 +45,15 @@ export class FlightRecorder {
     this.elapsed += dt;
     this.frames.push({
       t: Number(this.elapsed.toFixed(5)),
-      s: [
+      s: Array.of(
         Number(sticks.col.toFixed(4)),
         Number(sticks.yaw.toFixed(4)),
         Number(sticks.pitch.toFixed(4)),
         Number(sticks.roll.toFixed(4))
-      ],
-      p: [Number(heli.x.toFixed(3)), Number(heli.y.toFixed(3)), Number(heli.z.toFixed(3))],
-      v: [Number(heli.vx.toFixed(3)), Number(heli.vy.toFixed(3)), Number(heli.vz.toFixed(3))],
-      w: [Number(heli.wx.toFixed(4)), Number(heli.wy.toFixed(4)), Number(heli.wz.toFixed(4))],
+      ),
+      p: Array.of(Number(heli.x.toFixed(3)), Number(heli.y.toFixed(3)), Number(heli.z.toFixed(3))),
+      v: Array.of(Number(heli.vx.toFixed(3)), Number(heli.vy.toFixed(3)), Number(heli.vz.toFixed(3))),
+      w: Array.of(Number(heli.wx.toFixed(4)), Number(heli.wy.toFixed(4)), Number(heli.wz.toFixed(4))),
       q: heli.q.map((n) => Number(n.toFixed(5))),
       m: heli.mastWorld.map((n) => Number(n.toFixed(4))),
       colDeg: Number(heli.collectiveDeg.toFixed(2)),
@@ -61,39 +63,32 @@ export class FlightRecorder {
       hold: heli.hold ? 1 : 0,
       wind: Number(windMph)
     });
-
     if (this.frames.length % 60 === 0 && heli) {
-      heli.statusMsg = `REC ${this.elapsed.toFixed(1)}s / ${this.maxSeconds}s [Press L to save]`;
+      heli.statusMsg = 'REC ' + this.elapsed.toFixed(1) + 's / ' + this.maxSeconds + 's [Click Rec or L to stop]';
     }
-
-    if (this.elapsed >= this.maxSeconds) {
-      this.stop(heli);
-    }
+    if (this.elapsed >= this.maxSeconds) this.stop(heli);
   }
 
-  async stop(heli) {
+  stop(heli) {
     if (!this.active) return;
     this.active = false;
-    if (this.frames.length === 0) return;
+    if (this.frames.length < 2) {
+      if (heli) heli.statusMsg = 'Recording discarded (too short)';
+      return;
+    }
+    const payload = { meta: this.meta, frames: this.frames };
+    if (typeof this.onStopPayload === 'function') {
+      this.onStopPayload(payload);
+      return;
+    }
+    this.downloadPayload(payload, heli);
+  }
 
-    const payload = JSON.stringify({ meta: this.meta, frames: this.frames });
+  downloadPayload(payload, heli, customName = '') {
+    const slug = String(customName || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    const filename = `pigeon-flight-${stamp}.json`;
-
-    try {
-      const res = await fetch('/save-flight', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Filename': filename },
-        body: payload
-      });
-      if (res.ok) {
-        if (heli) heli.statusMsg = `SAVED flight-logs/${filename}`;
-        return;
-      }
-    } catch (_) {}
-
-    // Fallback: trigger standard browser file download into ~/Downloads
-    const blob = new Blob([payload], { type: 'application/json' });
+    const filename = slug ? slug + '.json' : 'pigeon-flight-' + stamp + '.json';
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -102,6 +97,6 @@ export class FlightRecorder {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    if (heli) heli.statusMsg = `DOWNLOADED ~/Downloads/${filename}`;
+    if (heli) heli.statusMsg = 'Exported ' + filename;
   }
 }

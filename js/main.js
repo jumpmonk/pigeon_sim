@@ -1,5 +1,6 @@
 import { PiroDemo } from './input/piroDemo.js';
 import { FlightRecorder } from './input/flightRecorder.js';
+import { FlightStudioUi } from './ui/flightStudioUi.js';
 /**
  * PIGEON SIM — An RC Helicopter Aviary and Musical Interface
  * Copyright (c) 2026 Ben Green. All Rights Reserved.
@@ -35,7 +36,14 @@ setLaunchPad(initialPad.x, initialPad.z, initialPad.heading);
 
 const heli = new HeliPhysics();
 const piroDemo = new PiroDemo();
-const recorder = new FlightRecorder(25);
+const recorder = new FlightRecorder(180);
+const flightStudio = new FlightStudioUi({
+  recorder,
+  heli,
+  cfg,
+  onResetFlight: () => resetFlight(),
+  onSelectModel: (m) => { if (modelSel) { modelSel.value = m; modelSel.dispatchEvent(new Event('change')); } }
+});
 piroDemo.btn = document.getElementById('piroDemoBtn');
 piroDemo.btn?.addEventListener('click', () => { if (heli.grounded) { heli.y += 4.5; heli.grounded = false; } piroDemo.toggle(heli); });
 heli.applyConfig(cfg);
@@ -192,6 +200,7 @@ let crashResetAt = 0;
 
 function resetFlight(exactAlign = false) {
   crashResetAt = 0;
+  flightStudio.onReset();
   audio?.restart();
   heli.reset();
   heli.hold = false;
@@ -397,8 +406,14 @@ function frame(now) {
   settings.pollMonitor();
   const windMph = cfg.windMode === 'live' ? liveWindMph : Number(cfg.windMode);
 
+  let activeSticks = sticks;
   while (accumulator >= FIXED_DT) {
-    heli.step(FIXED_DT, sticks, windMph);
+    if (flightStudio.replay.active) {
+      const repSticks = flightStudio.replay.step(heli);
+      if (repSticks) activeSticks = repSticks;
+    } else {
+      heli.step(FIXED_DT, sticks, windMph);
+    }
     recorder.recordStep(FIXED_DT, sticks, heli, windMph);
     if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed && heli.upright && heli.hold) {
       const nose = Q.rotateVec(heli.q, Array.of(1, 0, 0));
@@ -424,8 +439,9 @@ function frame(now) {
     crashResetAt = 0;
   }
 
-  audio.sync(heli, sticks);
-  renderer.render(heli, windMph, frameDt, sticks);
+  audio.sync(heli, activeSticks);
+  renderer.render(heli, windMph, frameDt, activeSticks);
+  if (recorder.active || flightStudio.replay.active) flightStudio.syncUi();
   hud.update(heli);
   
 }

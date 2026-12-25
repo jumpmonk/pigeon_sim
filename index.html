@@ -181,6 +181,8 @@
     <div class="hud-cell"><span>AIRSPEED</span><strong id="hudSpd">0 mph</strong></div>
     <div class="hud-cell"><span>VERT SPEED</span><strong id="hudVsi">0.0 ft/s</strong></div>
     <div class="hud-actions">
+      <button id="recToggleBtn" type="button" class="help-footer-btn" title="Start or stop flight recording [L]">Rec [L]</button>
+      <button id="flightLibBtn" type="button" class="help-footer-btn" title="Browse and replay saved flights">Flights</button>
       <button id="lightBtn" type="button" class="help-footer-btn">Light: Spot [N]</button>
       <button id="camBtn" type="button" class="help-footer-btn">Cam [C]</button>
       <button id="vrBtn" type="button" class="help-footer-btn">VR / 3D</button>
@@ -189,5 +191,45 @@
   </footer>
 
   <script type="module" src="js/main.js"></script>
+  <div id="flightSaveModal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(2,6,23,0.72);align-items:center;justify-content:center;">
+    <div style="width:min(420px,92vw);padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid rgba(148,163,184,0.35);color:#f8fafc;font:500 13px/1.4 system-ui,sans-serif;box-shadow:0 18px 48px rgba(0,0,0,0.65);">
+      <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Save Recorded Flight</div>
+      <div id="flightSaveSummary" style="color:#94a3b8;font-size:12px;margin-bottom:12px;">0.0s • 240 Hz</div>
+      <label style="display:block;font-size:11px;color:#cbd5e1;margin-bottom:4px;">Flight Name</label>
+      <input id="flightNameInput" type="text" placeholder="e.g. Q700 Tic-Toc Vocabulary 1" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:7px;border:1px solid rgba(148,163,184,0.4);background:#1e293b;color:#f8fafc;font:600 13px/1.2 system-ui,sans-serif;margin-bottom:14px;" />
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button id="flightDiscardBtn" class="btn">Discard</button>
+        <button id="flightExportBtn" class="btn">Export JSON</button>
+        <button id="flightSaveBtn" class="btn">Save</button>
+        <button id="flightSavePlayBtn" class="btn" style="background:#0284c7;border-color:#38bdf8;color:#fff;">Save &amp; Replay</button>
+      </div>
+    </div>
+  </div>
+  <div id="flightLibraryModal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(2,6,23,0.72);align-items:center;justify-content:center;">
+    <div style="width:min(540px,94vw);max-height:80vh;display:flex;flex-direction:column;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid rgba(148,163,184,0.35);color:#f8fafc;font:500 13px/1.4 system-ui,sans-serif;box-shadow:0 18px 48px rgba(0,0,0,0.65);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="font-size:15px;font-weight:700;">Saved Flights</div>
+        <div style="display:flex;gap:8px;">
+          <button id="flightImportBtn" class="btn">Import JSON</button>
+          <input id="flightImportInput" type="file" accept=".json,application/json" style="display:none;" />
+          <button id="flightLibCloseBtn" class="btn">Close</button>
+        </div>
+      </div>
+      <div id="flightLibraryList" style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:90px;"></div>
+    </div>
+  </div>
+  <div id="replayTransport" style="display:none;position:fixed;bottom:58px;left:50%;transform:translateX(-50%);z-index:45;align-items:center;gap:10px;padding:8px 14px;border-radius:10px;background:rgba(15,23,42,0.90);border:1px solid rgba(148,163,184,0.35);backdrop-filter:blur(8px);color:#f8fafc;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
+    <span id="replayTitleLabel" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#38bdf8;">Replay</span>
+    <button id="replayPlayPauseBtn" class="btn" style="min-width:64px;">Pause</button>
+    <button id="replayStopBtn" class="btn">Stop</button>
+    <select id="replaySpeedSel" class="btn" title="Replay playback speed" style="background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:6px;padding:4px 6px;cursor:pointer;">
+      <option value="1">1.0x</option>
+      <option value="0.5">0.5x</option>
+      <option value="0.25">0.25x</option>
+      <option value="0.1">0.1x</option>
+    </select>
+    <input id="replayScrub" type="range" min="0" max="1000" value="0" style="width:220px;accent-color:#38bdf8;cursor:pointer;" />
+    <span id="replayTimeLabel" style="font-variant-numeric:tabular-nums;min-width:86px;text-align:right;color:#cbd5e1;">0.0s / 0.0s</span>
+  </div>
 </body>
 </html>
