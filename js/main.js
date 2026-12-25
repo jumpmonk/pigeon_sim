@@ -1,6 +1,7 @@
 import { PiroDemo } from './input/piroDemo.js';
 import { FlightRecorder } from './input/flightRecorder.js';
 import { FlightStudioUi } from './ui/flightStudioUi.js';
+import { MusicStaffOverlay } from './ui/musicStaff.js';
 /**
  * PIGEON SIM — An RC Helicopter Aviary and Musical Interface
  * Copyright (c) 2026 Ben Green. All Rights Reserved.
@@ -104,6 +105,8 @@ lightBtn?.addEventListener("click", (e) => {
 syncLightUi();
 
 const audio = new AudioEngine();
+const musicStaff = new MusicStaffOverlay();
+audio.setStaffOverlay(musicStaff);
 audio.setSeaboardSnap(cfg.seaboardSnap);
 audio.setMode(cfg.audioMode);
 const removedScales = new Set(['track_jam', 'jarabi', 'mingus_soul', 'g2_01']);
@@ -440,6 +443,9 @@ function frame(now) {
   }
 
   audio.sync(heli, activeSticks);
+  const showStaff = cfg.scaleId === 'radio_a_phone' && (cfg.audioMode === 'music' || cfg.audioMode === 'all');
+  musicStaff.setVisible(showStaff);
+  if (showStaff) musicStaff.render();
   renderer.render(heli, windMph, frameDt, activeSticks);
   if (recorder.active || flightStudio.replay.active) flightStudio.syncUi();
   hud.update(heli);
