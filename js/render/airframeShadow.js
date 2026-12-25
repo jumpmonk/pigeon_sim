@@ -118,7 +118,6 @@ export class AirframeShadow {
 
     const prevTarget = renderer.getRenderTarget();
     const prevBg = scene.background;
-    const prevFog = scene.fog;
     const prevClearColor = renderer.getClearColor(new THREE.Color());
     const prevClearAlpha = renderer.getClearAlpha();
 
@@ -141,14 +140,12 @@ export class AirframeShadow {
     });
 
     scene.background = null;
-    scene.fog = null;
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.rt);
     renderer.clear();
     renderer.render(scene, this.orthoCam);
 
     scene.background = prevBg;
-    scene.fog = prevFog;
     renderer.setClearColor(prevClearColor, prevClearAlpha);
     hiddenObjs.forEach((obj) => { obj.visible = true; });
     renderer.setRenderTarget(prevTarget);
