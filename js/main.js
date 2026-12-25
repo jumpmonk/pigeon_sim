@@ -435,7 +435,7 @@ function frame(now) {
 
   audio.sync(heli, sticks);
   const interpAlpha = Math.max(0, Math.min(1, accumulator / FIXED_DT));
-  const pQ = prevState.q;
+  const pQ = prevState?.q || heli.q;
   const dotQ = pQ[0] * heli.q[0] + pQ[1] * heli.q[1] + pQ[2] * heli.q[2] + pQ[3] * heli.q[3];
   const sSign = dotQ < 0 ? -1 : 1;
   const renderQ = Q.norm(Array.of(
@@ -445,9 +445,9 @@ function frame(now) {
     pQ[3] + (heli.q[3] * sSign - pQ[3]) * interpAlpha
   ));
   const renderHeli = Object.create(heli);
-  renderHeli.x = prevState.x + (heli.x - prevState.x) * interpAlpha;
-  renderHeli.y = prevState.y + (heli.y - prevState.y) * interpAlpha;
-  renderHeli.z = prevState.z + (heli.z - prevState.z) * interpAlpha;
+  renderHeli.x = (prevState?.x ?? heli.x) + (heli.x - (prevState?.x ?? heli.x)) * interpAlpha;
+  renderHeli.y = (prevState?.y ?? heli.y) + (heli.y - (prevState?.y ?? heli.y)) * interpAlpha;
+  renderHeli.z = (prevState?.z ?? heli.z) + (heli.z - (prevState?.z ?? heli.z)) * interpAlpha;
   renderHeli.q = renderQ;
   renderer.render(renderHeli, windMph, frameDt, sticks);
   hud.update(heli);
