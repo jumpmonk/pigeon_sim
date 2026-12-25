@@ -94,6 +94,8 @@
       <button id="resetBtn" type="button">Reset [R]</button>
         <button id="piroDemoBtn" class="btn-mini hidden" style="display:none" title="Demo programmatic stationary piroflip">Piro</button>
       <button id="tuningBtn" type="button">Tuning [F]</button>
+      <button id="replayLoadBtn" class="btn" title="Load recorded or CV-ingested flight JSON">Replay JSON</button>
+      <input id="replayFileInput" type="file" accept=".json,application/json" style="display:none;" />
     </div>
   </header>
 
@@ -189,5 +191,23 @@
   </footer>
 
   <script type="module" src="js/main.js"></script>
+  <div id="replayTransport" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:45;align-items:center;gap:10px;padding:8px 14px;border-radius:10px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.35);backdrop-filter:blur(8px);color:#f8fafc;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
+    <button id="replayPlayPauseBtn" class="btn" style="min-width:68px;">Pause</button>
+    <button id="replayStopBtn" class="btn">Stop</button>
+    <select id="replaySpeedSel" class="btn" title="Replay playback speed" style="background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:6px;padding:4px 6px;cursor:pointer;">
+      <option value="1">1.0x</option>
+      <option value="0.5">0.5x</option>
+      <option value="0.25">0.25x</option>
+      <option value="0.1">0.1x</option>
+    </select>
+    <input id="replayScrub" type="range" min="0" max="1000" value="0" style="width:240px;accent-color:#38bdf8;cursor:pointer;" />
+    <span id="replayTimeLabel" style="font-variant-numeric:tabular-nums;min-width:86px;text-align:right;color:#cbd5e1;">0.0s / 0.0s</span>
+    <button id="replayVideoBtn" class="btn" title="Load reference MP4 video for Picture-in-Picture comparison">Video PiP</button>
+    <input id="replayVideoInput" type="file" accept="video/mp4,video/webm,video/*" style="display:none;" />
+  </div>
+  <div id="replayPipBox" style="display:none;position:fixed;top:56px;right:16px;width:46vw;max-width:760px;min-width:360px;aspect-ratio:16/9;z-index:44;border-radius:10px;overflow:hidden;background:#020617;border:1px solid rgba(56,189,248,0.45);box-shadow:0 12px 32px rgba(0,0,0,0.55);">
+    <video id="replayPipVideo" muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+    <button id="replayPipClose" title="Hide Picture-in-Picture video" style="position:absolute;top:6px;right:6px;background:rgba(15,23,42,0.8);color:#f8fafc;border:1px solid rgba(148,163,184,0.4);border-radius:6px;padding:2px 7px;font:700 11px/1.2 system-ui,sans-serif;cursor:pointer;">✕</button>
+  </div>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import { PiroDemo } from './input/piroDemo.js';
 import { FlightRecorder } from './input/flightRecorder.js';
+import { FlightReplay } from './input/flightReplay.js';
 /**
  * PIGEON SIM — An RC Helicopter Aviary and Musical Interface
  * Copyright (c) 2026 Ben Green. All Rights Reserved.
@@ -36,6 +37,124 @@ setLaunchPad(initialPad.x, initialPad.z, initialPad.heading);
 const heli = new HeliPhysics();
 const piroDemo = new PiroDemo();
 const recorder = new FlightRecorder(25);
+const replay = new FlightReplay();
+const replayLoadBtn = document.getElementById('replayLoadBtn');
+const replayStopBtn = document.getElementById('replayStopBtn');
+const replaySpeedSel = document.getElementById('replaySpeedSel');
+const replayPlayPauseBtn = document.getElementById('replayPlayPauseBtn');
+const replayTransport = document.getElementById('replayTransport');
+const replayScrub = document.getElementById('replayScrub');
+const replayTimeLabel = document.getElementById('replayTimeLabel');
+const replayFileInput = document.getElementById('replayFileInput');
+const replayVideoBtn = document.getElementById('replayVideoBtn');
+const replayVideoInput = document.getElementById('replayVideoInput');
+const replayPipBox = document.getElementById('replayPipBox');
+const replayPipVideo = document.getElementById('replayPipVideo');
+const replayPipClose = document.getElementById('replayPipClose');
+let replayPipUrl = '';
+
+function setPipSource(url) {
+  if (!replayPipVideo || !replayPipBox) return;
+  if (replayPipUrl && replayPipUrl.startsWith('blob:')) URL.revokeObjectURL(replayPipUrl);
+  replayPipUrl = url;
+  if (url) {
+    replayPipVideo.src = url;
+    replayPipVideo.currentTime = 0;
+    replayPipBox.style.display = 'block';
+  } else {
+    replayPipVideo.removeAttribute('src');
+    replayPipBox.style.display = 'none';
+  }
+}
+
+function syncPipVideo(forceSeek = false) {
+  if (!replayPipVideo || !replayPipUrl || replayPipBox?.style.display === 'none') return;
+  const prog = replay.getProgress();
+  const rate = Math.max(0.1, Number(replay.speed) || 1.0);
+  if (Math.abs(replayPipVideo.playbackRate - rate) > 0.01) replayPipVideo.playbackRate = rate;
+
+  if (replay.paused || !replay.active) {
+    if (!replayPipVideo.paused) replayPipVideo.pause();
+    if (forceSeek && Number.isFinite(replayPipVideo.duration)) {
+      replayPipVideo.currentTime = Math.min(replayPipVideo.duration, prog.currentSec);
+    }
+  } else {
+    if (replayPipVideo.paused) replayPipVideo.play().catch(() => {});
+    if (forceSeek && Number.isFinite(replayPipVideo.duration)) {
+      replayPipVideo.currentTime = Math.min(replayPipVideo.duration, prog.currentSec);
+    } else if (!replayPipVideo.paused && Number.isFinite(replayPipVideo.currentTime)) {
+      // Master timecode lock: drive exact 240Hz replay cursor directly from video.currentTime
+      if (replayPipVideo.ended || replayPipVideo.currentTime >= (replayPipVideo.duration || 10) - 0.03) {
+        replayPipVideo.currentTime = 0;
+        replay.seekSeconds(0, heli);
+      } else {
+        replay.seekSeconds(replayPipVideo.currentTime, heli);
+      }
+    }
+  }
+}
+let isScrubbingReplay = false;
+
+function syncReplayUi() {
+  if (replayTransport) replayTransport.style.display = replay.active ? 'flex' : 'none';
+  if (replayPlayPauseBtn) replayPlayPauseBtn.textContent = replay.paused ? 'Play' : 'Pause';
+  if (replayLoadBtn) replayLoadBtn.textContent = replay.active ? 'Load Replay' : 'Replay JSON';
+  syncPipVideo(false);
+  if (replay.active && replayScrub && replayTimeLabel) {
+    const prog = replay.getProgress();
+    if (!isScrubbingReplay) replayScrub.value = String(Math.round(prog.frac * 1000));
+    replayTimeLabel.textContent = `${prog.currentSec.toFixed(1)}s / ${prog.totalSec.toFixed(1)}s`;
+  }
+}
+
+replayLoadBtn?.addEventListener('click', () => replayFileInput?.click());
+replayPlayPauseBtn?.addEventListener('click', () => {
+  replay.togglePause();
+  syncReplayUi();
+  syncPipVideo(true);
+});
+replaySpeedSel?.addEventListener('change', () => { replay.speed = Number(replaySpeedSel.value) || 1.0; syncPipVideo(false); });
+replayStopBtn?.addEventListener('click', () => {
+  replay.stop();
+  setPipSource('');
+  syncReplayUi();
+  resetFlight();
+});
+replayScrub?.addEventListener('pointerdown', () => { isScrubbingReplay = true; });
+replayScrub?.addEventListener('input', () => {
+  if (!replay.active) return;
+  replay.paused = true;
+  replay.seekFraction(Number(replayScrub.value) / 1000, heli);
+  syncReplayUi();
+  syncPipVideo(true);
+});
+replayScrub?.addEventListener('change', () => { isScrubbingReplay = false; });
+replayVideoBtn?.addEventListener('click', () => replayVideoInput?.click());
+replayPipClose?.addEventListener('click', () => { if (replayPipBox) replayPipBox.style.display = 'none'; replayPipVideo?.pause(); });
+replayPipVideo?.addEventListener('loadedmetadata', () => syncPipVideo(true));
+replayVideoInput?.addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (f) {
+    setPipSource(URL.createObjectURL(f));
+    syncPipVideo(true);
+  }
+  replayVideoInput.value = '';
+});
+replayFileInput?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const payload = JSON.parse(text);
+    const count = replay.loadPayload(payload);
+    heli.statusMsg = `Replaying ${file.name} (${count} steps @ 240 Hz)`;
+    syncReplayUi();
+  } catch (err) {
+    heli.statusMsg = `Replay load failed: ${err.message}`;
+  } finally {
+    replayFileInput.value = '';
+  }
+});
 piroDemo.btn = document.getElementById('piroDemoBtn');
 piroDemo.btn?.addEventListener('click', () => { if (heli.grounded) { heli.y += 4.5; heli.grounded = false; } piroDemo.toggle(heli); });
 heli.applyConfig(cfg);
@@ -192,6 +311,8 @@ let crashResetAt = 0;
 
 function resetFlight(exactAlign = false) {
   crashResetAt = 0;
+  if (replay.active) { replay.stop(); syncReplayUi(); }
+  if (replay.active) { replay.stop(); syncReplayUi(); }
   audio?.restart();
   heli.reset();
   heli.hold = false;
@@ -397,8 +518,14 @@ function frame(now) {
   settings.pollMonitor();
   const windMph = cfg.windMode === 'live' ? liveWindMph : Number(cfg.windMode);
 
+  let activeSticks = sticks;
   while (accumulator >= FIXED_DT) {
-    heli.step(FIXED_DT, sticks, windMph);
+    if (replay.active) {
+      const repSticks = replay.step(heli);
+      if (repSticks) activeSticks = repSticks;
+    } else {
+      heli.step(FIXED_DT, sticks, windMph);
+    }
     recorder.recordStep(FIXED_DT, sticks, heli, windMph);
     if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed && heli.upright && heli.hold) {
       const nose = Q.rotateVec(heli.q, Array.of(1, 0, 0));
@@ -424,8 +551,9 @@ function frame(now) {
     crashResetAt = 0;
   }
 
-  audio.sync(heli, sticks);
-  renderer.render(heli, windMph, frameDt, sticks);
+  audio.sync(heli, activeSticks);
+  renderer.render(heli, windMph, frameDt, activeSticks);
+  if (replay.active) syncReplayUi();
   hud.update(heli);
   
 }
