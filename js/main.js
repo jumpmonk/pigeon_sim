@@ -399,7 +399,14 @@ function frame(now) {
   settings.pollMonitor();
   const windMph = cfg.windMode === 'live' ? liveWindMph : Number(cfg.windMode);
 
+  if (!prevState) {
+    prevState = { x: heli.x, y: heli.y, z: heli.z, q: Array.of(heli.q[0], heli.q[1], heli.q[2], heli.q[3]) };
+  }
   while (accumulator >= FIXED_DT) {
+    prevState.x = heli.x;
+    prevState.y = heli.y;
+    prevState.z = heli.z;
+    prevState.q = Array.of(heli.q[0], heli.q[1], heli.q[2], heli.q[3]);
     heli.step(FIXED_DT, sticks, windMph);
     recorder.recordStep(FIXED_DT, sticks, heli, windMph);
     if ((cfg.heliModel === "osprey" || cfg.heliModel === "osprey_swifts") && !heli.grounded && !heli.crashed && heli.upright && heli.hold) {
@@ -427,7 +434,22 @@ function frame(now) {
   }
 
   audio.sync(heli, sticks);
-  renderer.render(heli, windMph, frameDt, sticks);
+  const interpAlpha = Math.max(0, Math.min(1, accumulator / FIXED_DT));
+  const pQ = prevState.q;
+  const dotQ = pQ[0] * heli.q[0] + pQ[1] * heli.q[1] + pQ[2] * heli.q[2] + pQ[3] * heli.q[3];
+  const sSign = dotQ < 0 ? -1 : 1;
+  const renderQ = Q.norm(Array.of(
+    pQ[0] + (heli.q[0] * sSign - pQ[0]) * interpAlpha,
+    pQ[1] + (heli.q[1] * sSign - pQ[1]) * interpAlpha,
+    pQ[2] + (heli.q[2] * sSign - pQ[2]) * interpAlpha,
+    pQ[3] + (heli.q[3] * sSign - pQ[3]) * interpAlpha
+  ));
+  const renderHeli = Object.create(heli);
+  renderHeli.x = prevState.x + (heli.x - prevState.x) * interpAlpha;
+  renderHeli.y = prevState.y + (heli.y - prevState.y) * interpAlpha;
+  renderHeli.z = prevState.z + (heli.z - prevState.z) * interpAlpha;
+  renderHeli.q = renderQ;
+  renderer.render(renderHeli, windMph, frameDt, sticks);
   hud.update(heli);
   
 }
