@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Q } from '../core/math.js';
 
-const PUFF_COUNT = 220;
+const PUFF_COUNT = 85;
 
 function createSmokePuffTexture() {
   const c = document.createElement('canvas');
@@ -85,7 +85,7 @@ export class NitroSmokeTrail {
 
     p.active = true;
     p.age = 0;
-    p.life = 13.0 + Math.random() * 6.0; // Lingers 13-19s so stationary maneuvers build up haze
+    p.life = 7.5 + Math.random() * 3.0; // Lingers 13-19s so stationary maneuvers build up haze
     p.x = this.stingerWorld.x;
     p.y = this.stingerWorld.y;
     p.z = this.stingerWorld.z;
@@ -125,7 +125,7 @@ export class NitroSmokeTrail {
       const pitchLoad = Math.min(1.0, Math.abs(heli.collectiveDeg || 0) / 13.5);
       const cyclicLoad = Math.min(0.6, Math.hypot(heli.wx || 0, heli.wz || 0) * 0.07);
       const loadNorm = heli.hold ? 0.18 : Math.min(1.0, pitchLoad * 0.8 + cyclicLoad);
-      const emitHz = heli.hold ? 9.0 : (14.0 + loadNorm * 24.0);
+      const emitHz = heli.hold ? 6.0 : (9.0 + loadNorm * 14.0);
 
       this.emitAccum += safeDt * emitHz;
       while (this.emitAccum >= 1.0) {
@@ -157,7 +157,7 @@ export class NitroSmokeTrail {
       p.y += p.vy * safeDt;
       p.z += p.vz * safeDt;
 
-      const size = p.baseSize + p.age * p.growRate;
+      const size = Math.min(1.65 * visualScale, p.baseSize + p.age * p.growRate);
       const env = Math.min(1.0, frac / 0.08) * Math.pow(1.0 - frac, 1.35);
 
       // In spotlight night mode, smoke haze catches the beams dramatically and builds visible volume

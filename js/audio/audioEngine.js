@@ -1,3 +1,4 @@
+function setSmooth(p, v, t, tc) { if (!p) return; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tc); }
 import { RotorSynth } from './rotorSynth.js';
 import { BluesSynth } from './bluesSynth.js';
 import { MonkSynth } from './monkSynth.js';
@@ -119,11 +120,11 @@ export class AudioEngine {
     if (this.rotor) this.rotor.setEnabled(rotorOn);
     const isBuiltIn = Boolean(this.builtInTracks[this.scaleId]);
     const isTrackActive = musicOn && ((this.scaleId === 'track_jam' && this.hasTrack) || isBuiltIn);
-    if (this.trackGain) this.trackGain.gain.setTargetAtTime(isTrackActive ? 0.95 : 0, now, 0.04);
-    if (this.seaboardBus) this.seaboardBus.gain.setTargetAtTime(musicOn && this.scaleId === 'seaboard_chromatic' ? 1 : 0, now, 0.03);
-    if (this.monkBus) this.monkBus.gain.setTargetAtTime(musicOn && this.scaleId === 'monk_everything' ? 1 : 0, now, 0.03);
-    if (this.bluesBus) this.bluesBus.gain.setTargetAtTime(musicOn && this.scaleId === 'blues_elvin' ? 1 : 0, now, 0.03);
-    if (this.boyreiBus) this.boyreiBus.gain.setTargetAtTime(boyreiActive ? 1 : 0, now, 0.03);
+    if (this.trackGain) setSmooth(this.trackGain.gain, isTrackActive ? 0.95 : 0, now, 0.04);
+    if (this.seaboardBus) setSmooth(this.seaboardBus.gain, musicOn && this.scaleId === 'seaboard_chromatic' ? 1 : 0, now, 0.03);
+    if (this.monkBus) setSmooth(this.monkBus.gain, musicOn && this.scaleId === 'monk_everything' ? 1 : 0, now, 0.03);
+    if (this.bluesBus) setSmooth(this.bluesBus.gain, musicOn && this.scaleId === 'blues_elvin' ? 1 : 0, now, 0.03);
+    if (this.boyreiBus) setSmooth(this.boyreiBus.gain, boyreiActive ? 1 : 0, now, 0.03);
     if (this.boyrei && !boyreiActive) this.boyrei.stop();
   }
 
@@ -189,7 +190,7 @@ export class AudioEngine {
     const fadingOut = modeAllowsMusic && !inAir && nowPerf < this.fadeOutUntil;
     const musicWanted = modeAllowsMusic && (inAir || fadingOut);
 
-    this.musicGate.gain.setTargetAtTime(inAir && modeAllowsMusic ? 1 : 0, this.ctx.currentTime, inAir ? 0.02 : 1.0);
+    setSmooth(this.musicGate.gain, inAir && modeAllowsMusic ? 1 : 0, this.ctx.currentTime, inAir ? 0.02 : 1.0);
 
     const builtInUrl = this.builtInTracks[this.scaleId];
     if (builtInUrl) this.trackPlayer.ensureBuffer(this.scaleId, builtInUrl);

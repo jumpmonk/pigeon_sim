@@ -1,3 +1,4 @@
+function setSmooth(p, v, t, tc) { if (!p) return; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tc); }
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class BoyreiGuitar {
@@ -97,30 +98,30 @@ export class BoyreiGuitar {
     const now = this.ctx.currentTime;
     this.brightness = 0.4 + state.altitude * 2.0;
     const cutoff = 450 + Math.pow(state.altitude, 1.5) * 6200;
-    this.masterFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
+    setSmooth(this.masterFilter.frequency, cutoff, now, 0.05);
 
     const echoLevel = state.canyonEcho || 0.1;
-    this.echoWet.gain.setTargetAtTime(echoLevel, now, 0.1);
-    this.echoFeedback.gain.setTargetAtTime(0.18 + echoLevel * 0.45, now, 0.1);
+    setSmooth(this.echoWet.gain, echoLevel, now, 0.1);
+    setSmooth(this.echoFeedback.gain, 0.18 + echoLevel * 0.45, now, 0.1);
 
-    this.masterPanner.pan.setTargetAtTime(Math.cos(state.windAngle) * 0.85, now, 0.05);
+    setSmooth(this.masterPanner.pan, Math.cos(state.windAngle) * 0.85, now, 0.05);
     const rotorWobble = (state.rotorTurbulence || 0) * Math.sin(now * 14) * 16;
     this.gustDetune = (state.windSpeed - 12) * 0.35 + rotorWobble;
 
-    this.droneFilter.frequency.setTargetAtTime(280 + state.altitude * 950, now, 0.08);
+    setSmooth(this.droneFilter.frequency, 280 + state.altitude * 950, now, 0.08);
     const dirNorm = Math.sin(state.windAngle);
     const modalColor = dirNorm > 0.35 ? 10 : dirNorm < -0.35 ? 3 : 4;
     const rootShift = Math.round(Math.cos(state.windAngle) * 2);
 
     this.droneOscs.forEach(({ osc, baseSemitones, idx }) => {
       const interval = idx === 1 ? modalColor : baseSemitones;
-      osc.frequency.setTargetAtTime(midiToFreq(this.baseRootMidi + interval + rootShift), now, 0.22);
+      setSmooth(osc.frequency, midiToFreq(this.baseRootMidi + interval + rootShift), now, 0.22);
     });
 
     const speedRatio = Math.min(1, state.windSpeed / 42);
-    this.windGain.gain.setTargetAtTime(isDragging ? 0.05 + speedRatio * 0.1 : 0.025 + speedRatio * 0.04, now, 0.08);
-    this.droneGain.gain.setTargetAtTime(isDragging ? 0.055 + speedRatio * 0.04 : 0.04 + speedRatio * 0.02, now, 0.08);
-    this.windFilter.frequency.setTargetAtTime(260 + state.altitude * 680, now, 0.08);
+    setSmooth(this.windGain.gain, isDragging ? 0.05 + speedRatio * 0.1 : 0.025 + speedRatio * 0.04, now, 0.08);
+    setSmooth(this.droneGain.gain, isDragging ? 0.055 + speedRatio * 0.04 : 0.04 + speedRatio * 0.02, now, 0.08);
+    setSmooth(this.windFilter.frequency, 260 + state.altitude * 680, now, 0.08);
   }
 
   playThermalChime(midi, startTime, thermalStrength) {

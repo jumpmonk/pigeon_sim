@@ -11,15 +11,15 @@ export const DEFAULT_LAUNCH_PADS = {
 export const PRESETS = {
   smack: {
     label: 'Smack 3D',
-    values: { style: 85, maxCollectiveDeg: 13.5, collectivePop: 115, cyclicRate: 490, yawRate: 765, collectiveExpo: -8, cyclicExpo: 32, yawExpo: 25, autoDragScale: 87, flareGain: 115, windmillGain: 115, vrsPenalty: 100 }
+    values: { style: 78, maxCollectiveDeg: 13.5, collectivePop: 100, cyclicRate: 410, yawRate: 620, collectiveExpo: -6, cyclicExpo: 32, yawExpo: 28, autoDragScale: 87, flareGain: 115, windmillGain: 115, vrsPenalty: 100 }
   },
   standard3d: {
     label: 'Standard 3D',
-    values: { style: 65, maxCollectiveDeg: 12.5, collectivePop: 95, cyclicRate: 490, yawRate: 650, collectiveExpo: 0, cyclicExpo: 32, yawExpo: 28, autoDragScale: 87, flareGain: 115, windmillGain: 115, vrsPenalty: 100 }
+    values: { style: 62, maxCollectiveDeg: 12.5, collectivePop: 90, cyclicRate: 350, yawRate: 520, collectiveExpo: 0, cyclicExpo: 34, yawExpo: 30, autoDragScale: 87, flareGain: 115, windmillGain: 115, vrsPenalty: 100 }
   },
   sport: {
     label: 'Scale / Sport',
-    values: { style: 30, maxCollectiveDeg: 10.5, collectivePop: 75, cyclicRate: 490, yawRate: 420, collectiveExpo: 15, cyclicExpo: 32, yawExpo: 35, autoDragScale: 87, flareGain: 125, windmillGain: 115, vrsPenalty: 85 }
+    values: { style: 40, maxCollectiveDeg: 10.5, collectivePop: 75, cyclicRate: 270, yawRate: 380, collectiveExpo: 15, cyclicExpo: 36, yawExpo: 35, autoDragScale: 87, flareGain: 125, windmillGain: 115, vrsPenalty: 85 }
   }
 };
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const BLADE_COUNT = 26000;
+export const BLADE_COUNT = 16000;
 export const CLIPPING_COUNT = 2400;
 export const ZONE = { minX: -88, maxX: 85, minZ: -112, maxZ: -38 };
 
@@ -84,7 +84,7 @@ export function createThatchPileTexture() {
 }
 
 export function buildCurvedBladeGeometry() {
-  const segs = 6;
+  const segs = 4;
   const pos = [];
   const uvs = [];
   const idx = [];

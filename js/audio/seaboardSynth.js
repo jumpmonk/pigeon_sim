@@ -1,3 +1,4 @@
+function setSmooth(p, v, t, tc) { if (!p) return; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tc); }
 // Continuous MPE / Roli Seaboard-style Chromatic Instrument
 // Combines discrete semitone articulation with smooth legato pitch bends
 
@@ -152,22 +153,22 @@ export class SeaboardSynth {
 
     // Fast jumps snap quickly; single-semitone slides glide smoothly for legato bends
     const glideTime = noteJump > 1 ? 0.008 : (0.014 + (1 - this.snapAmount) * 0.035);
-    this.leadOsc1.frequency.setTargetAtTime(leadFreq, now, glideTime);
-    this.leadOsc2.frequency.setTargetAtTime(leadFreq, now, glideTime);
-    this.leadSub.frequency.setTargetAtTime(leadFreq * 0.5, now, glideTime);
+    setSmooth(this.leadOsc1.frequency, leadFreq, now, glideTime);
+    setSmooth(this.leadOsc2.frequency, leadFreq, now, glideTime);
+    setSmooth(this.leadSub.frequency, leadFreq * 0.5, now, glideTime);
 
     // 2. Left Stick Vertical (Collective) -> Breath/Bow Sustain + Discrete Note Articulation Pulse
     const breath = Math.abs(sticks.col);
     const baseLeadAmp = breath > 0.04 ? Math.min(0.36, Math.pow(breath, 1.15) * 0.36) : 0.0001;
     const articulatedAmp = breath > 0.04 ? Math.min(0.52, baseLeadAmp * (1 + this.leadEnvBoost * 0.75)) : 0.0001;
-    this.leadGain.gain.setTargetAtTime(articulatedAmp, now, breath > 0.04 ? 0.015 : 0.055);
+    setSmooth(this.leadGain.gain, articulatedAmp, now, breath > 0.04 ? 0.015 : 0.055);
 
     // 3. Right Stick Vertical (Elevator) -> 5D Timbre + Transient Filter Pluck on New Notes
     const timbreNorm = Math.max(0, Math.min(1, (-sticks.pitch + 1) * 0.5));
     const transientBright = this.leadEnvBoost * (900 + this.snapAmount * 1400);
     const cutoff = 240 + Math.pow(timbreNorm, 1.6) * 3800 + breath * 850 + transientBright;
-    this.leadFilter.frequency.setTargetAtTime(cutoff, now, 0.018);
-    this.leadFilter.Q.setTargetAtTime(1.1 + timbreNorm * 2.1, now, 0.035);
+    setSmooth(this.leadFilter.frequency, cutoff, now, 0.018);
+    setSmooth(this.leadFilter.Q, 1.1 + timbreNorm * 2.1, now, 0.035);
 
     // 4. Left Stick Horizontal (Rudder) -> Discrete + Legato Chromatic Bass Voice (C2..C4)
     const rudderMag = Math.abs(sticks.yaw);
@@ -183,18 +184,18 @@ export class SeaboardSynth {
     this.bassEnvBoost *= 0.85;
 
     const bassGlide = 0.012 + (1 - this.snapAmount) * 0.025;
-    this.bassOsc.frequency.setTargetAtTime(bassFreq, now, bassGlide);
-    this.bassSub.frequency.setTargetAtTime(bassFreq * 0.5, now, bassGlide);
+    setSmooth(this.bassOsc.frequency, bassFreq, now, bassGlide);
+    setSmooth(this.bassSub.frequency, bassFreq * 0.5, now, bassGlide);
 
     const baseBassAmp = rudderMag > 0.06 ? Math.min(0.34, rudderMag * 0.34) : 0.0001;
     const artBassAmp = rudderMag > 0.06 ? Math.min(0.48, baseBassAmp * (1 + this.bassEnvBoost * 0.7)) : 0.0001;
-    this.bassGain.gain.setTargetAtTime(artBassAmp, now, rudderMag > 0.06 ? 0.015 : 0.055);
-    this.bassFilter.frequency.setTargetAtTime(210 + rudderMag * 480 + this.bassEnvBoost * 420, now, 0.02);
+    setSmooth(this.bassGain.gain, artBassAmp, now, rudderMag > 0.06 ? 0.015 : 0.055);
+    setSmooth(this.bassFilter.frequency, 210 + rudderMag * 480 + this.bassEnvBoost * 420, now, 0.02);
 
     // Stereo panorama & ground-effect room depth
-    this.panner.pan.setTargetAtTime(Math.max(-0.75, Math.min(0.75, sticks.roll * 0.65)), now, 0.05);
+    setSmooth(this.panner.pan, Math.max(-0.75, Math.min(0.75, sticks.roll * 0.65)), now, 0.05);
     const aglFt = heli.agl * 3.28084;
     const proximity = Math.max(0, 1 - Math.min(1, aglFt / 45));
-    this.reverbSend.gain.setTargetAtTime(0.14 + proximity * 0.28, now, 0.08);
+    setSmooth(this.reverbSend.gain, 0.14 + proximity * 0.28, now, 0.08);
   }
 }
