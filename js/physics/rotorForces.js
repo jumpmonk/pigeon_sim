@@ -130,7 +130,7 @@ export class RotorForces {
 
     const groundEffect = heli.agl < 2.8 ? 1 + (1 - heli.agl / 2.8) * 0.16 : 1.0;
     // Translational lift: clean airflow across disk in fast circles/passes boosts rotor efficiency
-    const transLiftBoost = 1.0 + 0.22 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
+    const transLiftBoost = 1.0 + 0.06 * (1.0 - Math.exp(-edgewiseSpeed / 7.5));
 
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
     const ct = (solidity * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
