@@ -147,6 +147,8 @@ export class AudioEngine {
       this.boyrei.measureIdx = 0;
       this.boyrei.stepIdx = 0;
     }
+    if (this.monk) { this.monk.barIdx = 0; this.monk.beatIdx = 0; }
+    if (this.blues) { this.blues.barIdx = 0; this.blues.beatIdx = 0; }
   }
 
   setMode(mode) {
@@ -165,7 +167,21 @@ export class AudioEngine {
     return this.setMode(MODES[(idx + 1) % MODES.length]);
   }
 
-  sync(heli, sticks) {
+  sync(heli, sticks, replayPaused = false) {
+    if (replayPaused) {
+      if (this.ctx) {
+        const now = this.ctx.currentTime;
+        if (this.rotor) setSmooth(this.rotor.bus.gain, 0, now, 0.025);
+        if (this.musicGate) setSmooth(this.musicGate.gain, 0, now, 0.025);
+        if (this.seaboard?.isRunning) {
+          setSmooth(this.seaboard.leadGain.gain, 0.0001, now, 0.025);
+          setSmooth(this.seaboard.bassGain.gain, 0.0001, now, 0.025);
+        }
+      }
+      this.trackPlayer?.stop(true);
+      this.boyrei?.stop();
+      return;
+    }
     if (this.mode === 'off') {
       this.trackPlayer?.stop(true);
       if (this.boyrei) this.boyrei.stop();

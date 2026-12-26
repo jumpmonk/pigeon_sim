@@ -1,14 +1,15 @@
 import { FlightLibrary } from '../input/flightLibrary.js';
 import { FlightReplay } from '../input/flightReplay.js';
-import { analyzeFlightMotifs } from '../music/motifAnalyzer.js';
+import { renderFlightTab, renderAutosTab } from './autoPanel.js';
 
 export class FlightStudioUi {
-  constructor({ recorder, heli, cfg, onResetFlight, onSelectModel }) {
+  constructor({ recorder, heli, cfg, onResetFlight, onSelectModel, onStartReplay }) {
     this.recorder = recorder;
     this.heli = heli;
     this.cfg = cfg;
     this.onResetFlight = onResetFlight;
     this.onSelectModel = onSelectModel;
+    this.onStartReplay = onStartReplay;
 
     this.library = new FlightLibrary();
     this.replay = new FlightReplay();
@@ -71,7 +72,9 @@ export class FlightStudioUi {
       const saved = await this.library.saveRecording(this.nameInput?.value, this.pendingPayload);
       this.pendingPayload = null;
       if (this.saveModal) this.saveModal.style.display = 'none';
-      this.heli.statusMsg = 'Saved "' + saved.name + '" to Flights library';
+      this.heli.statusMsg = 'Saved "' + saved.name + '"';
+      if (this.libModal) this.libModal.style.display = 'flex';
+      this.showAnalysis(saved, 'Flight');
     });
 
     this.savePlayBtn?.addEventListener('click', async () => {
@@ -126,6 +129,7 @@ export class FlightStudioUi {
 
   startReplayRecord(rec) {
     if (this.recorder.active) this.recorder.stop(this.heli);
+    this.onStartReplay?.();
     if (rec.model && rec.model !== this.cfg.heliModel) this.onSelectModel?.(rec.model);
     const count = this.replay.loadPayload(rec.payload, rec.name);
     this.replay.speed = Number(this.speedSel?.value) || 1.0;
@@ -186,69 +190,47 @@ export class FlightStudioUi {
     }
   }
 
-  showAnalysis(item, axisFilter = 'All') {
+  showAnalysis(item, activeTab = 'Flight') {
     if (!this.libList) return;
-    const res = analyzeFlightMotifs(item.payload);
-    const s = res.summary;
     this.libList.innerHTML = '';
 
     const topBar = document.createElement('div');
     topBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;';
     const title = document.createElement('div');
     title.style.fontWeight = '700';
-    title.textContent = 'Stroke & Collective Audit: ' + item.name;
+    title.textContent = 'Analyze: ' + item.name;
 
     const filterRow = document.createElement('div');
-    filterRow.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;';
-    for (const ax of ['All', 'Pitch', 'Roll', 'Yaw', 'Col']) {
+    filterRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+    for (const tab of ['Flight', 'Autos']) {
       const b = document.createElement('button');
       b.className = 'btn';
-      b.textContent = ax;
-      if (axisFilter === ax) b.style.cssText = 'background:#0284c7;border-color:#38bdf8;color:#fff;';
-      b.onclick = () => this.showAnalysis(item, ax);
+      b.textContent = tab;
+      if (activeTab === tab) b.style.cssText = 'background:#0284c7;border-color:#38bdf8;color:#fff;';
+      b.onclick = () => this.showAnalysis(item, tab);
       filterRow.appendChild(b);
     }
 
     const backBtn = document.createElement('button');
     backBtn.className = 'btn';
-    backBtn.textContent = '← Back';
+    backBtn.textContent = '← Saved Flights';
     backBtn.onclick = () => this.openLibrary();
     topBar.append(title, filterRow, backBtn);
 
-    const stats = document.createElement('div');
-    stats.style.cssText = 'padding:10px 12px;border-radius:8px;background:#1e293b;border:1px solid rgba(56,189,248,0.3);font-size:12px;line-height:1.55;margin-bottom:8px;';
-    stats.textContent =
-      s.durationSec + 's • ' + s.totalStrokes + ' discrete strokes (avg ' + s.avgDurMs + ' ms) | ' +
-      'Throw Scale: ' + s.microPct + '% Micro (5–25%), ' + s.mediumPct + '% Med (25–65%), ' + s.fullPct + '% Full (65–100%) | ' +
-      'Follow-Through / Feathered: ' + s.smoothStrokePct + '%  (Click any stroke below to jump & inspect)';
+    this.libList.append(topBar);
 
-    this.libList.append(topBar, stats);
+    const onJump3D = (frac, paused) => {
+      if (this.libModal) this.libModal.style.display = 'none';
+      this.startReplayRecord(item);
+      this.replay.paused = paused;
+      this.replay.seekFraction(frac, this.heli);
+      this.syncUi();
+    };
 
-    const visible = axisFilter === 'All' ? res.strokes : res.strokes.filter((x) => x.axis === axisFilter);
-    for (const st of visible) {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:7px;background:#0f172a;border:1px solid rgba(148,163,184,0.2);font-size:12px;cursor:pointer;';
-      row.title = 'Click to jump replay to ' + st.t0.toFixed(2) + 's';
-      row.onclick = () => {
-        if (this.libModal) this.libModal.style.display = 'none';
-        this.startReplayRecord(item);
-        this.replay.paused = true;
-        this.replay.seekFraction(st.frac, this.heli);
-        this.syncUi();
-      };
-
-      const left = document.createElement('div');
-      const ratePart = st.axis === 'Col' ? '' : ' • ' + st.peakRateDeg + '°/s';
-      left.textContent =
-        st.t0.toFixed(2) + 's (' + st.durMs + 'ms)  •  ' +
-        st.axis + ' ' + st.dir + ' ' + st.extentPct + '%' + ratePart + '  [' + st.envelope + ']';
-
-      const right = document.createElement('div');
-      right.style.cssText = 'color:#94a3b8;font-size:11px;text-align:right;white-space:nowrap;';
-      right.textContent = st.colCoupling;
-
-      row.append(left, right);
-      this.libList.appendChild(row);
+    if (activeTab === 'Autos') {
+      renderAutosTab(this.libList, item, onJump3D);
+    } else {
+      renderFlightTab(this.libList, item, onJump3D);
     }
   }
 

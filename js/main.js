@@ -42,6 +42,7 @@ const flightStudio = new FlightStudioUi({
   heli,
   cfg,
   onResetFlight: () => resetFlight(),
+  onStartReplay: () => audio?.restart(),
   onSelectModel: (m) => { if (modelSel) { modelSel.value = m; modelSel.dispatchEvent(new Event('change')); } }
 });
 piroDemo.btn = document.getElementById('piroDemoBtn');
@@ -455,7 +456,7 @@ function frame(now) {
     crashResetAt = 0;
   }
 
-  audio.sync(heli, activeSticks);
+  audio.sync(heli, activeSticks, flightStudio.replay.active && flightStudio.replay.paused);
   const interpAlpha = Math.max(0, Math.min(1, accumulator / FIXED_DT));
   const pQ = prevState?.q || heli.q;
   const dotQ = pQ[0] * heli.q[0] + pQ[1] * heli.q[1] + pQ[2] * heli.q[2] + pQ[3] * heli.q[3];

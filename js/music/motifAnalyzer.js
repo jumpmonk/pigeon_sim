@@ -82,6 +82,11 @@ export function analyzeFlightMotifs(payload) {
             const colStart = Number(frames[startIdx].colDeg) || 0;
             const colApex = Number(frames[peakIdx].colDeg) || 0;
             const colEnd = Number(frames[i - 1].colDeg) || 0;
+            const holdStart = Boolean(frames[startIdx].hold);
+            const holdEnd = Boolean(frames[i - 1].hold);
+            const rpmStart = Number(frames[startIdx].rpm) || 0;
+            const rpmEnd = Number(frames[i - 1].rpm) || 0;
+            const autoTag = (holdStart || holdEnd) ? ` [AUTO ${rpmStart}→${rpmEnd} RPM]` : '';
             const band = peakMag <= 0.25 ? 'Micro' : peakMag <= 0.65 ? 'Medium' : 'Full';
 
             strokes.push({
@@ -95,9 +100,9 @@ export function analyzeFlightMotifs(payload) {
               band,
               peakRateDeg: Math.round(peakRateDeg),
               envelope: classifyEnvelope(peakMag, meanMag, durMs),
-              colCoupling: ax.key === 'Col'
+              colCoupling: (ax.key === 'Col'
                 ? 'Col ' + colStart.toFixed(1) + '°→' + colApex.toFixed(1) + '°→' + colEnd.toFixed(1) + '°'
-                : describeCollectiveCoupling(colStart, colApex, colEnd)
+                : describeCollectiveCoupling(colStart, colApex, colEnd)) + autoTag
             });
           }
           inStroke = false;
