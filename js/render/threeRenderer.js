@@ -8,6 +8,7 @@ import { SwiftMurmuration } from './swiftMurmuration.js';
 import { FollowCamera } from './followCamera.js';
 import { PilotCamera } from './pilotCamera.js';
 import { VrStereoRig } from './vrStereo.js';
+import { PipCloseUp } from './pipCloseUp.js';
 import { getLaunchPadState } from '../core/launchPad.js';
 
 export class ThreeRenderer {
@@ -24,6 +25,7 @@ export class ThreeRenderer {
     this.pilotCam = new PilotCamera();
     this.pilotPos = this.pilotCam.pilotPos;
     this.camZoom = 1.0;
+    this.autoZoom = 75;
     this.cameraMode = 'pilot';
     this.followCam = new FollowCamera();
 
@@ -39,6 +41,7 @@ export class ThreeRenderer {
     this.windField = new WindField(this.scene);
     this.murmuration = new SwiftMurmuration(this.scene);
     this.vrRig = new VrStereoRig(this.renderer, this.scene, this.camera);
+    this.pipCloseUp = new PipCloseUp(this.renderer, this.scene);
 
     this.setLightingMode('day');
     this.resize();
@@ -52,9 +55,11 @@ export class ThreeRenderer {
   setHeliModel(style) { this.heliModel?.setModelStyle(style); }
   setHeliScale(scale) { this.heliModel?.setVisualScale(scale); }
   setZoom(zoom) { this.camZoom = Math.max(0.6, Math.min(2.2, Number(zoom) || 1.0)); }
+  setAutoZoom(pct) { this.autoZoom = Math.max(0, Math.min(100, Number(pct) ?? 75)); }
   setStereoMode(mode) { this.vrRig?.setSbsMode(mode); }
   setStereoIpd(mm) { this.vrRig?.setIpdMm(mm); }
   setVrRenderScale(sc) { this.vrRig?.setRenderScale(sc); }
+  setPipEnabled(en) { this.pipCloseUp?.setEnabled(en); }
   setAnimationLoop(fn) { this.renderer.setAnimationLoop(fn); }
 
   setCameraMode(mode) {
@@ -118,10 +123,11 @@ export class ThreeRenderer {
       const naturalFov = Math.max(28, Math.min(82, 64 / this.camZoom));
       if (Math.abs(this.camera.fov - naturalFov) > 0.05) { this.camera.fov = naturalFov; this.camera.updateProjectionMatrix(); }
     } else {
-      this.pilotCam.update(this.camera, heli, dt, this.camZoom);
+      this.pilotCam.update(this.camera, heli, dt, this.camZoom, this.autoZoom);
     }
     if (heli.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
     this.sky.updateCameraFade(this.vrRig?.isPresenting() ? this.vrRig.xrRig.position : this.camera.position, heli.y);
     this.vrRig.renderFrame(heli);
+    this.pipCloseUp?.render(heli, this.pilotPos, this.heliModel?.visualScale || 1.35);
   }
 }

@@ -198,6 +198,7 @@ export class SettingsPanel {
     this.monEls = null;
     this.holdStateEl = null;
     this.bankStateEl = null;
+    this.opt1StateEl = null;
     if (this.activePage === 'radio') buildRadioPage(this);
     else buildTuningPage(this);
     this.syncRadioDirtyBadge();

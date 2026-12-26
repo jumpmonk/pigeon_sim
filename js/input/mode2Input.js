@@ -1,5 +1,6 @@
 import { getBankRpmsForModel, evaluateBankSlot } from '../ui/bankCapture.js';
 import { evaluateHoldSlot } from '../ui/holdCapture.js';
+import { evaluateOpt1Slot } from '../ui/opt1Capture.js';
 
 export class Mode2Input {
   constructor(cfg, callbacks) {
@@ -10,6 +11,7 @@ export class Mode2Input {
     this.calibratingAll = false;
     this.prevHoldState = '';
     this.bankIndex = -1;
+    this.opt1Slot = -1;
     this.lastPadIndex = -1;
     this.setupKeyboard();
     window.addEventListener('gamepadconnected', () => {
@@ -61,6 +63,12 @@ export class Mode2Input {
   syncBankSwitchNow() {
     const pad = this.getActiveGamepad();
     if (!pad) return false;
+    const nextOpt1Slot = evaluateOpt1Slot(pad, this.cfg);
+    if (nextOpt1Slot !== -1) {
+      this.opt1Slot = nextOpt1Slot;
+      this.cb.onSetOpt1?.(nextOpt1Slot === 1);
+    }
+
     const nextBankSlot = evaluateBankSlot(pad, this.cfg);
     if (nextBankSlot !== -1) {
       this.bankIndex = nextBankSlot;
@@ -136,6 +144,12 @@ export class Mode2Input {
         this.cb.onSetHold(holdActive, bailoutReady);
       }
 
+      const nextOpt1Slot = evaluateOpt1Slot(pad, this.cfg);
+      if (nextOpt1Slot !== -1 && nextOpt1Slot !== this.opt1Slot) {
+        this.opt1Slot = nextOpt1Slot;
+        this.cb.onSetOpt1?.(nextOpt1Slot === 1);
+      }
+
       const nextBankSlot = evaluateBankSlot(pad, this.cfg);
       if (nextBankSlot !== -1 && nextBankSlot !== this.bankIndex) {
         this.bankIndex = nextBankSlot;
@@ -173,6 +187,7 @@ export class Mode2Input {
       if (e.code === 'KeyC') this.cb.onToggleCamera?.();
       if (e.code === 'KeyN') this.cb.onCycleLighting?.();
       if (e.code === 'KeyL') this.cb.onToggleRecord?.();
+      if (e.code === 'KeyP') this.cb.onToggleOpt1?.();
       if (e.key === '?' || e.code === 'KeyH') this.cb.onToggleHelp?.();
       if (e.code === 'Digit1') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[0]);
       if (e.code === 'Digit2') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[1]);

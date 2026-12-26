@@ -5,7 +5,7 @@ export const RADIO_KEYS = [
   'rollAxis', 'rollInv', 'rollPeak',
   'holdType', 'holdIndex', 'holdInv',
   'bankType', 'bankIndex', 'bankInv',
-  'bankStates', 'holdStates', 'deadzone',
+  'bankStates', 'holdStates', 'opt1States', 'deadzone',
   'collectiveExpo', 'cyclicExpo', 'yawExpo',
   'radioConfigured'
 ];

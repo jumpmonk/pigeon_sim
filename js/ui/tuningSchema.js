@@ -34,7 +34,8 @@ export const SECTIONS_BY_PAGE = {
         { id: 'autoDragScale', type: 'range', label: 'Blade Profile Drag', desc: 'Higher = faster RPM bleed in auto', min: 50, max: 160, step: 5, fmt: (v) => `${v}%` },
         { id: 'flareGain', type: 'range', label: 'Autorotation Flare RPM', desc: 'Rotor RPM surge recovered when flaring in Throttle Hold', min: 50, max: 160, step: 5, fmt: (v) => `${v}%` },
         { id: 'windmillGain', type: 'range', label: 'Negative-Pitch Windmill', desc: 'RPM built during -3° to -5° descent', min: 50, max: 160, step: 5, fmt: (v) => `${v}%` },
-        { id: 'vrsPenalty', type: 'range', label: 'Vortex Ring State Loss', desc: 'Lift drop in vertical zero-speed sink', min: 0, max: 150, step: 10, fmt: (v) => `${v}%` }
+        { id: 'vrsPenalty', type: 'range', label: 'Vortex Ring State Loss', desc: 'Lift drop in vertical zero-speed sink', min: 0, max: 150, step: 10, fmt: (v) => `${v}%` },
+        { id: 'opt1State', type: 'select', label: 'Option 1 Switch', desc: 'Toggles Close-Up PiP window via your assigned TX switch or [P]', options: [['off', 'Off'], ['on', 'On (Close-Up PiP)']] }
       ]
     }
   ],
@@ -59,7 +60,8 @@ export const SECTIONS_BY_PAGE = {
         { id: 'lightingMode', type: 'select', label: 'Lighting', desc: 'Daylight, dusk, or spotlight night flying (LED array + 2 spotters)', options: [['day', 'Daylight (Sun & Clouds)'], ['night', 'Dusk / Night'], ['spotlight', 'Spotlight Night Flying']] },
         { id: 'heliScale', type: 'range', label: 'Visual Heli Scale', desc: 'Visual aircraft size only (does not alter physics)', min: 1.0, max: 1.8, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` },
         { id: 'cameraMode', type: 'select', label: 'Camera View [C]', desc: 'Pilot Stand (LOS) or Airframe-Locked Follow Cam', options: [['pilot', 'Pilot Stand (Line of Sight)'], ['follow', 'Follow Camera (Airframe Attitude)']] },
-        { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` },
+        { id: 'cameraZoom', type: 'range', label: 'Pilot Zoom Level', desc: 'Base optical FOV zoom multiplier', min: 0.6, max: 2.0, step: 0.1, fmt: (v) => `${Number(v).toFixed(1)}x` },
+        { id: 'autoZoom', type: 'range', label: 'Distance Auto-Zoom', desc: 'Automatically zooms in as distance increases', min: 0, max: 100, step: 5, fmt: (v) => `${v}%` },
         { id: 'stereoMode', type: 'select', label: 'Stereo / VR Stream', desc: 'Dual-perspective Side-by-Side 3D or standard mono view', options: [['off', 'Off (Mono)'], ['sbs', 'Side-by-Side 3D (Dual Eye)']] },
         { id: 'stereoIpdMm', type: 'range', label: 'Eye Separation (IPD)', desc: 'Interpupillary distance for stereoscopic 3D depth', min: 50, max: 75, step: 1, fmt: (v) => `${v} mm` },
         { id: 'vrRenderScale', type: 'range', label: 'VR Render Scale', desc: 'WebXR headset supersampling factor (lower for higher FPS on high-res headsets)', min: 0.75, max: 1.25, step: 0.05, fmt: (v) => `${Number(v).toFixed(2)}x` }

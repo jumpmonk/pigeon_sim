@@ -21,14 +21,23 @@ export class PilotCamera {
     this.seeded = false;
   }
 
-  update(camera, heli, dt, zoom) {
+  update(camera, heli, dt, zoom, autoZoomPct = 75) {
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
 
     camera.position.copy(this.pilotPos);
 
-    const naturalFov = Math.max(20, Math.min(72, 52 / zoom));
+    const dx0 = heli.x - this.pilotPos.x;
+    const dy0 = heli.y - this.pilotPos.y;
+    const dz0 = heli.z - this.pilotPos.z;
+    const rawDist = Math.hypot(dx0, dy0, dz0);
+    const autoAmt = Math.max(0, Math.min(1, (Number(autoZoomPct) || 0) / 100));
+    const distT = Math.max(0, Math.min(1, (rawDist - 16) / 54));
+    const smoothT = distT * distT * (3 - 2 * distT);
+    const effectiveZoom = zoom * (1 + autoAmt * 0.85 * smoothT);
+
+    const naturalFov = Math.max(18, Math.min(72, 52 / effectiveZoom));
     if (Math.abs(camera.fov - naturalFov) > 0.05) {
-      camera.fov = naturalFov;
+      camera.fov += (naturalFov - camera.fov) * Math.min(1, safeDt * 6.0);
       camera.updateProjectionMatrix();
     }
 

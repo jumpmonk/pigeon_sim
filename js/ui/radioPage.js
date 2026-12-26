@@ -1,5 +1,6 @@
 import { buildBankCard } from './bankCapture.js';
 import { buildHoldCard } from './holdCapture.js';
+import { buildOpt1Card } from './opt1Capture.js';
 import { buildRadioProfileCard } from './radioProfileCard.js';
 
 const CHANNELS = [
@@ -140,6 +141,7 @@ export function buildRadioPage(panel) {
   const switchSec = makeSection('2. 3-Position Switches');
   switchSec.appendChild(buildHoldCard(panel));
   switchSec.appendChild(buildBankCard(panel));
+  switchSec.appendChild(buildOpt1Card(panel));
   panel.body.appendChild(switchSec);
 
   // 4. Required Endpoint Calibration (Step 3) + Optional Fine Tuning

@@ -51,6 +51,8 @@ heli.applyConfig(cfg);
 
 const renderer = new ThreeRenderer(document.getElementById('glCanvas'));
 renderer.setZoom(cfg.cameraZoom);
+renderer.setAutoZoom(cfg.autoZoom);
+renderer.setPipEnabled(cfg.opt1State === 'on');
 const camBtn = document.getElementById("camBtn");
 function syncCamUi() {
   if (!camBtn) return;
@@ -279,6 +281,8 @@ const settings = new SettingsPanel(
   (updated) => {
     heli.applyConfig(updated);
     renderer.setZoom(updated.cameraZoom);
+    renderer.setAutoZoom(updated.autoZoom);
+    renderer.setPipEnabled(updated.opt1State === 'on');
     renderer.setCameraMode(updated.cameraMode);
     syncCamUi();
     renderer.setHeliScale(updated.heliScale);
@@ -342,6 +346,19 @@ const input = new Mode2Input(cfg, {
   onCycleLighting: cycleLightingMode,
   onToggleHelp: () => toggleHelp(),
   onToggleRecord: () => recorder.toggle(heli, cfg),
+  onSetOpt1: (isOn) => {
+    cfg.opt1State = isOn ? 'on' : 'off';
+    saveConfig(cfg);
+    renderer.setPipEnabled(isOn);
+    if (settings?.activePage === 'heli' || settings?.activePage === 'radio') settings.render();
+  },
+  onToggleOpt1: () => {
+    const nextOn = cfg.opt1State !== 'on';
+    cfg.opt1State = nextOn ? 'on' : 'off';
+    saveConfig(cfg);
+    renderer.setPipEnabled(nextOn);
+    if (settings?.activePage === 'heli' || settings?.activePage === 'radio') settings.render();
+  },
   onSetBank: (rpm) => {
     cfg.rpm = rpm;
     saveConfig(cfg);

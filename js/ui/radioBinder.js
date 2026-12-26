@@ -1,6 +1,7 @@
 import { saveConfig } from '../core/config.js';
 import { BANK_RPMS, evaluateBankSlot, captureBankSlot } from './bankCapture.js';
 import { evaluateHoldSlot, captureHoldSlot } from './holdCapture.js';
+import { evaluateOpt1Slot, captureOpt1Slot } from './opt1Capture.js';
 
 export class RadioBinder {
   constructor(panel) {
@@ -21,6 +22,13 @@ export class RadioBinder {
 
   captureBankState(slotIndex) {
     captureBankSlot(this.getActivePad(), this.panel.cfg, slotIndex);
+    saveConfig(this.panel.cfg);
+    this.panel.onChange(this.panel.cfg);
+    this.panel.render();
+  }
+
+  captureOpt1State(slotIndex) {
+    captureOpt1Slot(this.getActivePad(), this.panel.cfg, slotIndex);
     saveConfig(this.panel.cfg);
     this.panel.onChange(this.panel.cfg);
     this.panel.render();
@@ -151,6 +159,13 @@ export class RadioBinder {
         p.holdStateEl.textContent = active ? 'HOLD ON' : 'FLY';
         p.holdStateEl.className = `status-pill ${active ? 'on' : 'ok'}`;
       }
+    }
+
+    if (p.opt1StateEl) {
+      const oSlot = evaluateOpt1Slot(pad, p.cfg);
+      const isOn = oSlot >= 0 ? oSlot === 1 : p.cfg.opt1State === 'on';
+      p.opt1StateEl.textContent = isOn ? 'ON' : 'OFF';
+      p.opt1StateEl.className = `status-pill ${isOn ? 'ok' : ''}`.trim();
     }
 
     if (p.bankStateEl) {
