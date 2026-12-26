@@ -49,7 +49,10 @@ export function loadConfig() {
     const legacy = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };
     if (parsed.region && legacy[parsed.region]) parsed.region = legacy[parsed.region];
     if (parsed.heliModel === "dragonfly") parsed.heliModel = "pro700";
-    const merged = { ...DEFAULT_CONFIG, ...mobileOverrides, ...parsed, launchPads: cloneDefaultPads() }; ensureRadioProfiles(merged); return merged;
+    const merged = { ...DEFAULT_CONFIG, ...mobileOverrides, ...parsed, launchPads: cloneDefaultPads() };
+    if (PRESETS[merged.preset]) Object.assign(merged, getPresetValues(merged.preset));
+    ensureRadioProfiles(merged);
+    return merged;
   } catch (_) {
     const fallback = { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() }; ensureRadioProfiles(fallback); return fallback;
   }

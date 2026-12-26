@@ -201,7 +201,13 @@ function resetFlight(exactAlign = false) {
   heli.spoolRate = 28.0;
   heli.targetRpm = cfg.rpm;
   heli.rpm = heli.targetRpm;
-  if (typeof input !== "undefined") input.syncHoldBaselineOnly?.();
+  if (typeof input !== "undefined") {
+    input.syncHoldBaselineOnly?.();
+    if (input.syncBankSwitchNow?.()) {
+      heli.targetRpm = cfg.rpm;
+      heli.rpm = heli.targetRpm;
+    }
+  }
   renderer.resetCamera(heli);
   updateHoldUi();
 }
@@ -328,6 +334,7 @@ const input = new Mode2Input(cfg, {
   onToggleRecord: () => recorder.toggle(heli, cfg),
   onSetBank: (rpm) => {
     cfg.rpm = rpm;
+    saveConfig(cfg);
     heli.setTargetRpm(rpm);
     if (settings?.activePage === 'heli') settings.render();
   }
