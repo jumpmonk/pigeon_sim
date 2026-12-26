@@ -21,6 +21,7 @@ export class FlightStudioUi {
 
   bindElements() {
     this.recBtn = document.getElementById('recToggleBtn');
+    if (this.recBtn) this.recBtn.style.cssText += 'width:94px;text-align:center;font-variant-numeric:tabular-nums;';
     this.libBtn = document.getElementById('flightLibBtn');
     this.saveModal = document.getElementById('flightSaveModal');
     this.saveSummary = document.getElementById('flightSaveSummary');

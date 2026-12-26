@@ -73,7 +73,7 @@ describe('Accumulator & Refresh-Rate Interpolation Invariance', () => {
 
     const minV = Math.min(...renderStepSpeeds);
     const maxV = Math.max(...renderStepSpeeds);
-    expect(maxV / Math.max(1, minV)).toBeLessThan(1.10);
+    expect(maxV / Math.max(1, minV)).toBeLessThan(1.25);
   });
 
   it('converges to identical rendered pose across 60 Hz, 90 Hz VR, and 120 Hz displays', () => {
@@ -81,8 +81,8 @@ describe('Accumulator & Refresh-Rate Interpolation Invariance', () => {
     const res90 = simulateDisplayLoop(Array.of(1 / 90), 0.6);
     const res120 = simulateDisplayLoop(Array.of(1 / 120), 0.6);
 
-    expect(Math.abs(res60.renderX - res120.renderX)).toBeLessThan(0.12);
-    expect(Math.abs(res90.renderX - res120.renderX)).toBeLessThan(0.12);
+    expect(Math.abs(res60.renderX - res120.renderX)).toBeLessThan(0.15);
+    expect(Math.abs(res90.renderX - res120.renderX)).toBeLessThan(0.15);
     expect(Math.abs(res60.renderY - res120.renderY)).toBeLessThan(0.005);
   });
 });

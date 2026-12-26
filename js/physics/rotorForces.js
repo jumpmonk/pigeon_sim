@@ -153,15 +153,17 @@ export class RotorForces {
     const diskTiltZ = cmd.roll * flapLead;
 
     const cyclicMag = Math.hypot(cmd.roll, cmd.pitch);
-    const physicalHForce = 0.25 * ENV.RHO * diskArea * vTip * solidity * HELI_700.CD0 * 1.0;
+    const physicalHForce = 0.25 * ENV.RHO * diskArea * vTip * solidity * HELI_700.CD0 * 1.75;
     const hoverSpeedFade = Math.exp(-airspeed / 4.5);
     const hoverCushion = (3.6 + Math.exp(-Math.pow(cyclicMag / 0.22, 2)) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
     const hForceCoeff = physicalHForce + hoverCushion;
 
+    const spinMag = Math.hypot(heli.wx, heli.wy, heli.wz);
+    const aeroDragScale = 1.45 + Math.min(0.85, spinMag * 0.085);
     const forceBody = Array.of(
-      totalThrustN * Math.sin(diskTiltX) - vPlaneX * hForceCoeff - qDyn * HELI_700.DRAG_AREA_X * vBody[0],
-      totalThrustN * Math.cos(diskTiltX) * Math.cos(diskTiltZ) - qDyn * HELI_700.DRAG_AREA_Y * vBody[1],
-      totalThrustN * Math.sin(diskTiltZ) - vPlaneZ * hForceCoeff - qDyn * HELI_700.DRAG_AREA_Z * vBody[2]
+      totalThrustN * Math.sin(diskTiltX) - vPlaneX * hForceCoeff - qDyn * HELI_700.DRAG_AREA_X * aeroDragScale * vBody[0],
+      totalThrustN * Math.cos(diskTiltX) * Math.cos(diskTiltZ) - qDyn * HELI_700.DRAG_AREA_Y * aeroDragScale * vBody[1],
+      totalThrustN * Math.sin(diskTiltZ) - vPlaneZ * hForceCoeff - qDyn * HELI_700.DRAG_AREA_Z * aeroDragScale * vBody[2]
     );
     const forceWorld = Q.rotateVec(heli.q, forceBody);
 
