@@ -41,12 +41,12 @@ export class CloudLayer {
     this.span = 1200;
     const puffTex = createCloudTexture();
 
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 20; i++) {
       const cluster = new THREE.Group();
       const normX = Math.random() - 0.5;
       const normZ = Math.random() - 0.5;
       const normY = Math.random();
-      const count = 4 + Math.floor(Math.random() * 3);
+      const count = 3;
       const clusterPuffs = [];
       for (let p = 0; p < count; p++) {
         const mat = new THREE.SpriteMaterial({

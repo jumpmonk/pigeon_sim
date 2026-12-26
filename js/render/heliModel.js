@@ -130,6 +130,7 @@ export class HeliModel {
 
     this.wingman?.setVisible(next === 'pigeon_pair');
     this.flock?.setVisible(next === 'pigeon_flock');
+    this.nitroSmoke?.setVisible(next === 'pro700_nitro');
     if (CREATURE_STYLES.has(next)) {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
@@ -164,7 +165,6 @@ export class HeliModel {
     this.bodyGroup.position.y = (this.currentStyle === 'osprey' || this.currentStyle === 'osprey_swifts') ? -0.03 : -0.08;
     this.rebuildBlades(next);
 
-    this.nitroSmoke?.setVisible(next === 'pro700_nitro');
     this.setVisualScale(this.visualScale);
     if (next === 'pro700' || next === 'pro700_nitro' || next === 'pro580') {
       buildPro700Body(this.bodyGroup, next);

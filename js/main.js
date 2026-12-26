@@ -198,17 +198,25 @@ function updateHoldUi() { holdBtn.textContent = heli.hold ? (heli.bailout ? 'Hol
 
 let crashResetAt = 0;
 
+let prevState = null;
 function resetFlight(exactAlign = false) {
   crashResetAt = 0;
   flightStudio.onReset();
   audio?.restart();
   heli.reset();
+  prevState = null;
   heli.hold = false;
   heli.bailout = false;
   heli.spoolRate = 28.0;
   heli.targetRpm = cfg.rpm;
   heli.rpm = heli.targetRpm;
-  if (typeof input !== "undefined") input.syncHoldBaselineOnly?.();
+  if (typeof input !== "undefined") {
+    input.syncHoldBaselineOnly?.();
+    if (input.syncBankSwitchNow?.()) {
+      heli.targetRpm = cfg.rpm;
+      heli.rpm = heli.targetRpm;
+    }
+  }
   renderer.resetCamera(heli);
   updateHoldUi();
 }
@@ -335,6 +343,7 @@ const input = new Mode2Input(cfg, {
   onToggleRecord: () => recorder.toggle(heli, cfg),
   onSetBank: (rpm) => {
     cfg.rpm = rpm;
+    saveConfig(cfg);
     heli.setTargetRpm(rpm);
     if (settings?.activePage === 'heli') settings.render();
   }
@@ -395,7 +404,7 @@ let lastTime = performance.now();
 function frame(now) {
   const frameDt = Math.min(0.05, Math.max(0.0005, (now - lastTime) / 1000));
   lastTime = now;
-  accumulator = Math.min(FIXED_DT * 4, accumulator + frameDt);
+  accumulator = Math.min(FIXED_DT * 5, accumulator + frameDt);
 
   const hasPad = Boolean(input.getActiveGamepad());
   if (hasPad && !input._initialPadSynced) { input._initialPadSynced = true; input.syncSwitchesNow(); if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; } }
@@ -407,7 +416,14 @@ function frame(now) {
   const windMph = cfg.windMode === 'live' ? liveWindMph : Number(cfg.windMode);
 
   let activeSticks = sticks;
+  if (!prevState) {
+    prevState = { x: heli.x, y: heli.y, z: heli.z, q: Array.of(heli.q[0], heli.q[1], heli.q[2], heli.q[3]) };
+  }
   while (accumulator >= FIXED_DT) {
+    prevState.x = heli.x;
+    prevState.y = heli.y;
+    prevState.z = heli.z;
+    prevState.q = Array.of(heli.q[0], heli.q[1], heli.q[2], heli.q[3]);
     if (flightStudio.replay.active) {
       const repSticks = flightStudio.replay.step(heli);
       if (repSticks) activeSticks = repSticks;
@@ -440,7 +456,22 @@ function frame(now) {
   }
 
   audio.sync(heli, activeSticks);
-  renderer.render(heli, windMph, frameDt, activeSticks);
+  const interpAlpha = Math.max(0, Math.min(1, accumulator / FIXED_DT));
+  const pQ = prevState?.q || heli.q;
+  const dotQ = pQ[0] * heli.q[0] + pQ[1] * heli.q[1] + pQ[2] * heli.q[2] + pQ[3] * heli.q[3];
+  const sSign = dotQ < 0 ? -1 : 1;
+  const renderQ = Q.norm(Array.of(
+    pQ[0] + (heli.q[0] * sSign - pQ[0]) * interpAlpha,
+    pQ[1] + (heli.q[1] * sSign - pQ[1]) * interpAlpha,
+    pQ[2] + (heli.q[2] * sSign - pQ[2]) * interpAlpha,
+    pQ[3] + (heli.q[3] * sSign - pQ[3]) * interpAlpha
+  ));
+  const renderHeli = Object.create(heli);
+  renderHeli.x = (prevState?.x ?? heli.x) + (heli.x - (prevState?.x ?? heli.x)) * interpAlpha;
+  renderHeli.y = (prevState?.y ?? heli.y) + (heli.y - (prevState?.y ?? heli.y)) * interpAlpha;
+  renderHeli.z = (prevState?.z ?? heli.z) + (heli.z - (prevState?.z ?? heli.z)) * interpAlpha;
+  renderHeli.q = renderQ;
+  renderer.render(renderHeli, windMph, frameDt, activeSticks);
   if (recorder.active || flightStudio.replay.active) flightStudio.syncUi();
   hud.update(heli);
   

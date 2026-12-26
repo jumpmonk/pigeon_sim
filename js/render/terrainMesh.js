@@ -40,7 +40,7 @@ export class TerrainMesh {
   constructor(scene) {
     // 384x384 grid concentrated around the active camera: ~3.1m vertex spacing near camera, stretching to 6km horizon
     const isMobile = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
-    const segs = isMobile ? 192 : 384;
+    const segs = isMobile ? 160 : 224;
     this.geo = new THREE.PlaneGeometry(2, 2, segs, segs);
     this.geo.rotateX(-Math.PI / 2);
     const pos = this.geo.attributes.position;
@@ -95,8 +95,8 @@ export class TerrainMesh {
   }
 
   update(centerX, centerZ = 12.0) {
-    const snapX = Math.round(centerX / 6) * 6;
-    const snapZ = Math.round(centerZ / 6) * 6;
+    const snapX = Math.round(centerX / 160) * 160;
+    const snapZ = Math.round(centerZ / 160) * 160;
     const region = getTerrainRegion();
     const isMars = region === 'mars_jezero';
     const satSite = (!isMars && isSatelliteRegion(region)) ? getCachedSatelliteSite(region) : null;

@@ -23,8 +23,10 @@ export class FblAttitude {
 
     const bandwidth = 36.0 + s * 44.0;
 
-    if (isYaw && stickCentered && Math.abs(currentRate) < 0.25) {
-      this.yawHoldErr = Math.max(-0.22, Math.min(0.22, this.yawHoldErr + err * dt));
+    if (isYaw && stickCentered) {
+      const rateGate = Math.exp(-Math.pow(currentRate / 0.28, 2));
+      this.yawHoldErr = Math.max(-0.22, Math.min(0.22, this.yawHoldErr + err * rateGate * dt));
+      this.yawHoldErr *= Math.exp(-dt * (1 - rateGate) * 28.0);
     } else {
       this.yawHoldErr *= Math.exp(-dt * 28.0);
     }

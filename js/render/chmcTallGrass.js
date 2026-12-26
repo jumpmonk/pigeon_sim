@@ -22,6 +22,7 @@ export class ChmcTallGrass {
     this.bushes = new ChmcBlackberryBushes(this.group);
     this.horizon = new ChmcHorizon(this.group);
     this.seededHeights = false;
+    this.cutScanAccum = 0;
   }
 
   initTallGrass() {
@@ -199,8 +200,10 @@ export class ChmcTallGrass {
     const wy = -mast[1] * dirSign;
     const wz = -mast[2] * dirSign;
 
+    this.cutScanAccum += safeDt;
     const inZone = heli.x >= ZONE.minX - 2 && heli.x <= ZONE.maxX + 2 && heli.z >= ZONE.minZ - 2 && heli.z <= ZONE.maxZ + 2;
-    if (inZone && !heli.crashed && heli.rpm > 850) {
+    if (inZone && !heli.crashed && heli.rpm > 850 && this.cutScanAccum >= 0.033) {
+      this.cutScanAccum = 0;
       const localGround = terrainHeight(heli.x, heli.z);
       const diskH = heli.y - localGround;
       if (diskH > 0.05 && diskH < 4.5) {
@@ -236,6 +239,6 @@ export class ChmcTallGrass {
 
     const targetCutSound = Math.min(1, cutHits / 4) * Math.min(1.2, rpmNorm);
     heli.grassCutIntensity = (heli.grassCutIntensity || 0) + (targetCutSound - (heli.grassCutIntensity || 0)) * (1 - Math.exp(-safeDt * 22.0));
-    this.clippings.update(safeDt, heli, washPower, wx, wy, wz);
+    if (heli.z < -28 || this.clippings.hasActiveAirborne) this.clippings.update(safeDt, heli, washPower, wx, wy, wz);
   }
 }

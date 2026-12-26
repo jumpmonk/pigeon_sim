@@ -80,6 +80,7 @@ export class ChmcGrassClippings {
         active: !isFreshPool,
         x: pile.x + Math.cos(ang) * rad,
         y: 12 + moundH,
+        groundY: 12,
         z: pile.z + Math.sin(ang) * rad,
         moundH,
         vx: 0, vy: 0, vz: 0,
@@ -103,7 +104,8 @@ export class ChmcGrassClippings {
   seedHeights() {
     for (let i = 0; i < CLIPPING_COUNT; i++) {
       const c = this.clippings[i];
-      if (!c.isFreshPool) c.y = terrainHeight(c.x, c.z) + c.moundH + 0.02;
+      c.groundY = terrainHeight(c.x, c.z);
+      if (!c.isFreshPool) c.y = c.groundY + c.moundH + 0.02;
       this.syncMatrix(i);
     }
     this.clipMesh.instanceMatrix.needsUpdate = true;
@@ -201,8 +203,10 @@ export class ChmcGrassClippings {
         }
       }
 
-      const groundY = terrainHeight(c.x, c.z) + c.moundH + 0.02;
-      if (c.y > groundY + 0.01 || c.vy > 0.04 || Math.hypot(c.vx, c.vz) > 0.06) {
+      const isMoving = c.vy > 0.04 || Math.hypot(c.vx, c.vz) > 0.06 || c.y > (c.groundY + c.moundH + 0.03);
+      if (isMoving) {
+        c.groundY = terrainHeight(c.x, c.z);
+        const groundY = c.groundY + c.moundH + 0.02;
         const t = this.elapsed * c.flutterFreq + c.flutterPhase;
         const eddyX = Math.sin(t + c.z * 0.7) * 2.4 + Math.cos(t * 0.63) * 1.4;
         const eddyY = Math.sin(t * 1.35 + c.x * 0.8) * 1.6;

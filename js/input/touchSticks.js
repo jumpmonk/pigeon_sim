@@ -96,7 +96,7 @@ export class TouchSticks {
       try { await document.documentElement.requestFullscreen(); this.fsBtn.style.display = 'none'; return; } catch (_) {}
       this.showToast('iOS Fullscreen: Rotate Portrait → Share → Add to Home Screen, or Page Menu → Hide Toolbar');
     });
-    this.bindZone(document.getElementById('tzL'), document.getElementById('grL'), this.left, document.getElementById('gdL'), (nx, ny) => { this.sticks.yaw = -nx; this.sticks.col = -ny; });
+    this.bindZone(document.getElementById('tzL'), document.getElementById('grL'), this.left, document.getElementById('gdL'), (nx, ny) => { this.sticks.yaw = -nx * 0.65; this.sticks.col = -ny; });
     this.bindZone(this.rightZone, document.getElementById('grR'), this.right, document.getElementById('gdR'), (nx, ny) => { if (!this.tiltMode) { this.sticks.roll = nx; this.sticks.pitch = -ny; } });
 
     window.addEventListener('blur', () => this.resetAll());

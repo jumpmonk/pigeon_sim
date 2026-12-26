@@ -12,6 +12,10 @@ export class Mode2Input {
     this.bankIndex = -1;
     this.lastPadIndex = -1;
     this.setupKeyboard();
+    window.addEventListener('gamepadconnected', () => {
+      this._initialPadSynced = true;
+      this.syncSwitchesNow();
+    });
   }
 
   getActiveGamepad() {

@@ -1,3 +1,4 @@
+function setSmooth(p, v, t, tc) { if (!p) return; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tc); }
 import { FftAnalyzer } from './fftAnalyzer.js';
 
 function makeFuzzFaceCurve(drive = 6.5) {
@@ -22,6 +23,7 @@ export class TrackFx {
 
     // Real-time onset/beat tracker for tempo-synced slapback
     this.prevEnergy = 0;
+    this.lastUpdateMs = 0;
     this.lastBeatMs = 0;
     this.beatIntervalMs = 500; // 120 BPM default until first beats lock in
 
@@ -166,16 +168,19 @@ export class TrackFx {
   }
 
   update(heli, sticks = { col: 0, yaw: 0, pitch: 0, roll: 0 }, _trackPlayer = null, scaleId = '') {
+    const nowMs = performance.now();
+    if (nowMs - this.lastUpdateMs < 33) return;
+    this.lastUpdateMs = nowMs;
     const now = this.ctx.currentTime;
     if (scaleId === 'chopin_nocturne') {
-      this.wahWet.gain.setTargetAtTime(0, now, 0.05);
-      this.fuzzWet.gain.setTargetAtTime(0, now, 0.05);
-      this.dryGain.gain.setTargetAtTime(0.96, now, 0.05);
-      this.panner.pan.setTargetAtTime(0, now, 0.05);
+      setSmooth(this.wahWet.gain, 0, now, 0.05);
+      setSmooth(this.fuzzWet.gain, 0, now, 0.05);
+      setSmooth(this.dryGain.gain, 0.96, now, 0.05);
+      setSmooth(this.panner.pan, 0, now, 0.05);
       const isLongEcho = !heli.upright || heli.hold;
-      this.slapDelay.delayTime.setTargetAtTime(0.32, now, 0.08);
-      this.slapFeedback.gain.setTargetAtTime(0.24, now, 0.08);
-      this.slapWet.gain.setTargetAtTime(isLongEcho ? (heli.hold ? 0.22 : 0.14) : 0, now, 0.08);
+      setSmooth(this.slapDelay.delayTime, 0.32, now, 0.08);
+      setSmooth(this.slapFeedback.gain, 0.24, now, 0.08);
+      setSmooth(this.slapWet.gain, isLongEcho ? (heli.hold ? 0.22 : 0.14) : 0, now, 0.08);
       return;
     }
     const harmonic = this.fft.update();
@@ -192,24 +197,24 @@ export class TrackFx {
     const rawCenterHz = 260 * Math.pow(9.2, normSweep);
     const tunedHz = this.snapHzToHarmony(rawCenterHz, harmonic.activePitchClasses);
 
-    this.wahMain.frequency.setTargetAtTime(tunedHz, now, 0.024);
-    this.wahMain.Q.setTargetAtTime(3.2 + wahMotion * 4.0, now, 0.035);
+    setSmooth(this.wahMain.frequency, tunedHz, now, 0.024);
+    setSmooth(this.wahMain.Q, 3.2 + wahMotion * 4.0, now, 0.035);
     const upperRatio = heli.upright ? 1.5 : 2.0; // 5th upright, octave-up Octavia bite inverted
-    this.wahHarm.frequency.setTargetAtTime(Math.min(4800, tunedHz * upperRatio), now, 0.028);
+    setSmooth(this.wahHarm.frequency, Math.min(4800, tunedHz * upperRatio), now, 0.028);
 
     const wahAmt = wahMotion > 0.06 ? Math.min(0.82, (wahMotion - 0.06) * 0.92) : 0;
-    this.wahWet.gain.setTargetAtTime(wahAmt, now, 0.035);
+    setSmooth(this.wahWet.gain, wahAmt, now, 0.035);
 
     // 2. Aileron (Roll) -> Silicon Fuzz Face bloom
     const fuzzAmt = rollMag > 0.08 ? Math.min(0.48, Math.pow((rollMag - 0.08) / 0.92, 1.15) * 0.48) : 0;
-    this.fuzzDrive.gain.setTargetAtTime(1.1 + rollMag * 2.4, now, 0.035);
-    this.fuzzWet.gain.setTargetAtTime(fuzzAmt, now, 0.04);
+    setSmooth(this.fuzzDrive.gain, 1.1 + rollMag * 2.4, now, 0.035);
+    setSmooth(this.fuzzWet.gain, fuzzAmt, now, 0.04);
 
     // Duck dry track proportionally so Fuzz + Wah punch cleanly without clipping the master limiter
     const totalFx = Math.min(1, wahAmt * 0.65 + fuzzAmt * 0.95);
-    this.dryGain.gain.setTargetAtTime(0.95 - totalFx * 0.58, now, 0.045);
+    setSmooth(this.dryGain.gain, 0.95 - totalFx * 0.58, now, 0.045);
 
-    this.panner.pan.setTargetAtTime(Math.max(-0.75, Math.min(0.75, sticks.roll * 0.75)), now, 0.04);
+    setSmooth(this.panner.pan, Math.max(-0.75, Math.min(0.75, sticks.roll * 0.75)), now, 0.04);
 
     // 3. Rudder (Yaw) + Inverted/Hold -> Tempo-Synced 1/16th Slapback (or Dotted-8th Tape Echo)
     const isLongEcho = !heli.upright || heli.hold;
@@ -217,10 +222,10 @@ export class TrackFx {
       ? Math.min(0.75, beatSec * 0.75) // Dotted-eighth echo when inverted or in autorotation
       : Math.max(0.08, Math.min(0.24, beatSec * 0.25)); // Tight 16th-note slapback in upright flight
 
-    this.slapDelay.delayTime.setTargetAtTime(targetDelaySec, now, 0.06);
-    this.slapFeedback.gain.setTargetAtTime(isLongEcho ? 0.38 : 0.18 + yawMag * 0.14, now, 0.06);
+    setSmooth(this.slapDelay.delayTime, targetDelaySec, now, 0.06);
+    setSmooth(this.slapFeedback.gain, isLongEcho ? 0.38 : 0.18 + yawMag * 0.14, now, 0.06);
 
     const slapAmt = Math.min(0.52, (yawMag > 0.08 ? (yawMag - 0.08) * 0.46 : 0) + (!heli.upright ? 0.20 : 0) + (heli.hold ? 0.28 : 0));
-    this.slapWet.gain.setTargetAtTime(slapAmt, now, 0.05);
+    setSmooth(this.slapWet.gain, slapAmt, now, 0.05);
   }
 }

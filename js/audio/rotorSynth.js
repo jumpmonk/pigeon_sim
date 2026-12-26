@@ -1,3 +1,4 @@
+function setSmooth(p, v, t, tc) { if (!p) return; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tc); }
 const PITCH_RATIO = Math.pow(2, 3 / 12); // +3 semitones
 
 function makeGritCurve(drive = 1.45) {
@@ -166,7 +167,7 @@ export class RotorSynth {
     const rpm = Math.max(0, heli.rpm);
     const isNitro = heli.heliModel === 'pro700_nitro';
     if ((rpm < 80 && !(isNitro && heli.hold && !heli.crashed)) || (!heli.isHeliModel && (heli.grounded || heli.crashed))) {
-      this.bus.gain.setTargetAtTime(0, now, 0.35);
+      setSmooth(this.bus.gain, 0, now, 0.35);
       return;
     }
 
@@ -192,40 +193,40 @@ export class RotorSynth {
 
     const shiftedBpf = bpf * doppler;
 
-    this.bladeOsc.frequency.setTargetAtTime(shiftedBpf * 2.0, now, 0.025);
-    this.tailOsc.frequency.setTargetAtTime(shiftedBpf * 5.0, now, 0.025);
-    this.chopOsc.frequency.setTargetAtTime(shiftedBpf, now, 0.025);
+    setSmooth(this.bladeOsc.frequency, shiftedBpf * 2.0, now, 0.025);
+    setSmooth(this.tailOsc.frequency, shiftedBpf * 5.0, now, 0.025);
+    setSmooth(this.chopOsc.frequency, shiftedBpf, now, 0.025);
 
     // Air wash swells smoothly with blade pitch, cyclic bite, and forward airspeed
-    this.airFilter.frequency.setTargetAtTime((460 + load * 140 + heli.airspeed * 7.5) * doppler, now, 0.04);
-    this.airGain.gain.setTargetAtTime((0.14 + load * 0.22 + Math.min(0.12, heli.airspeed * 0.005)) * Math.min(1.1, rpmNorm), now, 0.03);
+    setSmooth(this.airFilter.frequency, (460 + load * 140 + heli.airspeed * 7.5) * doppler, now, 0.04);
+    setSmooth(this.airGain.gain, (0.14 + load * 0.22 + Math.min(0.12, heli.airspeed * 0.005)) * Math.min(1.1, rpmNorm), now, 0.03);
 
-    this.shaper.frequency.setTargetAtTime((360 + load * 75 * rpmNorm + heli.airspeed * 2.0) * PITCH_RATIO * doppler, now, 0.04);
-    this.shaper.Q.setTargetAtTime(0.90 + load * 0.20, now, 0.03);
+    setSmooth(this.shaper.frequency, (360 + load * 75 * rpmNorm + heli.airspeed * 2.0) * PITCH_RATIO * doppler, now, 0.04);
+    setSmooth(this.shaper.Q, 0.90 + load * 0.20, now, 0.03);
 
-    this.shaperDrive.gain.setTargetAtTime((1.10 + load * 0.40) * 0.75, now, 0.03);
-    this.tailGain.gain.setTargetAtTime((heli.hold ? 0.035 : (0.12 + load * 0.12)) * 0.75, now, 0.03);
+    setSmooth(this.shaperDrive.gain, (1.10 + load * 0.40) * 0.75, now, 0.03);
+    setSmooth(this.tailGain.gain, (heli.hold ? 0.035 : (0.12 + load * 0.12)) * 0.75, now, 0.03);
     if (this.nitroGain) {
       if (isNitro && !heli.crashed) {
         const engineRpm = heli.hold ? 540 : Math.max(540, rpm);
         const fireHz = (engineRpm / 60) * doppler;
-        this.nitroOsc.frequency.setTargetAtTime(fireHz, now, 0.025);
-        this.nitroFilter.frequency.setTargetAtTime((280 + load * 340 + (heli.hold ? -80 : 0)) * doppler, now, 0.03);
-        this.nitroGain.gain.setTargetAtTime(heli.hold ? 0.18 : (0.24 + load * 0.34), now, 0.03);
+        setSmooth(this.nitroOsc.frequency, fireHz, now, 0.025);
+        setSmooth(this.nitroFilter.frequency, (280 + load * 340 + (heli.hold ? -80 : 0)) * doppler, now, 0.03);
+        setSmooth(this.nitroGain.gain, heli.hold ? 0.18 : (0.24 + load * 0.34), now, 0.03);
       } else {
-        this.nitroGain.gain.setTargetAtTime(0, now, 0.03);
+        setSmooth(this.nitroGain.gain, 0, now, 0.03);
       }
     }
 
-    if (heli.heliModel === 'barn_owl') { this.airFilter.frequency.setTargetAtTime(240 + load * 90, now, 0.05); this.airGain.gain.setTargetAtTime(0.05 + load * 0.08, now, 0.04); this.chopCore.gain.setTargetAtTime(0.035 + load * 0.04, now, 0.04); this.chopDepth.gain.setTargetAtTime(0.015, now, 0.04); this.tailGain.gain.setTargetAtTime(0, now, 0.03); this.bus.gain.setTargetAtTime(Math.min(0.16, 0.12 * distAtten), now, 0.04); return; }
+    if (heli.heliModel === 'barn_owl') { setSmooth(this.airFilter.frequency, 240 + load * 90, now, 0.05); setSmooth(this.airGain.gain, 0.05 + load * 0.08, now, 0.04); setSmooth(this.chopCore.gain, 0.035 + load * 0.04, now, 0.04); setSmooth(this.chopDepth.gain, 0.015, now, 0.04); setSmooth(this.tailGain.gain, 0, now, 0.03); setSmooth(this.bus.gain, Math.min(0.16, 0.12 * distAtten), now, 0.04); return; }
     const baseAmp = (0.15 + load * 0.16) * Math.min(1.1, rpmNorm);
-    this.chopCore.gain.setTargetAtTime(baseAmp, now, 0.03);
-    this.chopDepth.gain.setTargetAtTime(baseAmp * (0.58 + load * 0.40), now, 0.03);
+    setSmooth(this.chopCore.gain, baseAmp, now, 0.03);
+    setSmooth(this.chopDepth.gain, baseAmp * (0.58 + load * 0.40), now, 0.03);
     const grassCut = Math.max(0, Math.min(1, Number(heli.grassCutIntensity) || 0));
     const swishChop = 0.68 + 0.32 * Math.sin(now * bpf * Math.PI * 2);
-    this.grassFilter.frequency.setTargetAtTime((1950 + rpmNorm * 850 + grassCut * 550) * doppler, now, 0.025);
-    this.grassGain.gain.setTargetAtTime(grassCut * 0.425 * swishChop, now, 0.02);
+    setSmooth(this.grassFilter.frequency, (1950 + rpmNorm * 850 + grassCut * 550) * doppler, now, 0.025);
+    setSmooth(this.grassGain.gain, grassCut * 0.425 * swishChop, now, 0.02);
 
-    this.bus.gain.setTargetAtTime(Math.min(0.88, 0.56 * distAtten), now, 0.03);
+    setSmooth(this.bus.gain, Math.min(0.88, 0.56 * distAtten), now, 0.03);
   }
 }
