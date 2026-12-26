@@ -1,3 +1,23 @@
+const MODEL_LABELS = {
+  pro700: 'Q700',
+  pro700_nitro: 'Q700 Nitro',
+  pro580: 'Q580',
+  pigeon: 'Rock Pigeon',
+  pigeon_2: 'Rock Pigeon',
+  pigeon_pair: 'Rock Pigeon (Pair)',
+  pigeon_flock: 'Rock Pigeon (Flock)',
+  osprey: 'Osprey',
+  osprey_swifts: 'Osprey + Swifts',
+  harpy: 'Harpy Eagle',
+  barn_owl: 'Barn Owl',
+  dragonfly: 'Dragonfly',
+  dolphin: 'Dolphin'
+};
+
+export function formatModelName(id) {
+  return MODEL_LABELS[id] || String(id || 'Q700').replace(/^pro/i, 'Q').toUpperCase();
+}
+
 import { analyzeAutorotations, renderAutoChart } from '../music/autoAnalyzer.js';
 import { renderFlightTimelineChart } from '../music/flightTimelineChart.js';
 import { renderAutoDiscFrame } from '../music/autoDiscView.js';
@@ -86,7 +106,7 @@ export function renderFlightTab(container, item, onJump3D) {
   const tStart = Number((frames[0].t ?? 0).toFixed(2));
   const tEnd = Number((frames[frames.length - 1].t ?? (frames.length - 1) * dt).toFixed(2));
   const durSec = Math.max(0.1, Number((tEnd - tStart).toFixed(1)));
-  const modelLabel = (item.payload?.meta?.model || item.model || 'pro700').toUpperCase();
+  const modelLabel = formatModelName(item.payload?.meta?.model || item.model || 'pro700');
 
   const seg = {
     tStart,

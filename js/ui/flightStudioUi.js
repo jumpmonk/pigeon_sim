@@ -1,6 +1,6 @@
 import { FlightLibrary } from '../input/flightLibrary.js';
 import { FlightReplay } from '../input/flightReplay.js';
-import { renderFlightTab, renderAutosTab } from './autoPanel.js';
+import { renderFlightTab, renderAutosTab, formatModelName } from './autoPanel.js';
 
 export class FlightStudioUi {
   constructor({ recorder, heli, cfg, onResetFlight, onSelectModel, onStartReplay }) {
@@ -117,7 +117,7 @@ export class FlightStudioUi {
     this.syncUi();
     this.pendingPayload = payload;
     const dur = payload.frames[payload.frames.length - 1]?.t || 0;
-    const modelLabel = (payload.meta?.model || this.cfg.heliModel || 'pro700').toUpperCase();
+    const modelLabel = formatModelName(payload.meta?.model || this.cfg.heliModel || 'pro700');
     const stamp = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
     if (this.saveSummary) this.saveSummary.textContent = dur.toFixed(1) + 's • ' + payload.frames.length + ' steps @ 240 Hz • ' + modelLabel;
     if (this.nameInput) {
@@ -157,7 +157,7 @@ export class FlightStudioUi {
       titleEl.textContent = item.name;
       const subEl = document.createElement('div');
       subEl.style.cssText = 'font-size:11px;color:#94a3b8;';
-      subEl.textContent = item.durationSec + 's • ' + item.model.toUpperCase() + ' • ' + dtStr;
+      subEl.textContent = item.durationSec + 's • ' + formatModelName(item.model) + ' • ' + dtStr;
       info.append(titleEl, subEl);
 
       const actions = document.createElement('div');

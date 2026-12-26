@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HeliModel } from '../render/heliModel.js';
+import { formatModelName } from '../ui/autoPanel.js';
 
 let sharedPreview = null;
 
@@ -121,7 +122,7 @@ export function renderAutoHeliFrame(targetCanvas, frame, modelStyle = 'pro700') 
 
   g.font = '700 10px system-ui, sans-serif';
   g.fillStyle = '#e2e8f0';
-  g.fillText(`${resolvedStyle.toUpperCase()} • ${frame.up ? 'UPRIGHT' : 'INVERTED'}`, 8, 14);
+  g.fillText(`${formatModelName(resolvedStyle)} • ${frame.up ? 'UPRIGHT' : 'INVERTED'}`, 8, 14);
   g.fillStyle = '#94a3b8';
   g.fillText('Close Crop (drag to orbit)', 8, targetCanvas.height - 6);
 }
