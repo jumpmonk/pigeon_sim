@@ -13,7 +13,7 @@ import { getLaunchPadState } from '../core/launchPad.js';
 export class ThreeRenderer {
   constructor(canvas) {
     this.canvas = canvas;
-    try { this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' }); }
+    try { this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
     catch (_) { this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); }
     this.isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
     this.maxPixelRatio = this.isMobile ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25);
