@@ -153,10 +153,13 @@ export class SkyEnvironment {
       return;
     }
 
-    u.uZenith.value.set(isDay ? '#1e4fa3' : '#070a10'); u.uUpper.value.set(isDay ? '#3b7dd8' : '#0a0e16');
-    u.uMid.value.set(isDay ? '#6ba8ec' : '#0e1522'); u.uHorizon.value.set(isDay ? '#b9daf8' : '#162030');
+    const isChmcDay = isDay && this.region === 'chmc';
+    u.uZenith.value.set(isChmcDay ? '#5ea8f5' : isDay ? '#1e4fa3' : '#070a10');
+    u.uUpper.value.set(isChmcDay ? '#74b8fa' : isDay ? '#3b7dd8' : '#0a0e16');
+    u.uMid.value.set(isChmcDay ? '#94cbff' : isDay ? '#6ba8ec' : '#0e1522');
+    u.uHorizon.value.set(isChmcDay ? '#bce0ff' : isDay ? '#b9daf8' : '#162030');
     u.uGround.value.set(isDay ? '#64748b' : '#090c12');
-    this.scene.background = new THREE.Color(isDay ? '#b9daf8' : '#0c1017');
+    this.scene.background = new THREE.Color(isChmcDay ? '#bce0ff' : isDay ? '#b9daf8' : '#0c1017');
     const dayFog = (this.region === 'everest' || this.region === 'chmc') ? 0.00009 : this.region === 'gorge' ? 0.00014 : 0.00035;
     this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? dayFog : 0.0020);
 
