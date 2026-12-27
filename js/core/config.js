@@ -11,6 +11,7 @@ function cloneDefaultPads() {
   return {
     gorge: { x: 15.0, z: -18.0, heading: 2.55 },
     chmc: { ...DEFAULT_LAUNCH_PADS.chmc },
+    mt_tabor: { ...DEFAULT_LAUNCH_PADS.mt_tabor },
     monument_valley: { ...DEFAULT_LAUNCH_PADS.monument_valley },
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },

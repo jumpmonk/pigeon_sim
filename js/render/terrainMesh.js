@@ -117,6 +117,8 @@ export class TerrainMesh {
       this.satPendingRegion = '';
     }
     this.mesh.visible = true;
+    this.mat.transparent = region === 'mt_tabor';
+    this.mat.opacity = region === 'mt_tabor' ? 0.0 : 1.0;
 
     if (snapX === this.lastSnapX && snapZ === this.lastSnapZ && region === this.lastRegion &&
         satReady === this.lastSatReady && pad.x === this.lastPadX && pad.z === this.lastPadZ) return false;
@@ -153,7 +155,20 @@ export class TerrainMesh {
       } else {
         uv.setXY(i, wx / tileMeters, wz / tileMeters);
         const grid = (Math.abs(wx % 12) < 0.35 || Math.abs(wz % 12) < 0.35) ? 0.022 : 0;
-        if (region === 'mariana_trench') {
+        if (region === 'mt_tabor') {
+          const rx = wx;
+          const rz = wz - 12.0;
+          const inCourt = Math.abs(rx) <= 11.89 && Math.abs(rz) <= 5.49;
+          const onLine = (Math.abs(Math.abs(rx) - 11.89) < 0.14 && Math.abs(rz) <= 5.49) ||
+                         (Math.abs(Math.abs(rz) - 5.49) < 0.14 && Math.abs(rx) <= 11.89) ||
+                         (Math.abs(Math.abs(rz) - 4.115) < 0.12 && Math.abs(rx) <= 11.89) ||
+                         (Math.abs(rx) < 0.12 && Math.abs(rz) <= 5.49) ||
+                         (Math.abs(Math.abs(rx) - 6.40) < 0.12 && Math.abs(rz) <= 4.115) ||
+                         (Math.abs(rz) < 0.10 && Math.abs(rx) <= 6.40);
+          if (onLine) c.setRGB(0.95, 0.96, 0.98);
+          else if (inCourt) c.setRGB(0.18, 0.36, 0.28);
+          else c.setRGB(0.24, 0.30, 0.26);
+        } else if (region === 'mariana_trench') {
           const tone = Math.min(1, Math.max(0, (h - 2) / 28));
           c.setRGB(0.06 + tone * 0.14 + grid * 0.5, 0.13 + tone * 0.22 + grid * 0.6, 0.21 + tone * 0.30 + grid * 0.8);
         } else if (region === 'everest') {

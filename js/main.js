@@ -23,6 +23,7 @@ import { initVrControls } from './ui/vrControls.js';
 const STATIONS = {
   gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
   chmc: { label: 'CHMC, WA', lat: 47.905, lon: -122.1352 },
+  mt_tabor: { label: 'Mt Tabor, Portland OR', lat: 45.5122, lon: -122.5934 },
   monument_valley: { label: 'Monument Valley, UT/AZ', lat: 36.99, lon: -110.10 },
   sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
   everest: { label: 'Hillary Step, Everest', lat: 27.99, lon: 86.92 },

@@ -65,6 +65,9 @@ export class SkyEnvironment {
     this.elapsed = 0;
 
     this.skyMat = createSkyShaderMaterial();
+    this.panoTex = new THREE.TextureLoader().load('./assets/mt_tabor_pano.jpg');
+    this.panoTex.colorSpace = THREE.SRGBColorSpace;
+    this.panoMat = new THREE.MeshBasicMaterial({ map: this.panoTex, side: THREE.BackSide, depthWrite: false, fog: false });
     this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(9000, 64, 48), this.skyMat);
     scene.add(this.skyDome);
 
@@ -102,6 +105,8 @@ export class SkyEnvironment {
 
   setRegion(region, hemiLight, sunLight) {
     this.region = region || 'gorge';
+    this.skyDome.material = this.region === 'mt_tabor' ? this.panoMat : this.skyMat;
+    this.skyDome.rotation.y = this.region === 'mt_tabor' ? Math.PI * 0.5 : 0;
     this.cloudLayer.setRegion(this.region);
     this.setMode(this.mode, hemiLight, sunLight);
   }
@@ -153,11 +158,14 @@ export class SkyEnvironment {
       return;
     }
 
-    u.uZenith.value.set(isDay ? '#1e4fa3' : '#070a10'); u.uUpper.value.set(isDay ? '#3b7dd8' : '#0a0e16');
-    u.uMid.value.set(isDay ? '#6ba8ec' : '#0e1522'); u.uHorizon.value.set(isDay ? '#b9daf8' : '#162030');
+    const isChmcDay = isDay && this.region === 'chmc';
+    u.uZenith.value.set(isChmcDay ? '#5ea8f5' : isDay ? '#1e4fa3' : '#070a10');
+    u.uUpper.value.set(isChmcDay ? '#74b8fa' : isDay ? '#3b7dd8' : '#0a0e16');
+    u.uMid.value.set(isChmcDay ? '#94cbff' : isDay ? '#6ba8ec' : '#0e1522');
+    u.uHorizon.value.set(isChmcDay ? '#bce0ff' : isDay ? '#b9daf8' : '#162030');
     u.uGround.value.set(isDay ? '#64748b' : '#090c12');
-    this.scene.background = new THREE.Color(isDay ? '#b9daf8' : '#0c1017');
-    const dayFog = (this.region === 'everest' || this.region === 'chmc') ? 0.00009 : this.region === 'gorge' ? 0.00014 : 0.00035;
+    this.scene.background = new THREE.Color(isChmcDay ? '#bce0ff' : isDay ? '#b9daf8' : '#0c1017');
+    const dayFog = (this.region === 'everest' || this.region === 'chmc' || this.region === 'mt_tabor') ? 0.00004 : this.region === 'gorge' ? 0.00014 : 0.00035;
     this.scene.fog = new THREE.FogExp2(isDay ? '#c7e2fa' : '#0c1017', isDay ? dayFog : 0.0020);
 
     if (isSpotlight) {
@@ -172,8 +180,8 @@ export class SkyEnvironment {
       hemiLight.color.set(isDay ? '#e0f2fe' : '#8cb4d8'); hemiLight.groundColor.set(isDay ? '#6b5b45' : '#2c241d'); hemiLight.intensity = isDay ? 1.48 : 1.05;
       sunLight.color.set(isDay ? '#fffbeb' : '#fff3e0'); sunLight.intensity = isDay ? 2.75 : 2.0;
     }
-    this.sunSprite.visible = isDay;
-    this.cloudLayer.setVisible(isDay, this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
+    this.sunSprite.visible = isDay && this.region !== 'mt_tabor';
+    this.cloudLayer.setVisible(isDay && this.region !== 'mt_tabor', this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
   }
 
   updateCameraFade(camPos, heliY = null) {

@@ -32,7 +32,7 @@ export const Q = {
   }
 };
 
-const VALID_REGIONS = new Set(['gorge', 'chmc', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench']);
+const VALID_REGIONS = new Set(['gorge', 'chmc', 'mt_tabor', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench']);
 let activeRegion = 'gorge';
 
 const LEGACY_MAP = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };
@@ -72,6 +72,7 @@ function marsHeight(x, z) {
 }
 
 function rawRidgeHeight(x, z = 0) {
+  if (activeRegion === 'mt_tabor') return 12.0;
   if (activeRegion === 'mars_jezero') {
     const demH = isSatelliteRegion(activeRegion) ? sampleSatelliteElevation(activeRegion, x, z) : null;
     const base = marsHeight(x, z);
