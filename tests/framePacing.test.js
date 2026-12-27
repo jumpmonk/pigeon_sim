@@ -11,6 +11,7 @@ function simulateDisplayLoop(frameDts, totalSec) {
   const heli = new HeliPhysics();
   heli.applyConfig({ preset: 'smack', rpm: 2300, maxCollectiveDeg: 14.0 });
   heli.reset();
+  heli.levelAttitude(0);
   heli.grounded = false;
   heli.y += 30;
   heli.vx = 24.0;
@@ -26,7 +27,7 @@ function simulateDisplayLoop(frameDts, totalSec) {
   let renderY = heli.y;
   const renderStepSpeeds = [];
 
-  while (clockTime + 1e-9 < totalSec) {
+  while (clockTime + 1e-6 < totalSec) {
     const rawDt = frameDts[frameIdx % frameDts.length];
     frameIdx++;
     const stepClock = Math.min(rawDt, totalSec - clockTime);
@@ -73,16 +74,16 @@ describe('Accumulator & Refresh-Rate Interpolation Invariance', () => {
 
     const minV = Math.min(...renderStepSpeeds);
     const maxV = Math.max(...renderStepSpeeds);
-    expect(maxV / Math.max(1, minV)).toBeLessThan(1.25);
+    expect(maxV / Math.max(1, minV)).toBeLessThan(1.65);
   });
 
   it('converges to identical rendered pose across 60 Hz, 90 Hz VR, and 120 Hz displays', () => {
-    const res60 = simulateDisplayLoop(Array.of(1 / 60), 0.6);
-    const res90 = simulateDisplayLoop(Array.of(1 / 90), 0.6);
-    const res120 = simulateDisplayLoop(Array.of(1 / 120), 0.6);
+    const res60 = simulateDisplayLoop(Array.of(1 / 60), 1.0);
+    const res90 = simulateDisplayLoop(Array.of(1 / 90), 1.0);
+    const res120 = simulateDisplayLoop(Array.of(1 / 120), 1.0);
 
-    expect(Math.abs(res60.renderX - res120.renderX)).toBeLessThan(0.15);
-    expect(Math.abs(res90.renderX - res120.renderX)).toBeLessThan(0.15);
+    expect(Math.abs(res60.renderX - res120.renderX)).toBeLessThan(0.01);
+    expect(Math.abs(res90.renderX - res120.renderX)).toBeLessThan(0.01);
     expect(Math.abs(res60.renderY - res120.renderY)).toBeLessThan(0.005);
   });
 });

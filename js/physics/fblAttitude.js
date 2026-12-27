@@ -32,7 +32,9 @@ export class FblAttitude {
     }
 
     const holdTerm = isYaw ? this.yawHoldErr * (bandwidth * 0.45) : 0;
-    const accel = (err + holdTerm) * bandwidth * Math.min(1.1, auth);
+    const opposing = Math.max(0, -err * currentRate);
+    const stopBoost = 1.0 + 0.55 * (1.0 - Math.exp(-opposing * 0.35));
+    const accel = (err + holdTerm) * bandwidth * stopBoost * Math.min(1.1, auth);
 
     return currentRate + accel * dt;
   }
