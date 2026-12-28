@@ -32,7 +32,7 @@ function simulateDisplayLoop(frameDts, totalSec) {
     frameIdx++;
     const stepClock = Math.min(rawDt, totalSec - clockTime);
     const frameDt = Math.min(0.05, Math.max(0, stepClock));
-    accumulator = Math.min(FIXED_DT * 8, accumulator + frameDt);
+    accumulator = Math.min(FIXED_DT * 12, accumulator + frameDt);
     clockTime += frameDt;
 
     while (accumulator >= FIXED_DT) {
@@ -78,10 +78,12 @@ describe('Accumulator & Refresh-Rate Interpolation Invariance', () => {
   });
 
   it('converges to identical rendered pose across 60 Hz, 90 Hz VR, and 120 Hz displays', () => {
+    const res30 = simulateDisplayLoop(Array.of(1 / 30), 1.0);
     const res60 = simulateDisplayLoop(Array.of(1 / 60), 1.0);
     const res90 = simulateDisplayLoop(Array.of(1 / 90), 1.0);
     const res120 = simulateDisplayLoop(Array.of(1 / 120), 1.0);
 
+    expect(Math.abs(res30.renderX - res120.renderX)).toBeLessThan(0.02);
     expect(Math.abs(res60.renderX - res120.renderX)).toBeLessThan(0.01);
     expect(Math.abs(res90.renderX - res120.renderX)).toBeLessThan(0.01);
     expect(Math.abs(res60.renderY - res120.renderY)).toBeLessThan(0.005);

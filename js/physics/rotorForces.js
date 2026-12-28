@@ -135,7 +135,7 @@ export class RotorForces {
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
     const ct = (solidity * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
     const nitroPowerBoost = heli.heliModel === 'pro700_nitro' ? 1.265 : 1.0;
-    const thrustMult = (heli.hold ? 0.72 : 0.85) * nitroPowerBoost;
+    const thrustMult = (heli.hold ? 0.64 : 0.85) * nitroPowerBoost;
     const steadyThrustN =
       0.5 * ENV.RHO * diskArea * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
 
@@ -188,19 +188,19 @@ export class RotorForces {
       : 0;
 
     const diskCatchSpeed = Math.abs(vAxial);
-    const lowPitchGate = Math.max(0, 1.0 - Math.max(0, absPitchDeg - 3.5) / 5.5);
+    const lowPitchGate = Math.max(0, 1.0 - Math.max(0, absPitchDeg - 3.0) / 4.5);
     const flareInflowRatio = diskCatchSpeed / vBlade75;
     const advanceRatio = edgewiseSpeed / vTip;
-    const flareSurgeTorque = diskCatchSpeed > 2.0 && lowPitchGate > 0
-      ? qRotor * flareInflowRatio * (0.029 + advanceRatio * 0.247) * lowPitchGate * auto.flareGain
+    const flareSurgeTorque = diskCatchSpeed > 2.2 && edgewiseSpeed > 3.5 && lowPitchGate > 0
+      ? qRotor * flareInflowRatio * (advanceRatio * 0.235) * lowPitchGate * auto.flareGain
       : 0;
 
-    const profileTorque = qRotor * (HELI_700.CD0 * 0.160) * auto.dragScale;
-    const inducedTorque = qRotor * (Math.sin(pitchRad) ** 2) * 0.718 * auto.dragScale;
-    const stallTorque = (stallExcessDeg * stallExcessDeg * 1.55) * auto.dragScale * rpmSq;
+    const profileTorque = qRotor * (HELI_700.CD0 * 0.265) * auto.dragScale;
+    const inducedTorque = qRotor * (Math.sin(pitchRad) ** 2) * 0.78 * auto.dragScale;
+    const stallTorque = (stallExcessDeg * stallExcessDeg * 1.65) * auto.dragScale * rpmSq;
     const tumbleRate = Math.hypot(heli.wx, heli.wz);
-    const cyclicTorque = tumbleRate * (0.34 + Math.abs(cmd.col) * 0.78) * rpmSq;
-    const frictionTorque = heli.rpm > 20 ? 0.44 * auto.dragScale : 0;
+    const cyclicTorque = tumbleRate * (0.38 + Math.abs(cmd.col) * 0.85) * rpmSq;
+    const frictionTorque = heli.rpm > 20 ? 0.78 * auto.dragScale : 0;
 
     const rawRotorTorqueNm =
       (bemtDriveTorque + flareSurgeTorque) -

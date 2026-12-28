@@ -10,6 +10,7 @@ export class Mode2Input {
     this.sticks = { col: 0, yaw: 0, pitch: 0, roll: 0 };
     this.calibratingAll = false;
     this.prevHoldState = '';
+    this.lastHoldSlot = -1;
     this.bankIndex = -1;
     this.opt1Slot = -1;
     this.lastPadIndex = -1;
@@ -127,7 +128,14 @@ export class Mode2Input {
       this.sticks.pitch = this.normalizeAxis(rPitch, this.cfg.pitchPeak, dz) * (this.cfg.pitchInv ? -1 : 1);
       this.sticks.roll = this.normalizeAxis(rRoll, this.cfg.rollPeak, dz) * (this.cfg.rollInv ? -1 : 1);
 
-      const hSlot = evaluateHoldSlot(pad, this.cfg);
+      const has3PosHold = Array.isArray(this.cfg.holdStates) && this.cfg.holdStates.some(Boolean);
+      let hSlot = evaluateHoldSlot(pad, this.cfg);
+      if (hSlot >= 0) {
+        this.lastHoldSlot = hSlot;
+      } else if (has3PosHold && this.lastHoldSlot >= 0) {
+        // Latch previous detent across transient break-before-make ELRS Bluetooth switch transitions
+        hSlot = this.lastHoldSlot;
+      }
       let holdActive = false;
       let bailoutReady = false;
       if (hSlot >= 0) {
