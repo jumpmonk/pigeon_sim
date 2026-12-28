@@ -72,11 +72,11 @@ function buildVisualTimelineCard({ titleText, seg, renderChartFn, item, onJump3D
     const idx = Math.max(0, Math.min(seg.slice.length - 1, Math.round(curRel * (seg.slice.length - 1))));
     const frame = seg.slice[idx];
     renderAutoHeliFrame(heliCanvas, frame, modelStyle);
-    renderChartFn(chartCanvas, seg, (frac) => { stopAnim(); onJump3D(frac, true); }, curRel, (hRel) => { stopAnim(); updateVisuals(hRel); });
+    renderChartFn(chartCanvas, seg, (relFrac) => { stopAnim(); onJump3D(relFrac, true, seg); }, curRel, (hRel) => { stopAnim(); updateVisuals(hRel); });
     renderAutoDiscFrame(discCanvas, frame);
   };
 
-  jumpBtn.onclick = () => { stopAnim(); onJump3D(seg.startFrac, false); };
+  jumpBtn.onclick = () => { stopAnim(); onJump3D(0, false, seg); };
   playBtn.onclick = () => {
     if (animRaf) { stopAnim(); return; }
     if (curRel >= 0.99) curRel = 0;
@@ -114,6 +114,7 @@ export function renderFlightTab(container, item, onJump3D) {
     durSec,
     startFrac: 0,
     startIdx: 0,
+    endIdx: frames.length - 1,
     totalFrames: frames.length,
     slice: frames
   };

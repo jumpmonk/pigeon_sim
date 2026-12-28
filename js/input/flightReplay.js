@@ -7,19 +7,26 @@ export class FlightReplay {
     this.title = '';
     this.active = false;
     this.paused = false;
-    this.loop = true;
+    this.loop = false;
+    this.rangeStart = 0;
+    this.rangeEnd = 0;
     this.cursor = 0;
     this.speed = 1.0;
     this.stepAccum = 0;
   }
 
-  loadPayload(payload, title = 'Flight Replay') {
+  loadPayload(payload, title = 'Flight Replay', range = null) {
     const list = Array.isArray(payload?.frames) ? payload.frames : [];
     if (list.length < 2) throw new Error('Recording has fewer than 2 frames');
     this.frames = list;
     this.meta = payload.meta || {};
     this.title = title;
-    this.cursor = 0;
+    const maxIdx = list.length - 1;
+    const sIdx = Math.max(0, Math.min(maxIdx - 1, Number(range?.startIdx) || 0));
+    const eIdx = range?.endIdx !== undefined ? Math.max(sIdx + 1, Math.min(maxIdx, Number(range.endIdx))) : maxIdx;
+    this.rangeStart = sIdx;
+    this.rangeEnd = eIdx;
+    this.cursor = sIdx;
     this.stepAccum = 0;
     this.active = true;
     this.paused = false;
@@ -28,6 +35,10 @@ export class FlightReplay {
 
   togglePause() {
     if (!this.active) return false;
+    if (this.paused && this.cursor >= this.rangeEnd) {
+      this.cursor = this.rangeStart;
+      this.stepAccum = 0;
+    }
     this.paused = !this.paused;
     return this.paused;
   }
@@ -36,21 +47,25 @@ export class FlightReplay {
     if (!this.active || this.frames.length === 0) return;
     const clamped = Math.max(0, Math.min(1, Number(frac) || 0));
     this.stepAccum = 0;
-    this.cursor = Math.min(this.frames.length - 1, Math.round(clamped * (this.frames.length - 1)));
+    const span = Math.max(1, this.rangeEnd - this.rangeStart);
+    this.cursor = Math.min(this.rangeEnd, this.rangeStart + Math.round(clamped * span));
     if (heli) this.applyFrame(heli, this.frames[this.cursor]);
   }
 
   getProgress() {
     if (!this.active || this.frames.length < 2) return { frac: 0, currentSec: 0, totalSec: 0 };
     const dt = Number(this.meta?.fixedDt) || (1 / 240);
+    const first = this.frames[this.rangeStart];
     const cur = this.frames[this.cursor];
-    const last = this.frames[this.frames.length - 1];
-    const currentSec = typeof cur?.t === 'number' ? cur.t : this.cursor * dt;
-    const totalSec = typeof last?.t === 'number' ? last.t : (this.frames.length - 1) * dt;
+    const last = this.frames[this.rangeEnd];
+    const startSec = typeof first?.t === 'number' ? first.t : this.rangeStart * dt;
+    const rawCurSec = typeof cur?.t === 'number' ? cur.t : this.cursor * dt;
+    const rawEndSec = typeof last?.t === 'number' ? last.t : this.rangeEnd * dt;
+    const span = Math.max(1, this.rangeEnd - this.rangeStart);
     return {
-      frac: this.cursor / (this.frames.length - 1),
-      currentSec,
-      totalSec
+      frac: Math.max(0, Math.min(1, (this.cursor - this.rangeStart) / span)),
+      currentSec: Math.max(0, rawCurSec - startSec),
+      totalSec: Math.max(0.1, rawEndSec - startSec)
     };
   }
 
@@ -118,13 +133,10 @@ export class FlightReplay {
       while (this.stepAccum >= 1.0) {
         this.stepAccum -= 1.0;
         this.cursor += 1;
-        if (this.cursor >= this.frames.length) {
-          if (this.loop) this.cursor = 0;
-          else {
-            this.cursor = this.frames.length - 1;
-            this.paused = true;
-            break;
-          }
+        if (this.cursor >= this.rangeEnd) {
+          this.cursor = this.rangeEnd;
+          this.paused = true;
+          break;
         }
       }
     }

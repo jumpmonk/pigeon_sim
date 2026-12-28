@@ -123,8 +123,8 @@ export function renderAutoChart(canvas, autoSeg, onSeekFrac, cursorRel = null, o
     canvas.onclick = (e) => {
       const rect = canvas.getBoundingClientRect();
       const relX = Math.max(0, Math.min(1, ((e.clientX - rect.left) * (w / rect.width) - padL) / plotW));
-      const frameIdx = autoSeg.startIdx + Math.round(relX * (slice.length - 1));
-      onSeekFrac(frameIdx / Math.max(1, autoSeg.totalFrames - 1));
+      const frameIdx = Math.round(relX * 10000);
+      onSeekFrac(frameIdx / 10000);
     };
   }
 }

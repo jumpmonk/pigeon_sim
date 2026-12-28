@@ -86,7 +86,8 @@ function measureSegmentMetrics(seg, index, frames, dt) {
     bestGain: Math.round(bestGain),
     invPct, notes, slice,
     totalFrames: frames.length,
-    startIdx: seg.startIdx
+    startIdx: seg.startIdx,
+    endIdx: seg.endIdx
   };
 }
 

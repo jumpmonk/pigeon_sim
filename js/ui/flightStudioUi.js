@@ -14,6 +14,8 @@ export class FlightStudioUi {
     this.library = new FlightLibrary();
     this.replay = new FlightReplay();
     this.pendingPayload = null;
+    this.activeRecord = null;
+    this.lastAnalysisTab = 'Flight';
     this.isScrubbing = false;
 
     this.bindElements();
@@ -40,6 +42,7 @@ export class FlightStudioUi {
     this.titleLabel = document.getElementById('replayTitleLabel');
     this.playPauseBtn = document.getElementById('replayPlayPauseBtn');
     this.stopBtn = document.getElementById('replayStopBtn');
+    this.analyzeBtn = document.getElementById('replayAnalyzeBtn');
     this.speedSel = document.getElementById('replaySpeedSel');
     this.scrub = document.getElementById('replayScrub');
     this.timeLabel = document.getElementById('replayTimeLabel');
@@ -49,7 +52,7 @@ export class FlightStudioUi {
     this.recorder.onStopPayload = (payload) => this.openSaveDialog(payload);
 
     this.recBtn?.addEventListener('click', () => {
-      if (this.replay.active) { this.replay.stop(); this.syncUi(); }
+      if (this.replay.active) { this.replay.stop(); this.syncUi(); this.onResetFlight?.(); }
       this.recorder.toggle(this.heli, this.cfg);
       this.syncUi();
     });
@@ -103,6 +106,16 @@ export class FlightStudioUi {
     this.playPauseBtn?.addEventListener('click', () => { this.replay.togglePause(); this.syncUi(); });
     this.speedSel?.addEventListener('change', () => { this.replay.speed = Number(this.speedSel.value) || 1.0; });
     this.stopBtn?.addEventListener('click', () => { this.replay.stop(); this.syncUi(); this.onResetFlight?.(); });
+    this.analyzeBtn?.addEventListener('click', async () => {
+      const targetRec = this.activeRecord || (this.replay.active ? { name: this.replay.title || 'Replay', model: this.replay.meta?.model || this.cfg.heliModel, payload: { meta: this.replay.meta, frames: this.replay.frames } } : null);
+      if (!targetRec) return;
+      this.activeRecord = targetRec;
+      this.replay.paused = true;
+      this.syncUi();
+      if (typeof this.library.loadPayload === 'function') await this.library.loadPayload(targetRec);
+      if (this.libModal) this.libModal.style.display = 'flex';
+      this.showAnalysis(targetRec, this.lastAnalysisTab || 'Flight');
+    });
     this.scrub?.addEventListener('pointerdown', () => { this.isScrubbing = true; });
     this.scrub?.addEventListener('input', () => {
       if (!this.replay.active) return;
@@ -127,11 +140,13 @@ export class FlightStudioUi {
     if (this.saveModal) this.saveModal.style.display = 'flex';
   }
 
-  startReplayRecord(rec) {
+  startReplayRecord(rec, sourceTab = 'Flight', range = null) {
+    this.activeRecord = rec;
+    this.lastAnalysisTab = sourceTab;
     if (this.recorder.active) this.recorder.stop(this.heli);
     this.onStartReplay?.();
     if (rec.model && rec.model !== this.cfg.heliModel) this.onSelectModel?.(rec.model);
-    const count = this.replay.loadPayload(rec.payload, rec.name);
+    const count = this.replay.loadPayload(rec.payload, range ? rec.name + " - " + range.label : rec.name, range);
     this.replay.speed = Number(this.speedSel?.value) || 1.0;
     this.heli.statusMsg = 'Replaying "' + rec.name + '" (' + count + ' steps)';
     this.syncUi();
@@ -192,6 +207,8 @@ export class FlightStudioUi {
 
   showAnalysis(item, activeTab = 'Flight') {
     if (!this.libList) return;
+    this.activeRecord = item;
+    this.lastAnalysisTab = activeTab;
     this.libList.innerHTML = '';
 
     const topBar = document.createElement('div');
@@ -219,9 +236,9 @@ export class FlightStudioUi {
 
     this.libList.append(topBar);
 
-    const onJump3D = (frac, paused) => {
+    const onJump3D = (frac, paused, seg = null) => {
       if (this.libModal) this.libModal.style.display = 'none';
-      this.startReplayRecord(item);
+      this.startReplayRecord(item, activeTab, seg && seg.index ? { startIdx: seg.startIdx, endIdx: seg.endIdx, label: "Auto #" + seg.index } : null);
       this.replay.paused = paused;
       this.replay.seekFraction(frac, this.heli);
       this.syncUi();

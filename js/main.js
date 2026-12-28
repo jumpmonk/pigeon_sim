@@ -214,7 +214,7 @@ function resetFlight(exactAlign = false) {
   heli.targetRpm = cfg.rpm;
   heli.rpm = heli.targetRpm;
   if (typeof input !== "undefined") {
-    input.syncHoldBaselineOnly?.();
+    input.syncSwitchesNow?.(); if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; }
     if (input.syncBankSwitchNow?.()) {
       heli.targetRpm = cfg.rpm;
       heli.rpm = heli.targetRpm;

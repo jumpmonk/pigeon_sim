@@ -15,7 +15,7 @@ export const HELI_700 = {
   CD0: 0.011,
   STALL_DEG_POS: 15.8,
   STALL_DEG_NEG: 14.5,
-  ROTOR_INERTIA: 0.155,// Real 715mm carbon blades (~210g each) + hub/tail drivetrain (kg*m^2)
+  ROTOR_INERTIA: 0.163,// Real 715mm carbon blades (~210g each) + hub/tail drivetrain (kg*m^2)
   NOMINAL_RPM: 2050,
   MAX_COLLECTIVE_DEG: 15.0,
   MAX_CYCLIC_FLAP_DEG: 4.5,
