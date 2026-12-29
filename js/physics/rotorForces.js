@@ -36,7 +36,9 @@ export class RotorForces {
     const contourHug = Math.exp(-heli.agl / 26);
 
     stepThermals(dt, localWindMph);
-    const thermalUpdraft = windMph > 0.5 ? sampleThermalUpdraft(heli.x, heli.z, heli.agl) : 0;
+    const rawThermal = (windMph > 0.5 || !heli.isHeliModel) ? sampleThermalUpdraft(heli.x, heli.z, heli.agl) : 0;
+    const ceilingCap = Math.max(0, Math.min(1, (340 - heli.agl) / 90));
+    const thermalUpdraft = !heli.isHeliModel ? Math.tanh(rawThermal / 5.5) * 4.6 * ceilingCap : rawThermal;
     const slopeZ = typeof heli.terrainSlopeZ === 'number' ? heli.terrainSlopeZ : 0;
     const ridgeUpdraft = -(windVx * slope + windVz * slopeZ) * contourHug * 0.95;
 
@@ -54,28 +56,53 @@ export class RotorForces {
 
     const qDyn = 0.5 * ENV.RHO * airspeed;
 
-    // Creature gliding aerodynamics on Throttle Hold (birds/dragonfly/dolphin soar instead of autorotating)
-    if (!heli.isHeliModel && heli.hold && !heli.grounded) {
+    // Creature gliding & thermal soaring aerodynamics (strictly !heli.isHeliModel)
+    if (!heli.isHeliModel && !heli.grounded) {
       const noseWorld = Q.rotateVec(heli.q, Array.of(1, 0, 0));
       const fwdAirspeed = Math.max(0, relVx * noseWorld[0] + relVy * noseWorld[1] + relVz * noseWorld[2]);
-      const effectiveSpeed = Math.max(fwdAirspeed, airspeed * 0.65);
+      const effectiveSpeed = Math.max(fwdAirspeed, airspeed * 0.72);
       const speedNorm = Math.min(1.35, effectiveSpeed / 11.5);
-      const trimLift = 1.0 + cmd.col * 0.28 + cmd.pitch * 0.22;
-      const glideLiftN = HELI_700.MASS * ENV.G * (0.84 + 0.24 * speedNorm) * Math.max(0.45, trimLift);
-      const glideDragCoeff = 0.08 + Math.max(0, cmd.pitch) * 0.14;
-      const glideForceBody = Array.of(
-        -vPlaneX * (0.35 + glideDragCoeff * airspeed) - qDyn * HELI_700.DRAG_AREA_X * vBody[0],
-        glideLiftN - vAxial * 3.8 - qDyn * (HELI_700.DRAG_AREA_Y * 0.45) * vBody[1],
-        -vPlaneZ * (1.2 + glideDragCoeff * airspeed) - qDyn * HELI_700.DRAG_AREA_Z * vBody[2]
-      );
-      const glideWorld = Q.rotateVec(heli.q, glideForceBody);
-      return {
-        localWindMph,
-        airspeed,
-        forceWorld: glideWorld,
-        netAutoRpmRate: 0,
-        verticalLiftAccel: glideWorld[1] / HELI_700.MASS
-      };
+
+      // Birds glide & soar naturally when Throttle Hold is active OR when collective is relaxed in forward flight
+      const glideStickGate = cmd.col <= 0.12 && cmd.col >= -0.25
+        ? Math.min(1.0, Math.max(0, (0.12 - cmd.col) / 0.14) * Math.min(1.0, (cmd.col + 0.25) / 0.12))
+        : 0;
+      const forwardGlideEngage = glideStickGate * Math.max(0, Math.min(1, (effectiveSpeed - 3.5) / 4.5));
+      const thermalEngage = thermalUpdraft > 0.4 && cmd.col >= -0.22
+        ? Math.min(1.0, (thermalUpdraft - 0.4) / 2.2)
+        : 0;
+      const soarBlend = heli.hold ? 1.0 : Math.max(forwardGlideEngage, thermalEngage);
+
+      if (soarBlend > 0.01) {
+        const trimLift = 1.0 + cmd.col * (heli.hold ? 0.28 : 0.45) + cmd.pitch * 0.22;
+        // Realistic ~14:1 raptor glide ratio (~ -0.65 m/s sink in still air at cruise)
+        const baseGlideLiftN = HELI_700.MASS * ENV.G * (0.765 + 0.145 * speedNorm) * Math.max(0.45, trimLift);
+        const updraftCurve = Math.tanh(Math.max(0, thermalUpdraft) / 6.5);
+        const wingSoarBoostN = 0;
+        const totalSoarLiftN = baseGlideLiftN + wingSoarBoostN;
+
+        const wingDamping = 14.0;
+        const glideDragCoeff = 0.068 + Math.max(0, cmd.pitch) * 0.14;
+        const glideForceBody = Array.of(
+          -vPlaneX * (0.30 + glideDragCoeff * airspeed) - qDyn * HELI_700.DRAG_AREA_X * vBody[0],
+          totalSoarLiftN - vAxial * wingDamping - qDyn * (HELI_700.DRAG_AREA_Y * 0.40) * vBody[1],
+          -vPlaneZ * (1.1 + glideDragCoeff * airspeed) - qDyn * HELI_700.DRAG_AREA_Z * vBody[2]
+        );
+        const glideWorld = Q.rotateVec(heli.q, glideForceBody);
+        if (heli.hold || soarBlend >= 0.96) {
+          return {
+            localWindMph,
+            airspeed,
+            forceWorld: glideWorld,
+            netAutoRpmRate: 0,
+            verticalLiftAccel: glideWorld[1] / HELI_700.MASS
+          };
+        }
+        heli._thermalSoarBlend = soarBlend;
+        heli._thermalGlideWorld = glideWorld;
+      } else {
+        heli._thermalSoarBlend = 0;
+      }
     }
 
     // 3. Rotor tip speed & strictly symmetric induced inflow (zero sign/lag traps)
@@ -208,6 +235,14 @@ export class RotorForces {
 
     this.autoTorqueNm += (rawRotorTorqueNm - this.autoTorqueNm) * Math.min(1, dt * 14);
     const netAutoRpmRate = ((this.autoTorqueNm / (is580 ? 0.088 : HELI_700.ROTOR_INERTIA)) * 60) / (2 * Math.PI);
+
+    if (!heli.isHeliModel && heli._thermalSoarBlend > 0.01 && heli._thermalGlideWorld) {
+      const b = heli._thermalSoarBlend;
+      forceWorld[0] = forceWorld[0] * (1 - b) + heli._thermalGlideWorld[0] * b;
+      forceWorld[1] = forceWorld[1] * (1 - b) + heli._thermalGlideWorld[1] * b;
+      forceWorld[2] = forceWorld[2] * (1 - b) + heli._thermalGlideWorld[2] * b;
+      heli._thermalSoarBlend = 0;
+    }
 
     return {
       localWindMph,
