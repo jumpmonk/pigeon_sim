@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { terrainHeight } from '../core/math.js';
 import { BLADE_COUNT, ZONE, createGrassBladeTexture, buildCurvedBladeGeometry } from './chmcGrassAssets.js';
 import { ChmcGrassClippings } from './chmcGrassClippings.js';
-import { ChmcBlackberryBushes } from './chmcBlackberryBushes.js';
 import { ChmcHorizon } from './chmcHorizon.js';
 
 export class ChmcTallGrass {
@@ -19,7 +18,6 @@ export class ChmcTallGrass {
 
     this.initTallGrass();
     this.clippings = new ChmcGrassClippings(this.group);
-    this.bushes = new ChmcBlackberryBushes(this.group);
     this.horizon = new ChmcHorizon(this.group);
     this.seededHeights = false;
     this.cutScanAccum = 0;
@@ -108,8 +106,9 @@ export class ChmcTallGrass {
 
     const mat = new THREE.MeshStandardMaterial({
       map: createGrassBladeTexture(),
-      alphaTest: 0.32,
-      roughness: 0.80,
+      alphaTest: 0.12,
+      alphaToCoverage: true,
+      roughness: 0.88,
       metalness: 0.02,
       side: THREE.DoubleSide
     });
@@ -120,10 +119,15 @@ export class ChmcTallGrass {
       shader.uniforms.uHeliPos = this.uHeliPos;
       shader.uniforms.uWashPower = this.uWashPower;
 
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vBladeH;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat rootAo = mix(0.36, 1.0, smoothstep(0.0, 0.42, vBladeH));\nfloat tipGlow = pow(clamp(vBladeH, 0.0, 1.0), 2.0) * 0.22;\ndiffuseColor.rgb = diffuseColor.rgb * rootAo + vec3(0.18, 0.15, 0.06) * tipGlow;');
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute float aCut;\nattribute float aPhase;\nuniform float uTime;\nuniform float uWind;\nuniform vec3 uHeliPos;\nuniform float uWashPower;`)
+        .replace('#include <common>', `#include <common>\nattribute float aCut;\nattribute float aPhase;
+varying float vBladeH;\nuniform float uTime;\nuniform float uWind;\nuniform vec3 uHeliPos;\nuniform float uWashPower;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-           float hFrac = position.y;
+           float hFrac = position.y < 0.025 ? 0.0 : clamp(position.y, 0.0, 1.0);
+           vBladeH = hFrac;
            transformed.y *= aCut;
            float bend = hFrac * hFrac;
            vec4 instOrigin = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -165,7 +169,6 @@ export class ChmcTallGrass {
     }
     this.bladeMesh.instanceMatrix.needsUpdate = true;
     this.clippings.seedHeights();
-    this.bushes.seedHeights();
     this.horizon.seedHeights();
     this.seededHeights = true;
   }
@@ -207,6 +210,7 @@ export class ChmcTallGrass {
       const localGround = terrainHeight(heli.x, heli.z);
       const diskH = heli.y - localGround;
       if (diskH > 0.05 && diskH < 4.5) {
+        const discReachH = diskH - 0.22;
         let cutDirty = false;
         let freshSpawned = 0;
         for (let i = 0; i < BLADE_COUNT; i++) {
@@ -215,7 +219,7 @@ export class ChmcTallGrass {
           const dz = b.z - heli.z;
           if (dx * dx + dz * dz < 1.15) {
             const tipH = b.baseHeight * b.cut;
-            if (diskH < tipH + 0.15) cutHits++;
+            if (discReachH < tipH + 0.35) cutHits++;
             if (b.cut <= 0.24) continue;
             if (diskH < tipH) {
               const targetCut = Math.max(0.22, diskH / b.baseHeight);
@@ -224,7 +228,6 @@ export class ChmcTallGrass {
                 b.cut = nextCut;
                 this.cutArray[i] = nextCut;
                 cutDirty = true;
-                cutHits++;
                 if (freshSpawned < 22 && Math.random() < 0.80) {
                   this.clippings.spawnCuttings(b.x, heli.y + 0.05, b.z, heli.vx || 0, heli.vz || 0, 2);
                   freshSpawned += 2;
@@ -237,8 +240,9 @@ export class ChmcTallGrass {
       }
     }
 
-    const targetCutSound = Math.min(1, cutHits / 4) * Math.min(1.2, rpmNorm);
-    heli.grassCutIntensity = (heli.grassCutIntensity || 0) + (targetCutSound - (heli.grassCutIntensity || 0)) * (1 - Math.exp(-safeDt * 22.0));
+    if (this.cutScanAccum === 0) this.lastCutSound = Math.min(1, cutHits / 3) * Math.min(1.2, rpmNorm);
+    const targetCutSound = (inZone && !heli.crashed && heli.rpm > 850) ? (this.lastCutSound || 0) : 0;
+    heli.grassCutIntensity = (heli.grassCutIntensity || 0) + (targetCutSound - (heli.grassCutIntensity || 0)) * (1 - Math.exp(-safeDt * (targetCutSound > (heli.grassCutIntensity || 0) ? 28.0 : 8.5)));
     if (heli.z < -28 || this.clippings.hasActiveAirborne) this.clippings.update(safeDt, heli, washPower, wx, wy, wz);
   }
 }

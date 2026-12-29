@@ -223,9 +223,9 @@ export class RotorSynth {
     setSmooth(this.chopCore.gain, baseAmp, now, 0.03);
     setSmooth(this.chopDepth.gain, baseAmp * (0.58 + load * 0.40), now, 0.03);
     const grassCut = Math.max(0, Math.min(1, Number(heli.grassCutIntensity) || 0));
-    const swishChop = 0.68 + 0.32 * Math.sin(now * bpf * Math.PI * 2);
+    const swishChop = 0.85 + 0.15 * Math.sin(nowMs * 0.055);
     setSmooth(this.grassFilter.frequency, (1950 + rpmNorm * 850 + grassCut * 550) * doppler, now, 0.025);
-    setSmooth(this.grassGain.gain, grassCut * 0.425 * swishChop, now, 0.02);
+    setSmooth(this.grassGain.gain, grassCut * 0.65 * swishChop, now, 0.02);
 
     setSmooth(this.bus.gain, Math.min(0.88, 0.56 * distAtten), now, 0.03);
   }

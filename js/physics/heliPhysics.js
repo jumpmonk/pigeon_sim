@@ -6,7 +6,6 @@ import { FblAttitude } from './fblAttitude.js';
 import { RotorForces } from './rotorForces.js';
 import { computeGroundClearance, alignHeliToGround, resolveGroundTouchdown, checkRotorGroundStrikes } from './groundContact.js';
 import { stepRadioBench } from './radioBench.js';
-import { checkChmcBlackberryCollision } from './chmcObstacles.js';
 
 export const NOMINAL_RPM = HELI_700.NOMINAL_RPM;
 export const MAX_COLLECTIVE_DEG = HELI_700.MAX_COLLECTIVE_DEG;
@@ -202,7 +201,6 @@ export class HeliPhysics {
 
     if (this.tailStrikeGrace > 0) this.tailStrikeGrace = Math.max(0, this.tailStrikeGrace - dt);
     if (checkRotorGroundStrikes(this)) return;
-    if (checkChmcBlackberryCollision(this)) return;
     if (this.tailStrikeJustHit) return;
 
     const pdx = this.x - this.pilotPos.x;
