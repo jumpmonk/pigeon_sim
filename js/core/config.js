@@ -1,6 +1,6 @@
 import { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues } from './presets.js';
 import { getMobileDefaultOverrides } from './mobileDefaults.js';
-import { ensureRadioProfiles } from './radioProfiles.js';
+import { ensureRadioProfiles, applyRadioProfile } from './radioProfiles.js';
 
 export { DEFAULT_LAUNCH_PADS, PRESETS, getPresetValues };
 
@@ -52,6 +52,7 @@ export function loadConfig() {
     const merged = { ...DEFAULT_CONFIG, ...mobileOverrides, ...parsed, launchPads: cloneDefaultPads() };
     if (PRESETS[merged.preset]) Object.assign(merged, getPresetValues(merged.preset));
     ensureRadioProfiles(merged);
+    applyRadioProfile(merged, merged.activeRadioProfileId);
     return merged;
   } catch (_) {
     const fallback = { ...DEFAULT_CONFIG, ...mobileOverrides, launchPads: cloneDefaultPads() }; ensureRadioProfiles(fallback); return fallback;
@@ -67,6 +68,10 @@ export function resetConfig(currentCfg = null) {
   if (currentCfg) PRESERVED_KEYS.forEach((k) => { if (currentCfg[k] !== undefined) preserved[k] = currentCfg[k]; });
   const presetValues = getPresetValues('smack');
   const next = { ...DEFAULT_CONFIG, ...getMobileDefaultOverrides(), ...presetValues, launchPads: cloneDefaultPads(), ...preserved };
+  ensureRadioProfiles(next);
+  applyRadioProfile(next, next.activeRadioProfileId);
+  ensureRadioProfiles(next);
+  applyRadioProfile(next, next.activeRadioProfileId);
   saveConfig(next);
   return next;
 }
