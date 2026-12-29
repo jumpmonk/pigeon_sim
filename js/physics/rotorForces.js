@@ -77,9 +77,7 @@ export class RotorForces {
         const trimLift = 1.0 + cmd.col * (heli.hold ? 0.28 : 0.45) + cmd.pitch * 0.22;
         // Realistic ~14:1 raptor glide ratio (~ -0.65 m/s sink in still air at cruise)
         const baseGlideLiftN = HELI_700.MASS * ENV.G * (0.765 + 0.145 * speedNorm) * Math.max(0.45, trimLift);
-        const updraftCurve = Math.tanh(Math.max(0, thermalUpdraft) / 6.5);
-        const wingSoarBoostN = 0;
-        const totalSoarLiftN = baseGlideLiftN + wingSoarBoostN;
+        const totalSoarLiftN = baseGlideLiftN;
 
         const wingDamping = 14.0;
         const glideDragCoeff = 0.068 + Math.max(0, cmd.pitch) * 0.14;
