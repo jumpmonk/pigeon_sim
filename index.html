@@ -49,13 +49,24 @@
     <div class="toolbar">
       <label for="modelSel" class="badge">Model</label>
       <select id="modelSel" title="Airframe Model">
-        <option value="pro700">Q700</option>
-        <option value="pro700_nitro">Q700 Nitro</option>
-        <option value="pro580">Q580</option>
-        <option value="pigeon">Rock Pigeon</option>
-        <option value="pigeon_pair">Rock Pigeon (Pair)</option><option value="pigeon_flock">Rock Pigeon (Flock)</option>
-        <option value="osprey">Osprey</option>
-        <option value="osprey_swifts">Osprey + Swifts</option><option value="harpy">Harpy Eagle</option><option value="barn_owl">Barn Owl</option><option value="dolphin">Dolphin</option>
+        <optgroup label="Helis">
+          <option value="pro700">Q700</option>
+          <option value="pro700_nitro">Q700 Nitro</option>
+          <option value="pro580">Q580</option>
+          <option value="pro580_nitro">Q580 Nitro</option>
+        </optgroup>
+        <optgroup label="Birds">
+          <option value="pigeon">Rock Pigeon</option>
+          <option value="pigeon_pair">Rock Pigeon (Pair)</option>
+          <option value="pigeon_flock">Rock Pigeon (Flock)</option>
+          <option value="osprey">Osprey</option>
+          <option value="osprey_swifts">Osprey + Swifts</option>
+          <option value="harpy">Harpy Eagle</option>
+          <option value="barn_owl">Barn Owl</option>
+        </optgroup>
+        <optgroup label="Aquatic">
+          <option value="dolphin">Dolphin</option>
+        </optgroup>
       </select>
       <label for="regionSel" class="badge">Site</label>
       <select id="regionSel" title="Flying Field">

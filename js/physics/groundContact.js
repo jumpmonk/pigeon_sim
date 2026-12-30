@@ -28,25 +28,29 @@ const TAIL_STRIKE_POINTS = Array.of(
 );
 
 export function computeGroundClearance(heli) {
-  let maxPen = 0.16;
+  const sc = heli.heliModel === "qs1" ? 0.36 : 1.0;
+  let maxPen = 0.16 * sc;
   const baseGround = terrainHeight(heli.x, heli.z);
   for (let i = 0; i < HULL_POINTS.length; i++) {
-    const w = Q.rotateVec(heli.q, HULL_POINTS[i]);
+    const pt = HULL_POINTS[i];
+    const w = Q.rotateVec(heli.q, Array.of(pt[0] * sc, pt[1] * sc, pt[2] * sc));
     const localGround = terrainHeight(heli.x + w[0], heli.z + w[2]);
     const offset = localGround - w[1] - baseGround;
     if (offset > maxPen) maxPen = offset;
   }
-  return maxPen + 0.015;
+  return maxPen + 0.015 * sc;
 }
 
 export function checkRotorGroundStrikes(heli) {
   heli.tailStrikeJustHit = false;
   if (!heli.isHeliModel || heli.crashed || heli.rpm <= 120) return false;
 
+  const strikeSc = heli.heliModel === "qs1" ? 0.36 : 1.0;
   if (!heli.tailStrike) {
     let maxTailPen = 0;
     for (let i = 0; i < TAIL_STRIKE_POINTS.length; i++) {
-      const w = Q.rotateVec(heli.q, TAIL_STRIKE_POINTS[i]);
+      const tp = TAIL_STRIKE_POINTS[i];
+      const w = Q.rotateVec(heli.q, Array.of(tp[0] * strikeSc, tp[1] * strikeSc, tp[2] * strikeSc));
       const localGround = terrainHeight(heli.x + w[0], heli.z + w[2]);
       const pen = localGround - (heli.y + w[1]);
       if (pen > maxTailPen) maxTailPen = pen;
@@ -68,7 +72,8 @@ export function checkRotorGroundStrikes(heli) {
   if ((heli.tailStrikeGrace || 0) > 0) return false;
 
   for (let i = 0; i < MAIN_ROTOR_POINTS.length; i++) {
-    const w = Q.rotateVec(heli.q, MAIN_ROTOR_POINTS[i]);
+    const mp = MAIN_ROTOR_POINTS[i];
+    const w = Q.rotateVec(heli.q, Array.of(mp[0] * strikeSc, mp[1] * strikeSc, mp[2] * strikeSc));
     const localGround = terrainHeight(heli.x + w[0], heli.z + w[2]);
     if (heli.y + w[1] <= localGround) {
       heli.crashed = true;

@@ -2,6 +2,8 @@ const MODEL_LABELS = {
   pro700: 'Q700',
   pro700_nitro: 'Q700 Nitro',
   pro580: 'Q580',
+  pro580_nitro: 'Q580 Nitro',
+  qs1: 'QS1',
   pigeon: 'Rock Pigeon',
   pigeon_2: 'Rock Pigeon',
   pigeon_pair: 'Rock Pigeon (Pair)',

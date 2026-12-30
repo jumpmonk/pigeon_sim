@@ -99,7 +99,7 @@ export class NitroSmokeTrail {
     p.baseSize = (0.42 + loadNorm * 0.20) * visualScale;
     p.growRate = (0.34 + loadNorm * 0.22) * visualScale;
     // Subtle baseline haze that thickens noticeably under high collective/cyclic load
-    p.peakAlpha = (0.048 + loadNorm * 0.065) * 0.70;
+    p.peakAlpha = (0.048 + loadNorm * 0.065) * 0.70 * 1.13;
     p.sp.position.set(p.x, p.y, p.z);
     p.sp.scale.setScalar(p.baseSize);
     p.sp.visible = true;

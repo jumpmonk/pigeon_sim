@@ -2,7 +2,8 @@ import { saveConfig } from '../core/config.js';
 
 export const BANK_RPMS = Array.of(1850, 2150, 2300);
 export const BANK_RPMS_580 = Array.of(2200, 2550, 2750);
-export const getBankRpmsForModel = (m) => (m === "pro580" ? BANK_RPMS_580 : BANK_RPMS);
+export const BANK_RPMS_QS1 = Array.of(4400, 5100, 5600);
+export const getBankRpmsForModel = (m) => (m === "qs1" ? BANK_RPMS_QS1 : (m === "pro580" || m === "pro580_nitro") ? BANK_RPMS_580 : BANK_RPMS);
 
 export function getNonStickSnapshot(pad, cfg) {
   const btns = pad.buttons || [];

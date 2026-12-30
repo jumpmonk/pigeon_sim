@@ -96,6 +96,25 @@ it('achieves realistic 700-class forward pass ground speed and distance coverage
     expect(distM).toBeLessThan(125.0);
   });
 
+  it('gives QS1 micro-3D realistic ~2.8G climb and fast forward pass speed', () => {
+    const dt = 1 / 240;
+    const qs1 = new HeliPhysics();
+    qs1.applyConfig({ heliModel: 'qs1', preset: 'smack', rpm: 5100, maxCollectiveDeg: 14.0 });
+    qs1.reset();
+    qs1.grounded = false;
+    qs1.y += 20;
+    qs1.q = Q.norm(Q.fromAxisAngle(0, 0, 1, (-35 * Math.PI) / 180));
+    qs1.mastWorld = Q.rotateVec(qs1.q, [0, 1, 0]);
+    let peakSpd = 0;
+    for (let i = 0; i < Math.round(4.0 / dt); i++) {
+      qs1.step(dt, { col: 0.90, yaw: 0, pitch: 0, roll: 0 }, 0);
+      peakSpd = Math.max(peakSpd, Math.hypot(qs1.vx, qs1.vz));
+    }
+    expect(peakSpd).toBeGreaterThan(14.0);
+    expect(peakSpd).toBeLessThan(17.5);
+    expect(qs1.tailStrike).toBe(false);
+  });
+
   it('conditions sticks with exact odd symmetry around center', () => {
     const pos = conditionInputs({ col: 0.45, yaw: 0.6, pitch: -0.35, roll: 0.8 }, heli);
     const neg = conditionInputs({ col: -0.45, yaw: -0.6, pitch: 0.35, roll: -0.8 }, heli);

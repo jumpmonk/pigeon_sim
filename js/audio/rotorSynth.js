@@ -165,13 +165,14 @@ export class RotorSynth {
 
     const now = this.ctx.currentTime;
     const rpm = Math.max(0, heli.rpm);
-    const isNitro = heli.heliModel === 'pro700_nitro';
+    const isNitro = heli.heliModel === 'pro700_nitro' || heli.heliModel === 'pro580_nitro';
     if ((rpm < 80 && !(isNitro && heli.hold && !heli.crashed)) || (!heli.isHeliModel && (heli.grounded || heli.crashed))) {
       setSmooth(this.bus.gain, 0, now, 0.35);
       return;
     }
 
-    const rpmNorm = Math.min(1.2, rpm / 2150);
+    const isQs1 = heli.heliModel === 'qs1';
+    const rpmNorm = Math.min(1.2, rpm / (isQs1 ? 5100 : 2150));
     const bpf = (rpm / 60) * 2 * PITCH_RATIO;
 
     const px = heli.pilotPos?.x ?? 0;
@@ -191,7 +192,7 @@ export class RotorSynth {
     const bodyRateLoad = heli.grounded ? 0 : Math.min(0.65, Math.hypot(heli.wx, heli.wz) * 0.065);
     const load = Math.min(1, pitchNorm * 0.85 + bodyRateLoad);
 
-    const shiftedBpf = bpf * doppler;
+    const shiftedBpf = bpf * doppler * (isQs1 ? 0.68 : 1.0);
 
     setSmooth(this.bladeOsc.frequency, shiftedBpf * 2.0, now, 0.025);
     setSmooth(this.tailOsc.frequency, shiftedBpf * 5.0, now, 0.025);

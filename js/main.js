@@ -385,10 +385,13 @@ if (modelSel) {
   modelSel.value = cfg.heliModel || 'pro700';
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
-    const prev = cfg.heliModel; cfg.heliModel = next; heli.heliModel = next;
+    const prev = cfg.heliModel; cfg.heliModel = next; heli.heliModel = next; heli.tailStrike = false; heli.tailStrikeGrace = 0;
     if (!input.syncBankSwitchNow()) {
-      if (next === "pro580" && prev !== "pro580") { cfg.rpm = Math.min(2850, Math.round((cfg.rpm || 2150) * 1.18)); heli.setTargetRpm(cfg.rpm); }
-      else if (next !== "pro580" && prev === "pro580") { cfg.rpm = Math.max(1400, Math.min(2450, Math.round((cfg.rpm || 2550) / 1.18))); heli.setTargetRpm(cfg.rpm); }
+      const is580N = next === "pro580" || next === "pro580_nitro";
+      const was580 = prev === "pro580" || prev === "pro580_nitro";
+      if (next === "qs1") { cfg.rpm = 5100; heli.setTargetRpm(cfg.rpm); }
+      else if (is580N && !was580) { cfg.rpm = 2550; heli.setTargetRpm(cfg.rpm); }
+      else if (!is580N && (was580 || prev === "qs1")) { cfg.rpm = 2150; heli.setTargetRpm(cfg.rpm); }
     }
     saveConfig(cfg);
     renderer.setHeliModel(next);

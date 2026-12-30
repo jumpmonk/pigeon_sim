@@ -104,28 +104,29 @@ export class RotorForces {
     }
 
     // 3. Rotor tip speed & strictly symmetric induced inflow (zero sign/lag traps)
-    const is580 = heli.heliModel === "pro580";
-    const rotorRadius = is580 ? 0.650 : HELI_700.ROTOR_RADIUS;
+    const is580 = heli.heliModel === "pro580" || heli.heliModel === "pro580_nitro";
+    const isQs1 = heli.heliModel === "qs1";
+    const rotorRadius = isQs1 ? 0.145 : is580 ? 0.650 : HELI_700.ROTOR_RADIUS;
     const diskArea = Math.PI * rotorRadius * rotorRadius;
-    const bladeChord = is580 ? 0.052 : HELI_700.BLADE_CHORD;
+    const bladeChord = isQs1 ? 0.024 : is580 ? 0.052 : HELI_700.BLADE_CHORD;
     const solidity = (HELI_700.BLADE_COUNT * bladeChord) / (Math.PI * rotorRadius);
-    const classMassScale = (is580 ? 3.15 : HELI_700.MASS) / HELI_700.MASS;
+    const classMassScale = (isQs1 ? 0.115 : is580 ? 3.15 : HELI_700.MASS) / HELI_700.MASS;
     const omega = (heli.rpm * 2 * Math.PI) / 60;
     const vTip = Math.max(6, omega * rotorRadius);
     const vBlade75 = vTip * 0.75;
-    const rpmRatio = heli.rpm / 2200;
+    const rpmRatio = heli.rpm / (isQs1 ? 5100 : 2200);
     const rpmSq = rpmRatio * rpmRatio;
 
     const pitchRad = heli.collectiveDeg * ENV.DEG_TO_RAD;
     // Induced downwash scales smoothly and symmetrically with signed blade pitch & RPM
-    const hoverVi = 3.2 * rpmRatio * Math.sin(pitchRad) * 2.2;
+    const hoverVi = 3.2 * rpmRatio * Math.sin(pitchRad) * 2.2 * Math.sqrt(classMassScale);
     const washout = 1 / (1 + edgewiseSpeed / 12.0);
     const targetVi = hoverVi * washout;
     this.inducedVel += (targetVi - this.inducedVel) * Math.min(1, dt * 65);
     heli.inducedVel = this.inducedVel;
 
     // 4. Single source of vertical collective damping (symmetric axial inflow damping)
-    const axialDampGain = 0.85;
+    const axialDampGain = isQs1 ? 0.72 : 0.85;
     const diskInflow = -vAxial * axialDampGain - this.inducedVel;
     const inflowAngle = Math.atan2(diskInflow, vBlade75);
     const alpha = pitchRad + inflowAngle;
@@ -159,13 +160,14 @@ export class RotorForces {
 
     // 6. Strictly Symmetric Blade-Element Thrust (identical upright & inverted)
     const ct = (solidity * HELI_700.CL_ALPHA * effAlphaRad) / 6.0;
-    const nitroPowerBoost = heli.heliModel === 'pro700_nitro' ? 1.265 : 1.0;
+    const nitroPowerBoost = (heli.heliModel === 'pro700_nitro' || heli.heliModel === 'pro580_nitro') ? 1.265 : isQs1 ? 2.10 : 1.0;
     const thrustMult = (heli.hold ? 0.64 : 0.85) * nitroPowerBoost;
     const steadyThrustN =
       0.5 * ENV.RHO * diskArea * (vTip * vTip) * (ct * thrustMult) * groundEffect * transLiftBoost * vrsEfficiency;
 
-    const ffGainN = (7.5 + s * 13.0) * popScale * nitroPowerBoost * classMassScale;
-    const ffCapN = (16.0 + s * 24.0) * popScale * nitroPowerBoost * classMassScale;
+    const microSnap = isQs1 ? 1.55 : 1.0;
+    const ffGainN = (7.5 + s * 13.0) * popScale * nitroPowerBoost * classMassScale * microSnap;
+    const ffCapN = (16.0 + s * 24.0) * popScale * nitroPowerBoost * classMassScale * microSnap;
     const ffThrustN = (heli.hold || heli.grounded)
       ? 0
       : rpmSq * Math.max(-ffCapN, Math.min(ffCapN, this.colRate * ffGainN));
@@ -178,13 +180,13 @@ export class RotorForces {
     const diskTiltZ = cmd.roll * flapLead;
 
     const cyclicMag = Math.hypot(cmd.roll, cmd.pitch);
-    const physicalHForce = 0.25 * ENV.RHO * diskArea * vTip * solidity * (HELI_700.CD0 * 1.75 + 0.032);
+    const physicalHForce = 0.25 * ENV.RHO * diskArea * vTip * solidity * (HELI_700.CD0 * 1.75 + 0.032) * (isQs1 ? 0.34 : 1.0);
     const hoverSpeedFade = Math.exp(-airspeed / 9.5);
-    const hoverCushion = (3.6 + Math.exp(-Math.pow(cyclicMag / 0.22, 2)) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade;
+    const hoverCushion = (3.6 + Math.exp(-Math.pow(cyclicMag / 0.22, 2)) * 1.8) * (0.6 + s * 0.6) * rpmRatio * hoverSpeedFade * classMassScale;
     const hForceCoeff = physicalHForce + hoverCushion;
 
     const spinMag = Math.hypot(heli.wx, heli.wy, heli.wz);
-    const aeroDragScale = 1.45 + Math.min(0.85, spinMag * 0.085);
+    const aeroDragScale = (1.45 + Math.min(0.85, spinMag * 0.085)) * (isQs1 ? 0.06 : 1.0);
     const forceBody = Array.of(
       totalThrustN * Math.sin(diskTiltX) - vPlaneX * hForceCoeff - qDyn * HELI_700.DRAG_AREA_X * aeroDragScale * vBody[0],
       totalThrustN * Math.cos(diskTiltX) * Math.cos(diskTiltZ) - qDyn * HELI_700.DRAG_AREA_Y * aeroDragScale * vBody[1],
@@ -196,7 +198,8 @@ export class RotorForces {
     const horizSpeed = Math.hypot(relVx, relVz);
     if (horizSpeed > 3.0 && !heli.grounded) {
       const knifeEdgeFactor = Math.max(0, 1.0 - Math.abs(heli.mastWorld ? heli.mastWorld[1] : 1.0));
-      const sideLiftN = Math.min(32.0, horizSpeed * 1.45 * knifeEdgeFactor);
+      const carveMult = isQs1 ? 1.65 : 1.0;
+      const sideLiftN = Math.min(32.0 * classMassScale * carveMult, horizSpeed * 1.45 * classMassScale * carveMult * knifeEdgeFactor);
       forceWorld[1] += sideLiftN;
     }
 
@@ -225,14 +228,15 @@ export class RotorForces {
     const stallTorque = (stallExcessDeg * stallExcessDeg * 1.65) * auto.dragScale * rpmSq;
     const tumbleRate = Math.hypot(heli.wx, heli.wz);
     const cyclicTorque = tumbleRate * (0.38 + Math.abs(cmd.col) * 0.85) * rpmSq;
-    const frictionTorque = heli.rpm > 20 ? 0.78 * auto.dragScale : 0;
+    const frictionTorque = heli.rpm > 20 ? (isQs1 ? 0.0018 : 0.78) * auto.dragScale : 0;
 
     const rawRotorTorqueNm =
       (bemtDriveTorque + flareSurgeTorque) -
       (profileTorque + inducedTorque + stallTorque + cyclicTorque + frictionTorque + vrsPowerLoss);
 
     this.autoTorqueNm += (rawRotorTorqueNm - this.autoTorqueNm) * Math.min(1, dt * 14);
-    const netAutoRpmRate = ((this.autoTorqueNm / (is580 ? 0.088 : HELI_700.ROTOR_INERTIA)) * 60) / (2 * Math.PI);
+    const inertia = isQs1 ? 0.00018 : is580 ? 0.088 : HELI_700.ROTOR_INERTIA;
+    const netAutoRpmRate = ((this.autoTorqueNm / inertia) * 60) / (2 * Math.PI);
 
     if (!heli.isHeliModel && heli._thermalSoarBlend > 0.01 && heli._thermalGlideWorld) {
       const b = heli._thermalSoarBlend;

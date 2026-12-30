@@ -43,7 +43,8 @@ export class HeliPhysics {
     this.tailStrikeGrace = 0;
     }
     if (cfg.rpm !== undefined) {
-      this.targetRpm = Math.max(1400, Math.min(this.heliModel === "pro580" ? 2850 : 2450, Number(cfg.rpm) || NOMINAL_RPM));
+      const maxR = this.heliModel === "qs1" ? 5800 : (this.heliModel === "pro580" || this.heliModel === "pro580_nitro") ? 2850 : 2450;
+      this.targetRpm = Math.max(1400, Math.min(maxR, Number(cfg.rpm) || NOMINAL_RPM));
       if (!this.hold && !this.crashed) this.rpm = this.targetRpm;
     }
     if (cfg.style !== undefined) this.style = Math.max(0, Math.min(100, Number(cfg.style))) / 100;
@@ -62,7 +63,8 @@ export class HeliPhysics {
   }
 
   setTargetRpm(rpm) {
-    this.targetRpm = Math.max(1400, Math.min(this.heliModel === "pro580" ? 2850 : 2450, Number(rpm) || NOMINAL_RPM));
+    const maxR = this.heliModel === "qs1" ? 5800 : (this.heliModel === "pro580" || this.heliModel === "pro580_nitro") ? 2850 : 2450;
+    this.targetRpm = Math.max(1400, Math.min(maxR, Number(rpm) || NOMINAL_RPM));
     if (!this.hold && !this.crashed) this.rpm = this.targetRpm;
   }
 
@@ -152,7 +154,8 @@ export class HeliPhysics {
     this.localWindMph = aero.localWindMph;
     this.airspeed = aero.airspeed;
 
-    if (this.heliModel === "pro700_nitro" && !this.hold && !this.crashed && this.rpm > 300) {
+    const isNitroModel = this.heliModel === "pro700_nitro" || this.heliModel === "pro580_nitro";
+    if (isNitroModel && !this.hold && !this.crashed && this.rpm > 300) {
       const loadFactor = 0.75 + 0.55 * (Math.abs(this.collectiveDeg) / 14.0);
       this.nitroFuel = Math.max(0, (this.nitroFuel ?? 1.0) - (dt / 180.0) * loadFactor);
       if (this.nitroFuel <= 0) {
@@ -164,7 +167,7 @@ export class HeliPhysics {
     if (!this.hold || !this.isHeliModel) {
       let govTarget = this.targetRpm;
       let govRate = this.spoolRate || 28.0;
-      if (this.heliModel === "pro700_nitro" && !this.grounded && this.rpm > 1200) {
+      if (isNitroModel && !this.grounded && this.rpm > 1200) {
         // Modern 3D smack nitro governor: slight symmetric RPM bog (~6-10%) on heavy combined pitch + cyclic punches
         const pitchPower = Math.pow(Math.abs(this.collectiveDeg) / 14.0, 1.55);
         const cyclicPower = Math.min(0.65, Math.hypot(this.wx, this.wz) * 0.065);
@@ -172,13 +175,15 @@ export class HeliPhysics {
         govTarget = Math.max(1650, this.targetRpm - bogDrop);
         govRate = govTarget < this.rpm ? 11.0 : 7.5;
       }
-      this.rpm = Math.max(0, Math.min(2850, this.rpm + (govTarget - this.rpm) * govRate * dt));
+      const rpmCeil = this.heliModel === "qs1" ? 5800 : 2850;
+      this.rpm = Math.max(0, Math.min(rpmCeil, this.rpm + (govTarget - this.rpm) * govRate * dt));
     } else {
-      this.rpm = Math.max(0, Math.min(2850, this.rpm + aero.netAutoRpmRate * dt));
+      const rpmCeil = this.heliModel === "qs1" ? 5800 : 2850;
+      this.rpm = Math.max(0, Math.min(rpmCeil, this.rpm + aero.netAutoRpmRate * dt));
     }
 
-    const nitroFuelMass = this.heliModel === 'pro700_nitro' ? Math.max(0, Math.min(1, this.nitroFuel ?? 1.0)) * 0.55 : 0;
-    const baseMass = this.heliModel === "pro580" ? 3.15 : HELI_700.MASS;
+    const nitroFuelMass = this.heliModel === 'pro700_nitro' ? Math.max(0, Math.min(1, this.nitroFuel ?? 1.0)) * 0.55 : this.heliModel === 'pro580_nitro' ? Math.max(0, Math.min(1, this.nitroFuel ?? 1.0)) * 0.38 : 0;
+    const baseMass = this.heliModel === 'qs1' ? 0.115 : (this.heliModel === 'pro580' || this.heliModel === 'pro580_nitro') ? 3.15 : HELI_700.MASS;
     const totalMass = baseMass + Math.max(0, Number(this.payloadMass) || 0) + nitroFuelMass;
     const verticalLift = aero.forceWorld[1] / totalMass;
     if (this.grounded && verticalLift <= ENV.G * 1.04) {

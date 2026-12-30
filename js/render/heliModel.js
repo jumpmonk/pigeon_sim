@@ -105,12 +105,14 @@ export class HeliModel {
 
   setVisualScale(scale) {
     this.visualScale = Math.max(0.8, Math.min(2.2, Number(scale) || 1.35));
-    this.root.scale.setScalar(this.visualScale * (this.currentStyle === "pro580" ? 0.84 : 1.0));
+    const modelScale = this.currentStyle === "qs1" ? 0.36 : (this.currentStyle === "pro580" || this.currentStyle === "pro580_nitro") ? 0.84 : 1.0;
+    this.root.scale.setScalar(this.visualScale * modelScale);
   }
 
   setModelStyle(style) {
     const mapped = style === 'pigeon_2' ? 'pigeon' : style;
-    const next = (CREATURE_STYLES.has(mapped) || mapped === 'pro700_nitro' || mapped === 'pro580') ? mapped : 'pro700';
+    const HELI_STYLES = new Set(['pro700', 'pro700_nitro', 'pro580', 'pro580_nitro', 'qs1']);
+    const next = (CREATURE_STYLES.has(mapped) || HELI_STYLES.has(mapped)) ? mapped : 'pro700';
     if (this.currentStyle === next) return;
     this.currentStyle = next;
 
@@ -130,7 +132,7 @@ export class HeliModel {
 
     this.wingman?.setVisible(next === 'pigeon_pair');
     this.flock?.setVisible(next === 'pigeon_flock');
-    this.nitroSmoke?.setVisible(next === 'pro700_nitro');
+    this.nitroSmoke?.setVisible(next === 'pro700_nitro' || next === 'pro580_nitro');
     if (CREATURE_STYLES.has(next)) {
       this.mainRotor.visible = false;
       this.tailRotor.visible = false;
@@ -166,7 +168,7 @@ export class HeliModel {
     this.rebuildBlades(next);
 
     this.setVisualScale(this.visualScale);
-    if (next === 'pro700' || next === 'pro700_nitro' || next === 'pro580') {
+    if (next === 'pro700' || next === 'pro700_nitro' || next === 'pro580' || next === 'pro580_nitro' || next === 'qs1') {
       buildPro700Body(this.bodyGroup, next);
       this.tailBladeMat.color.set('#cbd5e1');
       this.mainRotor.position.set(0, 0.115, 0);
@@ -214,7 +216,7 @@ export class HeliModel {
     this.tailRotor.visible = !CREATURE_STYLES.has(this.currentStyle) && !heli.tailStrike;
     this.tailRotor.rotation.z = this.bladePhase * 4.65;
 
-    const baseDisc = (this.currentStyle === 'pro700' || this.currentStyle === 'pro700_nitro' || this.currentStyle === 'pro580') ? '#94a3b8' : '#6b9ac4';
+    const baseDisc = this.currentStyle === 'qs1' ? '#fde047' : '#94a3b8';
     this.discMat.color.set(heli.crashed ? '#c96a6a' : heli.hold ? '#d99b52' : baseDisc);
     const blurBlend = Math.max(0, Math.min(1, (heli.rpm - 320) / 580));
     const spotHit = Math.max(0, Math.min(1, Number(heli.spotlightHit) || 0));
