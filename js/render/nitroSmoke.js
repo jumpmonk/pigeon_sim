@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Q } from '../core/math.js';
 
-const PUFF_COUNT = 85;
+const PUFF_COUNT = 140;
 
 function createSmokePuffTexture() {
   const c = document.createElement('canvas');
@@ -9,9 +9,9 @@ function createSmokePuffTexture() {
   c.height = 128;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  grad.addColorStop(0.00, 'rgba(245, 248, 255, 0.55)');
-  grad.addColorStop(0.38, 'rgba(226, 234, 246, 0.26)');
-  grad.addColorStop(0.75, 'rgba(205, 216, 232, 0.08)');
+  grad.addColorStop(0.00, 'rgba(245, 248, 255, 0.32)');
+  grad.addColorStop(0.48, 'rgba(226, 234, 246, 0.20)');
+  grad.addColorStop(0.82, 'rgba(205, 216, 232, 0.06)');
   grad.addColorStop(1.00, 'rgba(205, 216, 232, 0.00)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
@@ -96,10 +96,10 @@ export class NitroSmokeTrail {
     p.vy = (heli.vy || 0) * 0.25 + exhaustDir[1] * 1.4 - mast[1] * colSign * wash + 0.18 + (Math.random() - 0.5) * 0.3;
     p.vz = (heli.vz || 0) * 0.25 + exhaustDir[2] * 1.4 - mast[2] * colSign * wash + (Math.random() - 0.5) * 0.45;
 
-    p.baseSize = (0.26 + loadNorm * 0.16) * visualScale;
+    p.baseSize = (0.42 + loadNorm * 0.20) * visualScale;
     p.growRate = (0.34 + loadNorm * 0.22) * visualScale;
     // Subtle baseline haze that thickens noticeably under high collective/cyclic load
-    p.peakAlpha = (0.075 + loadNorm * 0.095) * 0.95;
+    p.peakAlpha = (0.048 + loadNorm * 0.065) * 0.70;
     p.sp.position.set(p.x, p.y, p.z);
     p.sp.scale.setScalar(p.baseSize);
     p.sp.visible = true;
@@ -125,7 +125,7 @@ export class NitroSmokeTrail {
       const pitchLoad = Math.min(1.0, Math.abs(heli.collectiveDeg || 0) / 13.5);
       const cyclicLoad = Math.min(0.6, Math.hypot(heli.wx || 0, heli.wz || 0) * 0.07);
       const loadNorm = heli.hold ? 0.18 : Math.min(1.0, pitchLoad * 0.8 + cyclicLoad);
-      const emitHz = heli.hold ? 6.0 : (9.0 + loadNorm * 14.0);
+      const emitHz = heli.hold ? 12.0 : (18.0 + loadNorm * 22.0);
 
       this.emitAccum += safeDt * emitHz;
       while (this.emitAccum >= 1.0) {

@@ -42,6 +42,7 @@ export class ChmcGrassClippings {
   constructor(group) {
     this.dummy = new THREE.Object3D();
     this.elapsed = 0;
+    this.hasActiveAirborne = false;
 
     // Slender individual grass/hay blade fragments (no round discs)
     const clipGeo = new THREE.PlaneGeometry(0.026, 0.19);
@@ -133,6 +134,7 @@ export class ChmcGrassClippings {
       const a = Math.random() * Math.PI * 2;
       const spd = 1.8 + Math.random() * 3.4;
       c.active = true;
+      this.hasActiveAirborne = true;
       c.life = 5.0 + Math.random() * 2.5;
       c.scale = 0.75 + Math.random() * 0.65;
       c.x = x + Math.cos(a) * (0.25 + Math.random() * 0.65);
@@ -149,6 +151,7 @@ export class ChmcGrassClippings {
 
   update(safeDt, heli, washPower) {
     let dirty = false;
+    let anyAirborne = false;
     this.elapsed += safeDt;
     const drag = Math.exp(-safeDt * 2.6);
     const rpmNorm = heli ? Math.max(0, Math.min(1.25, (heli.rpm || 0) / 2150)) : 0;
@@ -205,6 +208,7 @@ export class ChmcGrassClippings {
 
       const isMoving = c.vy > 0.04 || Math.hypot(c.vx, c.vz) > 0.06 || c.y > (c.groundY + c.moundH + 0.03);
       if (isMoving) {
+        anyAirborne = true;
         c.groundY = terrainHeight(c.x, c.z);
         const groundY = c.groundY + c.moundH + 0.02;
         const t = this.elapsed * c.flutterFreq + c.flutterPhase;
@@ -239,6 +243,7 @@ export class ChmcGrassClippings {
         dirty = true;
       }
     }
+    this.hasActiveAirborne = anyAirborne;
     if (dirty) this.clipMesh.instanceMatrix.needsUpdate = true;
   }
 }
