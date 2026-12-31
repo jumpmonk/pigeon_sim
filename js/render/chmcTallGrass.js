@@ -104,12 +104,9 @@ export class ChmcTallGrass {
     geo.setAttribute('aCut', new THREE.InstancedBufferAttribute(cutAttr, 1));
     geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phaseAttr, 1));
 
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshLambertMaterial({
       map: createGrassBladeTexture(),
-      alphaTest: 0.12,
-      alphaToCoverage: true,
-      roughness: 0.88,
-      metalness: 0.02,
+      alphaTest: 0.16,
       side: THREE.DoubleSide
     });
 
@@ -209,7 +206,7 @@ varying float vBladeH;\nuniform float uTime;\nuniform float uWind;\nuniform vec3
       this.cutScanAccum = 0;
       const localGround = terrainHeight(heli.x, heli.z);
       const diskH = heli.y - localGround;
-      if (diskH > 0.05 && diskH < 4.5) {
+      if (!heli.grounded && diskH > 0.05 && diskH < 3.6) {
         const discReachH = diskH - 0.22;
         let cutDirty = false;
         let freshSpawned = 0;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const BLADE_COUNT = 16000;
+export const BLADE_COUNT = 10500;
 export const CLIPPING_COUNT = 2400;
 export const ZONE = { minX: -88, maxX: 85, minZ: -112, maxZ: -38 };
 
@@ -97,12 +97,11 @@ export function createBrambleTexture() {
 }
 
 export function buildCurvedBladeGeometry() {
-  const segs = 5, pos = [], uvs = [], idx = [];
+  const segs = 3, pos = [], uvs = [], idx = [];
   const subs = [
     { yaw: 0, ox: 0, oz: 0, h: 1.0, b: 0.34, w: 0.044 },
     { yaw: 1.35, ox: 0.02, oz: -0.02, h: 0.9, b: 0.4, w: 0.04 },
-    { yaw: 2.55, ox: -0.02, oz: 0.02, h: 0.62, b: 0.68, w: 0.046 },
-    { yaw: 4.1, ox: 0.02, oz: 0.02, h: 0.54, b: 0.74, w: 0.046 }
+    { yaw: 2.85, ox: -0.02, oz: 0.02, h: 0.64, b: 0.72, w: 0.050 }
   ];
   for (const sb of subs) {
     const cy = Math.cos(sb.yaw), sy = Math.sin(sb.yaw), bv = pos.length / 3;

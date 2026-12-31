@@ -5,7 +5,7 @@ import { getPilotStandPos } from '../core/launchPad.js';
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const BODY_UP_LOCAL = new THREE.Vector3(0, 1, 0);
 const FWD_LOCAL = new THREE.Vector3(1, 0, 0);
-const PILOT_LOCK_RADIUS_M = 21.34; // 70 feet (30% shorter lock radius)
+const PILOT_LOCK_RADIUS_M = 9.14; // 30 feet close-range gaze lock
 
 export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
   if (!rig?.headBone) return;
@@ -31,11 +31,8 @@ export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
     .applyQuaternion(rig.bodyQuat)
     .add(new THREE.Vector3(heli.x, heli.y, heli.z));
 
-  const spd = Math.hypot(heli.vx || 0, heli.vy || 0, heli.vz || 0);
-  const fwdWorld = FWD_LOCAL.clone().applyQuaternion(rig.bodyQuat);
-  const flightDir = spd > 1.8
-    ? new THREE.Vector3(heli.vx / spd, Math.max(-0.45, Math.min(0.45, (heli.vy || 0) / spd)), heli.vz / spd).normalize()
-    : new THREE.Vector3(fwdWorld.x, 0, fwdWorld.z).normalize();
+  const fwdWorld = FWD_LOCAL.clone().applyQuaternion(rig.bodyQuat).normalize();
+  const flightDir = fwdWorld;
 
   const stand = getPilotStandPos(10.0);
   const pilotX = heli.pilotPos?.x ?? stand.x;
@@ -44,10 +41,14 @@ export function updateOwlHeadLock(rig, heli, safeDt, inAir) {
 
   const distToPilot = Math.hypot(rig.headWorldPos.x - pilotX, rig.headWorldPos.y - pilotY, rig.headWorldPos.z - pilotZ);
 
-  if (!inAir || distToPilot <= PILOT_LOCK_RADIUS_M) {
+  const forwardAim = rig.headWorldPos.clone().addScaledVector(flightDir, 24.0);
+  if (!inAir) {
     rig.headWorldTarget.set(pilotX, pilotY, pilotZ);
+  } else if (distToPilot <= PILOT_LOCK_RADIUS_M) {
+    const closeWeight = Math.min(1.0, Math.max(0.0, (PILOT_LOCK_RADIUS_M - distToPilot) / 2.4));
+    rig.headWorldTarget.copy(forwardAim).lerp(new THREE.Vector3(pilotX, pilotY, pilotZ), closeWeight);
   } else {
-    rig.headWorldTarget.copy(rig.headWorldPos).addScaledVector(flightDir, 24.0);
+    rig.headWorldTarget.copy(forwardAim);
   }
 
   const saccadeAlpha = 1 - Math.exp(-safeDt * 16.0);

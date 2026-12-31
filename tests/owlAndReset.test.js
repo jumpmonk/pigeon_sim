@@ -140,7 +140,7 @@ describe('Barn Owl Inverted Gaze Tracking', () => {
       const heli = {
         grounded: false, crashed: false, hold: false, upright: false,
         collectiveDeg: -4.0, rpm: 2150, airspeed: 6.0, agl: 12.0,
-        x: 0, y: 24, z: 22, vx: 0, vy: 0, vz: 0,
+        x: 0, y: 16, z: 15, vx: 0, vy: 0, vz: 0,
         pilotPos: { x: 0, y: 14, z: 10 },
         q: Array.of(invQ.w, invQ.x, invQ.y, invQ.z)
       };
