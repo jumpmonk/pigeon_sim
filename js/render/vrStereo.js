@@ -82,7 +82,8 @@ export class VrStereoRig {
       this.xrRig.position.set(followPos.x, followPos.y - 1.4, followPos.z);
       this.xrRig.rotation.set(0, -followHeading - Math.PI * 0.5, 0);
     } else if (pilotPos) {
-      this.xrRig.position.set(pilotPos.x, pilotPos.y - 1.75, pilotPos.z);
+      const isPano = typeof window !== "undefined" && Boolean(window.__pigeonPanoSun);
+      this.xrRig.position.set(pilotPos.x, isPano ? 0 : (pilotPos.y - 1.75), pilotPos.z);
       this.xrRig.rotation.set(0, padHeading + Math.PI, 0);
     }
   }

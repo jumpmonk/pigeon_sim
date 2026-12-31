@@ -224,7 +224,7 @@ export class RotorForces {
     const flareInflowRatio = diskCatchSpeed / vBlade75;
     const advanceRatio = edgewiseSpeed / vTip;
     const flareSurgeTorque = diskCatchSpeed > 2.2 && edgewiseSpeed > 3.5 && lowPitchGate > 0
-      ? qRotor * flareInflowRatio * (advanceRatio * 0.235) * lowPitchGate * auto.flareGain
+      ? qRotor * flareInflowRatio * (advanceRatio * 0.2632) * lowPitchGate * auto.flareGain
       : 0;
 
     const profileTorque = qRotor * (HELI_700.CD0 * 0.265) * auto.dragScale;
@@ -239,7 +239,7 @@ export class RotorForces {
       (profileTorque + inducedTorque + stallTorque + cyclicTorque + frictionTorque + vrsPowerLoss);
 
     this.autoTorqueNm += (rawRotorTorqueNm - this.autoTorqueNm) * Math.min(1, dt * 14);
-    const inertia = isQs1 ? 0.00018 : is580 ? 0.088 : HELI_700.ROTOR_INERTIA;
+    const inertia = (isQs1 ? 0.00018 : is580 ? 0.088 : HELI_700.ROTOR_INERTIA) * 1.10;
     const netAutoRpmRate = ((this.autoTorqueNm / inertia) * 60) / (2 * Math.PI);
 
     if (!heli.isHeliModel && heli._thermalSoarBlend > 0.01 && heli._thermalGlideWorld) {

@@ -129,7 +129,8 @@ export class ThreeRenderer {
       this.pilotCam.update(this.camera, heli, dt, this.camZoom, this.autoZoom);
     }
     if (heli.pilotPos) Object.assign(heli.pilotPos, { x: this.pilotPos.x, y: this.pilotPos.y, z: this.pilotPos.z });
-    this.sky.updateCameraFade(this.vrRig?.isPresenting() ? this.vrRig.xrRig.position : this.camera.position, heli.y);
+    const activeCamPos = this.vrRig?.isPresenting() ? (this.renderer.xr.getCamera?.()?.position || this.camera.position) : this.camera.position;
+    this.sky.updateCameraFade(activeCamPos, heli.y);
     this.vrRig.renderFrame(heli);
     this.pipCloseUp?.render(heli, this.pilotPos, this.heliModel?.visualScale || 1.35);
   }

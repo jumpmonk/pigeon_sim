@@ -53,6 +53,7 @@ export class PhotoField360 {
     this.sphere = new THREE.Mesh(geo, this.mat);
     this.sphere.rotation.order = 'YXZ';
     this.sphere.renderOrder = -2;
+    this.sphere.frustumCulled = false;
     this.sphere.visible = false;
     scene.add(this.sphere);
 
