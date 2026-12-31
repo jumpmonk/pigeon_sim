@@ -31,6 +31,10 @@ for (const file of fs.readdirSync('styles')) {
   }
 }
 
+if (fs.existsSync(path.join('assets', 'panoramas'))) {
+  fs.cpSync(path.join('assets', 'panoramas'), path.join(distDir, 'assets', 'panoramas'), { recursive: true });
+}
+
 for (const file of fs.readdirSync('assets')) {
   if (/\.(m4a|mp3|png|jpg|jpeg|webp|svg)$/i.test(file)) {
     fs.copyFileSync(path.join('assets', file), path.join(distDir, 'assets', file));

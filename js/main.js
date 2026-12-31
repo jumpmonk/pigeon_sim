@@ -23,6 +23,8 @@ import { initVrControls } from './ui/vrControls.js';
 const STATIONS = {
   gorge: { label: 'Windy Flats, OR/WA', lat: 45.66, lon: -120.95 },
   chmc: { label: 'CHMC, WA', lat: 47.905, lon: -122.1352 },
+  photo_360: { label: 'Grasslands Sunset', lat: 47.905, lon: -122.1352 },
+  photo_autumn_field: { label: 'Autumn Field', lat: 47.905, lon: -122.1352 },
   monument_valley: { label: 'Monument Valley, UT/AZ', lat: 36.99, lon: -110.10 },
   sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
   everest: { label: 'Hillary Step, Everest', lat: 27.99, lon: 86.92 },
@@ -122,6 +124,27 @@ const scaleSel = document.getElementById('scaleSel');
 const wxBadge = document.getElementById('wxBadge');
 const txStatus = document.getElementById('txStatus');
 const regionSel = document.getElementById('regionSel');
+const DEFAULT_PANO_PRESETS = {
+  photo_360: { yawDeg: 282, horizonPitchDeg: 0.4, horizonRollDeg: -0.6, tripodHeightM: 2.15, fieldRadiusM: 180 },
+  photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -1.6, horizonRollDeg: -1.4, tripodHeightM: 3.25, fieldRadiusM: 180 }
+};
+function getActivePanoCalib() {
+  const sceneKey = String(cfg.region || "");
+  return (cfg.photoFieldCalibs && cfg.photoFieldCalibs[sceneKey]) || DEFAULT_PANO_PRESETS[sceneKey] || cfg.photoFieldCalib || DEFAULT_PANO_PRESETS.photo_360;
+}
+function syncPanoUi() {
+  renderer.setPhotoFieldCalibration?.(getActivePanoCalib());
+}
+syncPanoUi();
+function updatePanoCalib(patch) {
+  const sceneKey = String(cfg.region || "photo_360");
+  cfg.photoFieldCalibs = cfg.photoFieldCalibs || {};
+  const next = { ...getActivePanoCalib(), ...patch };
+  cfg.photoFieldCalibs[sceneKey] = next;
+  cfg.photoFieldCalib = next;
+  syncPanoUi();
+  saveConfig(cfg);
+}
 const modelSel = document.getElementById('modelSel');
 
 let liveWindMph = 12;
@@ -310,6 +333,21 @@ const settings = new SettingsPanel(
   },
   {
     onSetLaunchHere: setLaunchPointHere,
+    getPanoCalib: getActivePanoCalib,
+    onUpdatePanoCalib: updatePanoCalib,
+    onLoadPanorama: (f) => renderer.sky?.photoField?.loadUrl(URL.createObjectURL(f)),
+    getPanoMarkersVisible: () => Boolean(renderer.sky?.photoField?.showMarkers),
+    onTogglePanoMarkers: () => {
+      const pf = renderer.sky?.photoField;
+      if (pf) pf.setMarkersVisible(!pf.showMarkers);
+    },
+    onResetPanoCalib: () => {
+      const sceneKey = String(cfg.region || "photo_360");
+      if (cfg.photoFieldCalibs) delete cfg.photoFieldCalibs[sceneKey];
+      delete cfg.photoFieldCalib;
+      syncPanoUi();
+      saveConfig(cfg);
+    },
     onResetFlight: resetFlight,
     getTrackName: () => (audio.hasTrack ? audio.trackName.slice(0, 22) : 'None loaded'),
     onLoadTrack: (file) => {

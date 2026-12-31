@@ -39,6 +39,7 @@ export class AirframeShadow {
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
+      toneMapped: false,
       vertexShader: `
         varying vec2 vUv;
         void main() {
@@ -95,7 +96,9 @@ export class AirframeShadow {
 
     this._frameSkip = ((this._frameSkip || 0) + 1) % 2;
     if (this._frameSkip === 1 && this.mesh.visible) return;
-    if (meshAgl > 6.5 || n[1] < 0.85) {
+    const panoSun = typeof window !== "undefined" ? window.__pigeonPanoSun : null;
+    const maxAgl = panoSun?.isLowSun ? 16.0 : 6.5;
+    if (meshAgl > maxAgl || n[1] < 0.85) {
       this.mesh.visible = false;
       return;
     }
@@ -107,8 +110,8 @@ export class AirframeShadow {
     this.orthoCam.bottom = -extent;
     this.orthoCam.updateProjectionMatrix();
 
-    const sunShiftX = meshAgl * 0.25;
-    const sunShiftZ = meshAgl * 0.32;
+    const sunShiftX = meshAgl * (panoSun ? panoSun.x : 0.25);
+    const sunShiftZ = meshAgl * (panoSun ? panoSun.z : 0.32);
     this.orthoCam.position.set(
       targetRoot.position.x,
       targetRoot.position.y + 6.0,
@@ -159,15 +162,19 @@ export class AirframeShadow {
     );
     this.mesh.quaternion.setFromUnitVectors(UP_VEC, NORM_VEC);
 
+
     const rpmBlur = hasVisibleRotor ? Math.max(0, Math.min(1, (heli.rpm - 350) / 1400)) : 0;
     const mastVert = Math.abs(heli.mastWorld ? heli.mastWorld[1] : 1.0);
     this.quadMat.uniforms.uDiscShadow.value = rpmBlur * mastVert * 0.20;
     // Soften penumbra slightly as altitude above ground increases
     this.quadMat.uniforms.uBlurRadius.value = 1.9 + Math.min(2.2, meshAgl * 0.35);
 
-    const fade = Math.max(0, 1 - meshAgl / 6.5) * Math.min(1, (n[1] - 0.85) / 0.12);
+    const fade = Math.max(0, 1 - meshAgl / maxAgl) * Math.min(1, (n[1] - 0.85) / 0.12);
     const spread = 1.0 + meshAgl * 0.03;
-    this.mesh.scale.set(visualScale * spread, 1, visualScale * spread);
+    const elong = panoSun?.elongation || 1.0;
+    const sxScale = 1.0 + Math.abs(panoSun?.x || 0) * 0.45;
+    const szScale = 1.0 + Math.abs(panoSun?.z || 0) * 0.45;
+    this.mesh.scale.set(visualScale * spread * sxScale, 1, visualScale * spread * szScale * Math.min(1.8, elong * 0.65));
     this.quadMat.uniforms.uOpacity.value = 0.42 * fade;
   }
 }

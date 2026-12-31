@@ -9,6 +9,7 @@ import { EverestGoats } from './everestGoats.js';
 import { CloudLayer } from './cloudLayer.js';
 import { DesertThermals } from './desertThermals.js';
 import { ChmcTallGrass } from './chmcTallGrass.js';
+import { PhotoField360, PANORAMA_URLS } from './photoField360.js';
 import { SpotlightNightRig } from './spotlightNight.js';
 import { setThermalLighting } from '../physics/thermals.js';
 
@@ -88,6 +89,7 @@ export class SkyEnvironment {
     this.everestGoats = new EverestGoats(scene);
     this.desertThermals = new DesertThermals(scene);
     this.chmcGrass = new ChmcTallGrass(scene);
+    this.photoField = new PhotoField360(scene);
     this.spotlightRig = new SpotlightNightRig(scene);
   }
 
@@ -107,6 +109,7 @@ export class SkyEnvironment {
   }
 
   setMode(mode, hemiLight, sunLight) {
+    if (sunLight) this.lastSunLight = sunLight;
     const cleanMode = mode === 'spotlight' ? 'spotlight' : mode === 'night' ? 'night' : 'day';
     const isDay = cleanMode === 'day';
     const isSpotlight = cleanMode === 'spotlight';
@@ -123,7 +126,11 @@ export class SkyEnvironment {
     this.everestGoats.setVisible(this.region === 'everest');
     setThermalLighting(this.mode);
     this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley');
+    const isP360 = (this.region === 'photo_360' || this.region === 'photo_autumn_field');
     this.chmcGrass.setVisible(this.region === 'chmc');
+    if (isP360 && PANORAMA_URLS[this.region]) this.photoField.loadUrl(PANORAMA_URLS[this.region]);
+    this.photoField.setVisible(isP360);
+    this.skyDome.visible = !isP360;
     this.sunMat.map = isMars ? this.marsSunTex : this.earthSunTex;
     this.sunMat.needsUpdate = true;
     const u = this.skyMat.uniforms;
@@ -176,7 +183,8 @@ export class SkyEnvironment {
       sunLight.color.set(isDay ? '#fffbeb' : '#fff3e0'); sunLight.intensity = isDay ? 2.75 : 2.0;
     }
     this.sunSprite.visible = isDay;
-    this.cloudLayer.setVisible(isDay, this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
+    this.cloudLayer.setVisible(isDay && !isP360, this.region === 'chmc' ? 0.50 : this.region === 'sahel' ? 0.70 : 1.0);
+    if (isP360) { this.scene.fog = null; this.sunSprite.visible = false; }
   }
 
   updateCameraFade(camPos, heliY = null) {
@@ -200,6 +208,13 @@ export class SkyEnvironment {
     this.everestGoats.update(heliX, heliZ, dt);
     this.desertThermals.update(heliX, heliZ, dt);
     this.chmcGrass.update(windMph, dt, heli);
+    this.photoField.update({ x: pilotX, y: this.pilotY || 1.45, z: pilotZ }, this.padState);
+    if ((this.region === 'photo_360' || this.region === 'photo_autumn_field') && this.lastSunLight) {
+      this.lastSunLight.position.copy(this.photoField.sunVector);
+      const isLow = window.__pigeonPanoSun?.isLowSun;
+      this.lastSunLight.color.set(isLow ? '#ffcf87' : '#fffbeb');
+      this.lastSunLight.intensity = isLow ? 2.45 : 2.85;
+    }
     this.spotlightRig.update(heli, dt);
     this.cloudLayer.update(pilotX, pilotZ, windMph, dt);
   }

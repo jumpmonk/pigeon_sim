@@ -15,12 +15,19 @@ function cloneDefaultPads() {
     sahel: { ...DEFAULT_LAUNCH_PADS.sahel },
     everest: { ...DEFAULT_LAUNCH_PADS.everest },
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
-    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench }
+    mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench },
+    photo_360: { x: 0, z: 12.0, heading: 0 },
+    photo_autumn_field: { x: 0, z: 12.0, heading: 0 }
   };
 }
 
 export const DEFAULT_CONFIG = {
-  preset: 'smack', rpm: 2150, ...PRESETS.smack.values, region: 'chmc', launchPads: cloneDefaultPads(),
+  preset: 'smack', rpm: 2150, ...PRESETS.smack.values, region: 'photo_360', launchPads: cloneDefaultPads(),
+  photoFieldCalib: { yawDeg: 282, horizonPitchDeg: 0.4, horizonRollDeg: -0.6, tripodHeightM: 2.15, fieldRadiusM: 180 },
+  photoFieldCalibs: {
+    photo_360: { yawDeg: 282, horizonPitchDeg: 0.4, horizonRollDeg: -0.6, tripodHeightM: 2.15, fieldRadiusM: 180 },
+    photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -1.6, horizonRollDeg: -1.4, tripodHeightM: 3.25, fieldRadiusM: 180 }
+  },
   windMode: '0', cameraZoom: 1.0, autoZoom: 75, cameraMode: 'pilot', stereoMode: 'off', stereoIpdMm: 64, vrRenderScale: 0.75, heliScale: 1.35, heliModel: 'pro700',
   lightingMode: 'spotlight', seaboardSnap: 68, audioMode: 'rotor', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',
   colAxis: 1, colInv: false, colMin: -0.58, colMax: 0.58, yawAxis: 0, yawInv: false, yawPeak: 0.55,

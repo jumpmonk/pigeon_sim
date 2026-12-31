@@ -32,8 +32,10 @@ export const Q = {
   }
 };
 
-const VALID_REGIONS = new Set(['gorge', 'chmc', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench']);
+const VALID_REGIONS = new Set(['gorge', 'chmc', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench', 'photo_360', 'photo_autumn_field']);
 let activeRegion = 'gorge';
+let photoFieldRadiusM = 180;
+export function setPhotoFieldRadius(r) { photoFieldRadiusM = Math.max(80, Math.min(500, Number(r) || 180)); }
 
 const LEGACY_MAP = { gorge_sat: 'gorge', sahel_sat: 'sahel', everest_sat: 'everest', santacruz_sat: 'gorge', santacruz: 'gorge' };
 export function setTerrainRegion(region) {
@@ -104,6 +106,10 @@ function rawRidgeHeight(x, z = 0) {
 }
 
 export function terrainHeight(x, z = 0) {
+  if (activeRegion === 'photo_360' || activeRegion === 'photo_autumn_field') {
+    const d = Math.hypot(x, z);
+    return d <= photoFieldRadiusM ? 0 : Math.min(11.0, (d - photoFieldRadiusM) * 0.065);
+  }
   const raw = rawRidgeHeight(x, z);
   const pad = getLaunchPadState();
   const padDist = Math.hypot(x - pad.x, z - pad.z);

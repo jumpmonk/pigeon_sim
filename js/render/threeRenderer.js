@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { terrainHeight, terrainNormal } from '../core/math.js';
+import { getTerrainRegion, setPhotoFieldRadius, terrainHeight, terrainNormal } from '../core/math.js';
 import { TerrainMesh } from './terrainMesh.js';
 import { HeliModel } from './heliModel.js';
 import { WindField } from './windField.js';
@@ -56,6 +56,7 @@ export class ThreeRenderer {
   setHeliScale(scale) { this.heliModel?.setVisualScale(scale); }
   setZoom(zoom) { this.camZoom = Math.max(0.6, Math.min(2.2, Number(zoom) || 1.0)); }
   setAutoZoom(pct) { this.autoZoom = Math.max(0, Math.min(100, Number(pct) ?? 75)); }
+  setPhotoFieldCalibration(cal = {}) { this.pilotCam.tripodHeightM = Math.max(0.15, Math.min(4.5, Number(cal.tripodHeightM) || 1.45)); setPhotoFieldRadius(cal.fieldRadiusM ?? 85); this.sky.photoField?.applyCalibration(cal); if ((getTerrainRegion() === 'photo_360' || getTerrainRegion() === 'photo_autumn_field')) { this.pilotPos.y = this.pilotCam.tripodHeightM; this.pilotCam.seeded = false; } }
   setStereoMode(mode) { this.vrRig?.setSbsMode(mode); }
   setStereoIpd(mm) { this.vrRig?.setIpdMm(mm); }
   setVrRenderScale(sc) { this.vrRig?.setRenderScale(sc); }
@@ -94,6 +95,8 @@ export class ThreeRenderer {
     const focusX = this.cameraMode === 'follow' ? heli.x : this.pilotPos.x;
     const focusZ = this.cameraMode === 'follow' ? heli.z : this.pilotPos.z;
     if (this.terrain.update(focusX, focusZ)) this.sky.refreshTerrainFeatures(gFn);
+    this.sky.pilotY = this.pilotPos.y;
+    this.sky.padState = getLaunchPadState();
     this.sky.update(this.pilotPos.x, this.pilotPos.z, windMph, dt, heli, gFn);
     this.windField.update(heli.x, heli.z, windMph, dt);
     this.murmuration.update(heli, dt, sticks, this.heliModel?.currentStyle);
