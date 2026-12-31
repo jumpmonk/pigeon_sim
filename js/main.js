@@ -514,7 +514,6 @@ function frame(now) {
     crashResetAt = 0;
   }
 
-  audio.sync(heli, activeSticks, flightStudio.replay.active && flightStudio.replay.paused);
   const interpAlpha = Math.max(0, Math.min(1, accumulator / FIXED_DT));
   const pQ = prevState?.q || heli.q;
   const dotQ = pQ[0] * heli.q[0] + pQ[1] * heli.q[1] + pQ[2] * heli.q[2] + pQ[3] * heli.q[3];
@@ -531,6 +530,7 @@ function frame(now) {
   renderHeli.z = (prevState?.z ?? heli.z) + (heli.z - (prevState?.z ?? heli.z)) * interpAlpha;
   renderHeli.q = renderQ;
   renderer.render(renderHeli, windMph, frameDt, activeSticks);
+  audio.sync(renderHeli, activeSticks, flightStudio.replay.active && flightStudio.replay.paused);
   if (recorder.active || flightStudio.replay.active) flightStudio.syncUi();
   hud.update(heli);
   

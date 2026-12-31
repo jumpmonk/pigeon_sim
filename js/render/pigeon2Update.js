@@ -27,6 +27,7 @@ export function updatePigeon2Rig(rig, heli, dt = 0.016, sticks = null) {
 
   const powerClap = Math.max(0, (colNorm - 0.55) / 0.45) * (1 - vDive);
   const flapAmp = isGliding ? 0.04 * (1 - vDive * 0.6) : (0.36 + colDrive * 0.52);
+  heli.wingBeat = { phase, amp: inAir && !isGliding ? Math.min(1.2, flapAmp * 1.15) : 0 };
   const rawWave = Math.sin(phase);
   const wave = rawWave > 0 ? rawWave * (1 + powerClap * 0.28) : rawWave;
   const wristWave = Math.sin(phase - 0.52);

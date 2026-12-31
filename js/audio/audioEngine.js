@@ -1,5 +1,6 @@
 function setSmooth(p, v, t, tc) { if (!p) return; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tc); }
 import { RotorSynth } from './rotorSynth.js';
+import { WingFlapSynth } from './wingFlapSynth.js';
 import { BluesSynth } from './bluesSynth.js';
 import { MonkSynth } from './monkSynth.js';
 import { SeaboardSynth } from './seaboardSynth.js';
@@ -13,6 +14,7 @@ export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.rotor = null;
+    this.wingFlap = null;
     this.boyrei = null;
     this.blues = null;
     this.monk = null;
@@ -55,6 +57,7 @@ export class AudioEngine {
       this.limiter.connect(this.ctx.destination);
 
       this.rotor = new RotorSynth(this.ctx, this.master);
+      this.wingFlap = new WingFlapSynth(this.ctx, this.master);
       this.musicLimiter = this.ctx.createDynamicsCompressor();
       this.musicLimiter.threshold.setValueAtTime(-3.0, this.ctx.currentTime);
       this.musicLimiter.knee.setValueAtTime(6, this.ctx.currentTime);
@@ -194,7 +197,10 @@ export class AudioEngine {
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
 
-    if (this.mode === 'rotor' || this.mode === 'all') this.rotor.update(heli, sticks);
+    if (this.mode === 'rotor' || this.mode === 'all') {
+      this.rotor.update(heli, sticks);
+      this.wingFlap?.update(heli);
+    }
 
     const inAir = !heli.grounded && !heli.crashed;
     const nowPerf = performance.now();

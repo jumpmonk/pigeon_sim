@@ -201,5 +201,9 @@ export class PigeonWingman {
     } : null;
 
     updatePigeon2Rig(this.rig, wingmanProxy, safeDt * 1.06, laggedSticks);
+    if (wingmanProxy.wingBeat) {
+      heli.companionBeats = heli.companionBeats || [];
+      heli.companionBeats.push({ ...wingmanProxy.wingBeat, x: this.pos.x, y: this.pos.y, z: this.pos.z, scale: 0.90 });
+    }
   }
 }

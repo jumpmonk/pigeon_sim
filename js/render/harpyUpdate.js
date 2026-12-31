@@ -66,6 +66,7 @@ export function updateHarpyRig(rig, heli, dt = 0.016, sticks = null) {
   const powerAmp = (0.68 + colDrive * 0.78 + payloadLoad * 0.16) * (1.0 - cruiseLock * 0.16);
   const flapAmp = (powerAmp * (1 - glide) + 0.015 * glide) * (1 - fold);
   const activeFlap = (1.0 - glide) * (1 - fold);
+  heli.wingBeat = { phase: asymPhase, amp: inAir && !isGliding ? Math.min(1.3, activeFlap * powerAmp) : 0 };
 
   // Pitched deceleration flare: sweeps wings forward only when pitching aft (pitchCmd > 0) to brake forward speed or flare near ground
   const fwdVelFactor = inAir ? Math.max(0, Math.min(1, (speed - 2.0) / 8.0)) : 0;

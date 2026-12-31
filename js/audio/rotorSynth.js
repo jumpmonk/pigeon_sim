@@ -219,7 +219,19 @@ export class RotorSynth {
       }
     }
 
-    if (heli.heliModel === 'barn_owl') { setSmooth(this.airFilter.frequency, 240 + load * 90, now, 0.05); setSmooth(this.airGain.gain, 0.05 + load * 0.08, now, 0.04); setSmooth(this.chopCore.gain, 0.035 + load * 0.04, now, 0.04); setSmooth(this.chopDepth.gain, 0.015, now, 0.04); setSmooth(this.tailGain.gain, 0, now, 0.03); setSmooth(this.bus.gain, Math.min(0.16, 0.12 * distAtten), now, 0.04); return; }
+    if (!heli.isHeliModel) {
+      if (heli.heliModel === 'barn_owl') {
+        setSmooth(this.airFilter.frequency, 240 + load * 90, now, 0.05);
+        setSmooth(this.airGain.gain, 0.05 + load * 0.08, now, 0.04);
+        setSmooth(this.chopCore.gain, 0.035 + load * 0.04, now, 0.04);
+        setSmooth(this.chopDepth.gain, 0.015, now, 0.04);
+        setSmooth(this.tailGain.gain, 0, now, 0.03);
+        setSmooth(this.bus.gain, Math.min(0.16, 0.12 * distAtten), now, 0.04);
+      } else {
+        setSmooth(this.bus.gain, 0, now, 0.04);
+      }
+      return;
+    }
     const baseAmp = (0.15 + load * 0.16) * Math.min(1.1, rpmNorm);
     setSmooth(this.chopCore.gain, baseAmp, now, 0.03);
     setSmooth(this.chopDepth.gain, baseAmp * (0.58 + load * 0.40), now, 0.03);

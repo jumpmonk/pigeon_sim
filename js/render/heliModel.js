@@ -190,6 +190,8 @@ export class HeliModel {
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     const visualOmega = heli.rpm > 650 ? (19.5 + rpmNorm * 14.37) : ((heli.rpm * Math.PI * 2) / 60);
     this.bladePhase = (this.bladePhase + visualOmega * safeDt) % (Math.PI * 200);
+    heli.wingBeat = null;
+    heli.companionBeats = null;
     if (this.pigeonRig) {
       const leadLanded = heli.grounded || (!heli.crashed && (heli.agl ?? 1) <= 0.12);
       this.leadPeckPhase = ((this.leadPeckPhase || 0) + safeDt * 1.35) % 5.5;

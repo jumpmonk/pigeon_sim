@@ -259,6 +259,10 @@ export class PigeonFlock {
       const birdPitch = Math.max(-1, Math.min(1, -b.vel.y * 0.12));
 
       updatePigeon2Rig(b.rig, proxy, safeDt * b.rateMult, { roll: birdRoll, pitch: birdPitch });
+      if (proxy.wingBeat) {
+        heli.companionBeats = heli.companionBeats || [];
+        heli.companionBeats.push({ ...proxy.wingBeat, x: b.pos.x, y: b.pos.y, z: b.pos.z, scale: b.scaleMult });
+      }
     }
     this.seeded = true;
   }
