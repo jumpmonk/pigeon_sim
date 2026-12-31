@@ -70,8 +70,6 @@ export function resetConfig(currentCfg = null) {
   const next = { ...DEFAULT_CONFIG, ...getMobileDefaultOverrides(), ...presetValues, launchPads: cloneDefaultPads(), ...preserved };
   ensureRadioProfiles(next);
   applyRadioProfile(next, next.activeRadioProfileId);
-  ensureRadioProfiles(next);
-  applyRadioProfile(next, next.activeRadioProfileId);
   saveConfig(next);
   return next;
 }

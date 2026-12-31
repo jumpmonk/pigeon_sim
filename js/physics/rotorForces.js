@@ -68,15 +68,18 @@ export class RotorForces {
         ? Math.min(1.0, Math.max(0, (0.12 - cmd.col) / 0.14) * Math.min(1.0, (cmd.col + 0.25) / 0.12))
         : 0;
       const forwardGlideEngage = glideStickGate * Math.max(0, Math.min(1, (effectiveSpeed - 3.5) / 4.5));
-      const thermalEngage = thermalUpdraft > 0.4 && cmd.col >= -0.22
-        ? Math.min(1.0, (thermalUpdraft - 0.4) / 2.2)
+      const thermalEngage = thermalUpdraft > 0.35 && cmd.col >= -0.35
+        ? Math.min(1.0, (thermalUpdraft - 0.35) / 1.1)
         : 0;
       const soarBlend = heli.hold ? 1.0 : Math.max(forwardGlideEngage, thermalEngage);
 
       if (soarBlend > 0.01) {
         const trimLift = 1.0 + cmd.col * (heli.hold ? 0.28 : 0.45) + cmd.pitch * 0.22;
         // Realistic ~14:1 raptor glide ratio (~ -0.65 m/s sink in still air at cruise)
-        const baseGlideLiftN = HELI_700.MASS * ENV.G * (0.765 + 0.145 * speedNorm) * Math.max(0.45, trimLift);
+        const mastUp = Math.max(0.55, Math.abs(heli.mastWorld ? heli.mastWorld[1] : 1.0));
+        const bankComp = 1.0 + (1.0 / mastUp - 1.0) * 0.92 * thermalEngage;
+        const baseCoeff = (0.765 + 0.145 * speedNorm) + thermalEngage * 0.14;
+        const baseGlideLiftN = HELI_700.MASS * ENV.G * baseCoeff * Math.max(0.45, trimLift) * bankComp;
         const totalSoarLiftN = baseGlideLiftN;
 
         const wingDamping = 14.0;
@@ -87,6 +90,7 @@ export class RotorForces {
           -vPlaneZ * (1.1 + glideDragCoeff * airspeed) - qDyn * HELI_700.DRAG_AREA_Z * vBody[2]
         );
         const glideWorld = Q.rotateVec(heli.q, glideForceBody);
+        glideWorld[1] += HELI_700.MASS * ENV.G * (1.0 - mastUp) * 1.15 * thermalEngage;
         if (heli.hold || soarBlend >= 0.96) {
           return {
             localWindMph,

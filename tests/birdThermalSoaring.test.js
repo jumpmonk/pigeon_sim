@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { setTerrainRegion, terrainHeight } from '../js/core/math.js';
+import { Q, setTerrainRegion, terrainHeight } from '../js/core/math.js';
 import { setLaunchPad } from '../js/core/launchPad.js';
 import { HeliPhysics } from '../js/physics/heliPhysics.js';
 import { getActiveThermals, setThermalLighting } from '../js/physics/thermals.js';
@@ -72,6 +72,21 @@ describe('Bird & Hawk Thermal Soaring (Gorge & Monument Valley)', () => {
       highBird.step(dt, { col: 0, yaw: 0, pitch: 0, roll: 0 }, 0);
     }
     expect(highBird.vy).toBeLessThan(0.6);
+
+    // 35-deg banked circling in an outer thermal ring (radius * 0.65) still climbs smoothly
+    const bankedBird = new HeliPhysics();
+    bankedBird.applyConfig({ heliModel: "osprey", preset: "smack", rpm: 2150 });
+    bankedBird.reset();
+    bankedBird.grounded = false;
+    bankedBird.hold = true;
+    bankedBird.x = core.x + core.radius * 0.65;
+    bankedBird.z = core.z;
+    bankedBird.y = terrainHeight(bankedBird.x, bankedBird.z) + 55;
+    bankedBird.vx = 8.5;
+    bankedBird.q = Q.norm(Q.fromAxisAngle(1, 0, 0, (35 * Math.PI) / 180));
+    bankedBird.mastWorld = Q.rotateVec(bankedBird.q, [0, 1, 0]);
+    for (let i = 0; i < 240 * 2; i++) bankedBird.step(dt, { col: 0, yaw: 0, pitch: 0, roll: 0 }, 0);
+    expect(bankedBird.vy).toBeGreaterThan(0.5);
 
     // Still-air raptor glide sink rate matches real 14:1-16:1 L/D (-0.45 to -0.90 m/s)
     const stillBird = new HeliPhysics();
