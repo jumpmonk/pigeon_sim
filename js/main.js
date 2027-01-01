@@ -27,7 +27,7 @@ const STATIONS = {
   chmc: { label: 'CHMC, WA', lat: 47.905, lon: -122.1352 },
   photo_360: { label: 'Grasslands Sunset', lat: 47.905, lon: -122.1352 },
   photo_autumn_field: { label: 'Autumn Field', lat: 47.905, lon: -122.1352 },
-  photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.11, horizonRollDeg: 0.13, tripodHeightM: 1.65, fieldRadiusM: 180 },
+  photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.12, horizonRollDeg: 0.09, tripodHeightM: 1.65, fieldRadiusM: 180 },
   photo_alps_field: { label: 'Alps Field', lat: 47.26, lon: 11.39 },
   monument_valley: { label: 'Monument Valley, UT/AZ', lat: 36.99, lon: -110.10 },
   sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
@@ -131,7 +131,7 @@ const regionSel = document.getElementById('regionSel');
 const DEFAULT_PANO_PRESETS = {
   photo_360: { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 },
   photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 },
-  photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.11, horizonRollDeg: 0.13, tripodHeightM: 1.65, fieldRadiusM: 180 },
+  photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.12, horizonRollDeg: 0.09, tripodHeightM: 1.65, fieldRadiusM: 180 },
   photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.49, horizonRollDeg: 2.31, tripodHeightM: 1.82, fieldRadiusM: 180 }
 };
 function getActivePanoCalib() {
