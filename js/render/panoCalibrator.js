@@ -51,7 +51,7 @@ export class PanoCalibrator {
     this.axisGuides.renderOrder = 6;
     this.gridGroup.add(this.axisGuides);
 
-    this.distanceRings = [6.0, 15.0, 35.0, 75.0].map((r, idx) => {
+    this.distanceRings = [6.0, 15.0, 35.0, 75.0, 150.0, 250.0].map((r, idx) => {
       const pts = Array.from({ length: 97 }, (_, i) => {
         const a = (i / 96) * Math.PI * 2;
         return new THREE.Vector3(Math.cos(a) * r, 0.02, Math.sin(a) * r);
@@ -109,7 +109,7 @@ export class PanoCalibrator {
     if (this.mode === 'ground20') {
       const horiz = Math.hypot(worldDir.x, worldDir.z);
       if (worldDir.y < -0.02 && horiz > 0.05) {
-        const solvedHeight = Math.max(0.15, Math.min(4.5, Number((6.0 * (-worldDir.y / horiz)).toFixed(2))));
+        const solvedHeight = Math.max(0.15, Math.min(12.0, Number((6.0 * (-worldDir.y / horiz)).toFixed(2))));
         this.mode = 'idle';
         this.onCalibChange?.({ tripodHeightM: solvedHeight });
         this.onStateChange?.();

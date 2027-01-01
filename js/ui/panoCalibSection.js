@@ -81,7 +81,9 @@ export function renderPhotoCalibSection(panel) {
 
   const fields = [
     { key: 'yawDeg', label: 'Field Yaw Rotation (°)', min: 0, max: 360, step: 1, dec: 0 },
-    { key: 'tripodHeightM', label: 'Eye / Tripod Height (m)', min: 0.15, max: 4.5, step: 0.05, dec: 2 }
+    { key: 'horizonPitchDeg', label: 'Horizon Pitch (°)', min: -12, max: 12, step: 0.25, dec: 2 },
+    { key: 'horizonRollDeg', label: 'Horizon Roll (°)', min: -12, max: 12, step: 0.25, dec: 2 },
+    { key: 'tripodHeightM', label: 'Eye / Tripod Height (m)', min: 0.15, max: 12.0, step: 0.15, dec: 2 }
   ];
   for (const f of fields) {
     const row = document.createElement('div');

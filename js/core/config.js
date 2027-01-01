@@ -19,7 +19,7 @@ function cloneDefaultPads() {
     photo_360: { x: 0, z: 12.0, heading: 0 },
     photo_autumn_field: { x: 0, z: 12.0, heading: 0 },
     photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.11, horizonRollDeg: 0.13, tripodHeightM: 1.65, fieldRadiusM: 180 },
-    photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.35, horizonRollDeg: 3.38, tripodHeightM: 0.9, fieldRadiusM: 180 }
+    photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.63, horizonRollDeg: 2.12, tripodHeightM: 1.67, fieldRadiusM: 180 }
   };
 }
 
