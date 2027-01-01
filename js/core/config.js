@@ -23,10 +23,10 @@ function cloneDefaultPads() {
 
 export const DEFAULT_CONFIG = {
   preset: 'smack', rpm: 2150, ...PRESETS.smack.values, region: 'photo_360', launchPads: cloneDefaultPads(),
-  photoFieldCalib: { yawDeg: 282, horizonPitchDeg: 0.4, horizonRollDeg: -0.6, tripodHeightM: 2.15, fieldRadiusM: 180 },
+  photoFieldCalib: { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 },
   photoFieldCalibs: {
-    photo_360: { yawDeg: 282, horizonPitchDeg: 0.4, horizonRollDeg: -0.6, tripodHeightM: 2.15, fieldRadiusM: 180 },
-    photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -1.6, horizonRollDeg: -1.4, tripodHeightM: 3.25, fieldRadiusM: 180 }
+    photo_360: { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 },
+    photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 }
   },
   windMode: '0', cameraZoom: 1.0, autoZoom: 75, cameraMode: 'pilot', stereoMode: 'off', stereoIpdMm: 64, vrRenderScale: 0.75, heliScale: 1.35, heliModel: 'pro700',
   lightingMode: 'spotlight', seaboardSnap: 68, audioMode: 'rotor', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',

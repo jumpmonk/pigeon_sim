@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { PanoCalibrator } from './panoCalibrator.js';
 
 export const DEFAULT_PANORAMA_URL = './assets/panoramas/grasslands_sunset_4k.jpg';
 export const PANORAMA_URLS = { photo_360: DEFAULT_PANORAMA_URL, photo_autumn_field: './assets/panoramas/autumn_field_4k.jpg' };
-export const GRASSLANDS_SUNSET_CALIB = { yawDeg: 282, horizonPitchDeg: 0.4, horizonRollDeg: -0.6, tripodHeightM: 2.15, fieldRadiusM: 180 };
-export const AUTUMN_FIELD_CALIB = { yawDeg: 40, horizonPitchDeg: -1.6, horizonRollDeg: -1.4, tripodHeightM: 3.25, fieldRadiusM: 180 };
+export const GRASSLANDS_SUNSET_CALIB = { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 };
+export const AUTUMN_FIELD_CALIB = { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 };
 export const PHOTO_SCENE_PRESETS = {
   photo_360: GRASSLANDS_SUNSET_CALIB,
   photo_autumn_field: AUTUMN_FIELD_CALIB
@@ -92,6 +93,7 @@ export class PhotoField360 {
     scene.add(this.backFloodMesh);
 
 
+    this.calibrator = new PanoCalibrator(scene, this.sphere);
     this.loader = new THREE.TextureLoader();
     this.loadedUrl = '';
     this.applyCalibration(this.calib);
@@ -123,6 +125,8 @@ export class PhotoField360 {
     this.showMarkers = Boolean(vis);
     this.nearMarker.visible = this.active && this.showMarkers;
     this.farMarker.visible = this.active && this.showMarkers;
+    this.calibrator?.setGridVisible(this.showMarkers, this.active);
+    this.calibrator?.setGridVisible(this.showMarkers, this.active);
   }
 
   loadUrl(url = DEFAULT_PANORAMA_URL) {
@@ -219,6 +223,7 @@ export class PhotoField360 {
       const fz = Math.cos(hdg);
       this.nearMarker.position.set(pos.x + fx * 6.0, 0.015, pos.z + fz * 6.0);
       this.farMarker.position.set(pos.x + fx * 35.0, 0.015, pos.z + fz * 35.0);
+      this.calibrator?.update(pos, this.active);
       if (this.backFloodMesh) {
         this.backFloodMesh.position.set(pos.x + fx * 16.0, 0.01, pos.z + fz * 16.0);
         this.backFloodMesh.rotation.y = Math.atan2(fx, fz);

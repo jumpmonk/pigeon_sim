@@ -44,6 +44,7 @@ export class ThreeRenderer {
     this.pipCloseUp = new PipCloseUp(this.renderer, this.scene);
 
     this.setLightingMode('day');
+    this.bindPanoCalibrationPointer();
     this.resize();
   }
 
@@ -62,6 +63,36 @@ export class ThreeRenderer {
   setVrRenderScale(sc) { this.vrRig?.setRenderScale(sc); }
   setPipEnabled(en) { this.pipCloseUp?.setEnabled(en); }
   setAnimationLoop(fn) { this.renderer.setAnimationLoop(fn); }
+
+  bindPanoCalibrationPointer() {
+    let downX = 0, downY = 0, dragging = false;
+    this.canvas.addEventListener("pointerdown", (e) => {
+      const cal = this.sky?.photoField?.calibrator;
+      if (!cal || cal.mode === "idle") return;
+      downX = e.clientX; downY = e.clientY; dragging = false;
+      this.canvas.setPointerCapture?.(e.pointerId);
+    });
+    this.canvas.addEventListener("pointermove", (e) => {
+      const cal = this.sky?.photoField?.calibrator;
+      if (!cal || cal.mode === "idle" || !(e.buttons & 1)) return;
+      const dx = e.clientX - downX, dy = e.clientY - downY;
+      if (Math.hypot(dx, dy) > 4) dragging = true;
+      if (dragging && this.pilotCam.freeLookActive) {
+        this.pilotCam.freeYaw += dx * 0.0032;
+        this.pilotCam.freePitch = Math.max(-1.2, Math.min(1.2, this.pilotCam.freePitch + dy * 0.0032));
+        downX = e.clientX; downY = e.clientY;
+      }
+    });
+    this.canvas.addEventListener("pointerup", (e) => {
+      const cal = this.sky?.photoField?.calibrator;
+      if (!cal || cal.mode === "idle") return;
+      if (!dragging) {
+        const rect = this.canvas.getBoundingClientRect();
+        cal.handleViewportClick(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1, this.camera);
+      }
+      dragging = false;
+    });
+  }
 
   setCameraMode(mode) {
     this.cameraMode = mode === 'follow' ? 'follow' : 'pilot';

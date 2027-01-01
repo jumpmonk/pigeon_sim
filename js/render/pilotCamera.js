@@ -14,6 +14,9 @@ export class PilotCamera {
     this.stepQuat = new THREE.Quaternion();
     this.parallelQuat = new THREE.Quaternion();
     this.seeded = false;
+    this.freeLookActive = false;
+    this.freeYaw = 0;
+    this.freePitch = 0;
   }
 
   reset(sampleGroundFn) {
@@ -28,6 +31,7 @@ export class PilotCamera {
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
 
     camera.position.copy(this.pilotPos);
+    if (this.freeLookActive) { camera.rotation.order = "YXZ"; camera.rotation.set(this.freePitch, this.freeYaw, 0); return; }
 
     const dx0 = heli.x - this.pilotPos.x;
     const dy0 = heli.y - this.pilotPos.y;

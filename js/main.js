@@ -126,8 +126,8 @@ const wxBadge = document.getElementById('wxBadge');
 const txStatus = document.getElementById('txStatus');
 const regionSel = document.getElementById('regionSel');
 const DEFAULT_PANO_PRESETS = {
-  photo_360: { yawDeg: 282, horizonPitchDeg: 0.4, horizonRollDeg: -0.6, tripodHeightM: 2.15, fieldRadiusM: 180 },
-  photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -1.6, horizonRollDeg: -1.4, tripodHeightM: 3.25, fieldRadiusM: 180 }
+  photo_360: { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 },
+  photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 }
 };
 function getActivePanoCalib() {
   const sceneKey = String(cfg.region || "");
@@ -137,6 +137,23 @@ function syncPanoUi() {
   renderer.setPhotoFieldCalibration?.(getActivePanoCalib());
 }
 syncPanoUi();
+const panoCal = renderer.sky?.photoField?.calibrator;
+if (panoCal) {
+  panoCal.onCalibChange = (patch) => { updatePanoCalib(patch); if (settings?.activePage === "env") settings.render(); };
+  panoCal.onStateChange = () => {
+    const active = panoCal.mode !== "idle";
+    if (active && !renderer.pilotCam.freeLookActive) {
+      const eul = renderer.camera.rotation.clone().reorder("YXZ");
+      renderer.pilotCam.freeYaw = eul.y; renderer.pilotCam.freePitch = eul.x;
+    }
+    renderer.pilotCam.freeLookActive = active;
+    if (!active) renderer.pilotCam.seeded = false;
+    if (panoCal.mode === "horizon4") heli.statusMsg = `Click Horizon Point ${panoCal.localRays.length + 1} of 4 (Drag to pan 360°)`;
+    else if (panoCal.mode === "ground20") heli.statusMsg = "Click a ground spot ~20 ft (6m) ahead to set eye height";
+    else if (panoCal.lastFitErrorDeg !== null) heli.statusMsg = `Horizon Leveled ✓ (Fit error: ${panoCal.lastFitErrorDeg}°)`;
+    if (settings?.activePage === "env") settings.render();
+  };
+}
 function updatePanoCalib(patch) {
   const sceneKey = String(cfg.region || "photo_360");
   cfg.photoFieldCalibs = cfg.photoFieldCalibs || {};
@@ -345,6 +362,7 @@ const settings = new SettingsPanel(
   {
     onSetLaunchHere: setLaunchPointHere,
     getPanoCalib: getActivePanoCalib,
+    getPanoCalibrator: () => renderer.sky?.photoField?.calibrator,
     onUpdatePanoCalib: updatePanoCalib,
     onLoadPanorama: (f) => renderer.sky?.photoField?.loadUrl(URL.createObjectURL(f)),
     getPanoMarkersVisible: () => Boolean(renderer.sky?.photoField?.showMarkers),
