@@ -187,6 +187,7 @@ function applyRegionChange(nextRegion) {
   if (regionSel) regionSel.value = activeRegion;
   setTerrainRegion(activeRegion);
   renderer.setTerrainRegion(activeRegion);
+  syncPanoUi();
   const pad = getLaunchPad(cfg);
   setLaunchPad(pad.x, pad.z, pad.heading);
   syncWeather(activeRegion);
