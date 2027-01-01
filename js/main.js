@@ -1,3 +1,4 @@
+import { initModelFlyoutMenu } from './ui/modelFlyoutMenu.js';
 import { PiroDemo } from './input/piroDemo.js';
 import { FlightRecorder } from './input/flightRecorder.js';
 import { FlightStudioUi } from './ui/flightStudioUi.js';
@@ -167,6 +168,12 @@ function updatePanoCalib(patch) {
   saveConfig(cfg);
 }
 const modelSel = document.getElementById('modelSel');
+const modelMenuUi = initModelFlyoutMenu(modelSel, () => cfg.canopyStyle, (nextCanopy) => {
+  cfg.canopyStyle = nextCanopy;
+  renderer.setCanopyStyle?.(cfg.canopyStyle);
+  saveConfig(cfg);
+});
+renderer.setCanopyStyle?.(cfg.canopyStyle);
 
 let liveWindMph = 12;
 window.__liveWindStatus = 'Syncing...';
@@ -453,6 +460,7 @@ if (audioSel) {
 document.getElementById('resetBtn').addEventListener('click', resetFlight);
 if (modelSel) {
   modelSel.value = cfg.heliModel || 'pro700';
+  modelMenuUi.sync();
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
     const prev = cfg.heliModel; cfg.heliModel = next; heli.applyConfig(cfg); heli.tailStrike = false; heli.tailStrikeGrace = 0;

@@ -1,3 +1,4 @@
+import { makeQ580NerveCanopyTexture } from './dlgTextures.js';
 import * as THREE from 'three';
 
 function makeQ700CanopyTexture(accentHex = '#ff4f14') {
@@ -107,12 +108,14 @@ export function buildClassicBody(group) {
   group.add(mast);
 }
 
-export function buildPro700Body(group, variant = "pro700") {
+export function buildPro700Body(group, variant = "pro700", canopyStyle = "default") {
   const isNitro = variant === "pro700_nitro" || variant === "pro580_nitro" || variant === true;
   const is580 = variant === "pro580" || variant === "pro580_nitro";
   const isQs1 = variant === "qs1";
   const accentHex = variant === 'pro580_nitro' ? '#ff1493' : isNitro ? '#39ff14' : isQs1 ? '#facc15' : is580 ? '#38bdf8' : '#ff4f14';
-  const canopyMat = new THREE.MeshStandardMaterial({ map: makeQ700CanopyTexture(accentHex), roughness: is580 ? 0.27 : 0.2, metalness: is580 ? 0.32 : 0.16 });
+  const useNerveCanopy = canopyStyle === "nerve" || (canopyStyle === "default" && is580);
+  const canopyTex = useNerveCanopy ? makeQ580NerveCanopyTexture(accentHex) : makeQ700CanopyTexture(accentHex);
+  const canopyMat = new THREE.MeshStandardMaterial({ map: canopyTex, roughness: useNerveCanopy ? 0.22 : (is580 ? 0.27 : 0.2), metalness: useNerveCanopy ? 0.18 : (is580 ? 0.32 : 0.16) });
   const carbonMat = new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.38, metalness: 0.35 });
   const frameMat = new THREE.MeshStandardMaterial({ color: '#20242c', roughness: 0.35, metalness: 0.5 });
   const alumMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.26, metalness: 0.82 });

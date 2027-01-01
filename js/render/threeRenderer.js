@@ -38,6 +38,7 @@ export class ThreeRenderer {
     this.terrain = new TerrainMesh(this.scene);
     this.sky = new SkyEnvironment(this.scene);
     this.heliModel = new HeliModel(this.scene);
+    this.setCanopyStyle = (style) => this.heliModel?.setCanopyStyle?.(style);
     this.windField = new WindField(this.scene);
     this.murmuration = new SwiftMurmuration(this.scene);
     this.vrRig = new VrStereoRig(this.renderer, this.scene, this.camera);

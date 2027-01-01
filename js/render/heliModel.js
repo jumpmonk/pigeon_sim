@@ -89,6 +89,7 @@ export class HeliModel {
     this.flock = new PigeonFlock(scene);
     this.nitroSmoke = new NitroSmokeTrail(scene);
     this.lightingMode = 'day';
+    this.canopyStyle = 'default';
     this.windMph = 0;
     this.setModelStyle('pro700');
   }
@@ -107,6 +108,15 @@ export class HeliModel {
     this.visualScale = Math.max(0.8, Math.min(2.2, Number(scale) || 1.35));
     const modelScale = this.currentStyle === "qs1" ? 0.36 : (this.currentStyle === "pro580" || this.currentStyle === "pro580_nitro") ? 0.84 : 1.0;
     this.root.scale.setScalar(this.visualScale * modelScale);
+  }
+
+  setCanopyStyle(canopyStyle) {
+    const next = (canopyStyle === "nerve" || canopyStyle === "stock" || canopyStyle === "q580") ? canopyStyle : "default";
+    if (this.canopyStyle === next) return;
+    this.canopyStyle = next;
+    const prev = this.currentStyle;
+    this.currentStyle = null;
+    this.setModelStyle(prev);
   }
 
   setModelStyle(style) {
@@ -170,7 +180,7 @@ export class HeliModel {
 
     this.setVisualScale(this.visualScale);
     if (next === 'pro700' || next === 'pro700_nitro' || next === 'pro580' || next === 'pro580_nitro' || next === 'qs1') {
-      buildPro700Body(this.bodyGroup, next);
+      buildPro700Body(this.bodyGroup, next, this.canopyStyle);
       this.tailBladeMat.color.set('#cbd5e1');
       this.mainRotor.position.set(0, 0.115, 0);
       this.tailRotor.position.set(-0.94, -0.036, -0.042);
