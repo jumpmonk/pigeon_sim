@@ -9,7 +9,7 @@ export const AUTUMN_FIELD_CALIB = { yawDeg: 40, horizonPitchDeg: -0.51, horizonR
 export const PHOTO_SCENE_PRESETS = {
   photo_360: GRASSLANDS_SUNSET_CALIB,
   photo_autumn_field: AUTUMN_FIELD_CALIB,
-  photo_ingwe_beach: { yawDeg: 282, horizonPitchDeg: -0.07, horizonRollDeg: 0.04, tripodHeightM: 1.74, fieldRadiusM: 180 },
+  photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.11, horizonRollDeg: 0.13, tripodHeightM: 1.65, fieldRadiusM: 180 },
   photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.35, horizonRollDeg: 3.38, tripodHeightM: 0.9, fieldRadiusM: 180 }
 };
 

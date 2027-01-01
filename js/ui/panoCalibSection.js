@@ -53,7 +53,8 @@ export function renderPhotoCalibSection(panel) {
   utilRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
   const isRingsOn = Boolean(panel.actions?.getPanoMarkersVisible?.());
   const copyBtn = makeBtn('Copy Preset', '', () => {
-    const json = JSON.stringify({ yawDeg: cur.yawDeg, horizonPitchDeg: cur.horizonPitchDeg, horizonRollDeg: cur.horizonRollDeg, tripodHeightM: cur.tripodHeightM });
+    const latest = panel.actions?.getPanoCalib?.() || cur;
+    const json = JSON.stringify({ yawDeg: latest.yawDeg, horizonPitchDeg: latest.horizonPitchDeg, horizonRollDeg: latest.horizonRollDeg, tripodHeightM: latest.tripodHeightM });
     navigator.clipboard?.writeText(json);
     copyBtn.textContent = 'Copied ✓';
     setTimeout(() => { copyBtn.textContent = 'Copy Preset'; }, 1500);
