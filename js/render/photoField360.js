@@ -129,13 +129,26 @@ export class PhotoField360 {
     if (!url || url === this.loadedUrl) return;
     this.loadedUrl = url;
     this.loader.load(url, (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.generateMipmaps = false;
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      if (tex.image) this.detectSunFromImage(tex.image);
+      let finalTex = tex;
+      if (url.includes("grasslands_sunset") && tex.image) {
+        try {
+          const c = document.createElement("canvas");
+          c.width = tex.image.width || 4096;
+          c.height = tex.image.height || 2048;
+          const g = c.getContext("2d");
+          g.filter = "saturate(1.00) contrast(1.02)";
+          g.drawImage(tex.image, 0, 0, c.width, c.height);
+          finalTex = new THREE.CanvasTexture(c);
+          tex.dispose();
+        } catch (_) {}
+      }
+      finalTex.colorSpace = THREE.SRGBColorSpace;
+      finalTex.generateMipmaps = false;
+      finalTex.minFilter = THREE.LinearFilter;
+      finalTex.magFilter = THREE.LinearFilter;
+      if (finalTex.image) this.detectSunFromImage(finalTex.image);
       if (this.mat.map) this.mat.map.dispose();
-      this.mat.map = tex;
+      this.mat.map = finalTex;
       this.mat.needsUpdate = true;
     });
   }
