@@ -52,6 +52,7 @@ export function createRoseMandalaTopTexture() {
 
 export function createRoseMandalaBottomTexture() {
   return loadCleanSheetTexture('./assets/dlg/fury_rose_bot.png?v=4', (g) => {
-    eraseWithLocalBg(g, 510, 128, 525, 10, 62, 185);
+    eraseWithLocalBg(g, 510, 128, 525, 10, 65, 185);
+    eraseWithLocalBg(g, 655, 128, 668, 10, 75, 185);
   });
 }
