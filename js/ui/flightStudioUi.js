@@ -3,12 +3,14 @@ import { FlightReplay } from '../input/flightReplay.js';
 import { renderFlightTab, renderAutosTab, formatModelName } from './autoPanel.js';
 
 export class FlightStudioUi {
-  constructor({ recorder, heli, cfg, onResetFlight, onSelectModel, onStartReplay }) {
+  constructor({ recorder, heli, cfg, onResetFlight, onSelectModel, onSelectCanopy, onSelectSite, onStartReplay }) {
     this.recorder = recorder;
     this.heli = heli;
     this.cfg = cfg;
     this.onResetFlight = onResetFlight;
     this.onSelectModel = onSelectModel;
+    this.onSelectCanopy = onSelectCanopy;
+    this.onSelectSite = onSelectSite;
     this.onStartReplay = onStartReplay;
 
     this.library = new FlightLibrary();
@@ -144,8 +146,13 @@ export class FlightStudioUi {
     this.activeRecord = rec;
     this.lastAnalysisTab = sourceTab;
     if (this.recorder.active) this.recorder.stop(this.heli);
+    const targetSite = rec.payload?.meta?.site || rec.site;
+    const targetModel = rec.payload?.meta?.model || rec.model;
+    const targetCanopy = rec.payload?.meta?.canopy;
+    if (targetSite && targetSite !== this.cfg.region) this.onSelectSite?.(targetSite);
+    if (targetCanopy && targetCanopy !== this.cfg.canopyStyle) this.onSelectCanopy?.(targetCanopy);
+    if (targetModel && targetModel !== this.cfg.heliModel) this.onSelectModel?.(targetModel);
     this.onStartReplay?.();
-    if (rec.model && rec.model !== this.cfg.heliModel) this.onSelectModel?.(rec.model);
     const count = this.replay.loadPayload(rec.payload, range ? rec.name + " - " + range.label : rec.name, range);
     this.replay.speed = Number(this.speedSel?.value) || 1.0;
     this.heli.statusMsg = 'Replaying "' + rec.name + '" (' + count + ' steps)';
@@ -172,7 +179,8 @@ export class FlightStudioUi {
       titleEl.textContent = item.name;
       const subEl = document.createElement('div');
       subEl.style.cssText = 'font-size:11px;color:#94a3b8;';
-      subEl.textContent = item.durationSec + 's • ' + formatModelName(item.model) + ' • ' + dtStr;
+      const siteTag = item.payload?.meta?.site || item.site || '';
+      subEl.textContent = item.durationSec + 's • ' + formatModelName(item.model) + (siteTag ? ' • ' + siteTag : '') + ' • ' + dtStr;
       info.append(titleEl, subEl);
 
       const actions = document.createElement('div');

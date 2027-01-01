@@ -23,7 +23,9 @@ export class FlightRecorder {
       maxSeconds: this.maxSeconds,
       fixedDt: 1 / 240,
       model: cfg.heliModel,
+      canopy: cfg.canopyStyle || 'default',
       site: cfg.region,
+      lightingMode: cfg.lightingMode || 'day',
       preset: cfg.preset,
       tuning: {
         rpm: cfg.rpm,

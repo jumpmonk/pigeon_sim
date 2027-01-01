@@ -49,7 +49,9 @@ const flightStudio = new FlightStudioUi({
   cfg,
   onResetFlight: () => resetFlight(),
   onStartReplay: () => audio?.restart(),
-  onSelectModel: (m) => { if (modelSel) { modelSel.value = m; modelSel.dispatchEvent(new Event('change')); } }
+  onSelectModel: (m) => { if (modelSel) { modelSel.value = m; modelSel.dispatchEvent(new Event('change')); modelMenuUi?.sync(); } },
+  onSelectCanopy: (c) => { cfg.canopyStyle = c; renderer.setCanopyStyle?.(c); modelMenuUi?.sync(); saveConfig(cfg); },
+  onSelectSite: (s) => { if (regionSel) { regionSel.value = s; } applyRegionChange(s); saveConfig(cfg); }
 });
 piroDemo.btn = document.getElementById('piroDemoBtn');
 piroDemo.btn?.addEventListener('click', () => { if (heli.grounded) { heli.y += 4.5; heli.grounded = false; } piroDemo.toggle(heli); });
@@ -475,6 +477,7 @@ if (modelSel) {
     }
     saveConfig(cfg);
     renderer.setHeliModel(next);
+    modelMenuUi?.sync();
     e.target.blur();
   });
 }
