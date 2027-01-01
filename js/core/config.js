@@ -17,7 +17,8 @@ function cloneDefaultPads() {
     mars_jezero: { ...DEFAULT_LAUNCH_PADS.mars_jezero },
     mariana_trench: { ...DEFAULT_LAUNCH_PADS.mariana_trench },
     photo_360: { x: 0, z: 12.0, heading: 0 },
-    photo_autumn_field: { x: 0, z: 12.0, heading: 0 }
+    photo_autumn_field: { x: 0, z: 12.0, heading: 0 },
+    photo_ingwe_beach: { yawDeg: 282, horizonPitchDeg: -0.07, horizonRollDeg: 0.04, tripodHeightM: 1.74, fieldRadiusM: 180 }
   };
 }
 
@@ -26,7 +27,8 @@ export const DEFAULT_CONFIG = {
   photoFieldCalib: { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 },
   photoFieldCalibs: {
     photo_360: { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 },
-    photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 }
+    photo_autumn_field: { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 },
+    photo_ingwe_beach: { yawDeg: 282, horizonPitchDeg: -0.07, horizonRollDeg: 0.04, tripodHeightM: 1.74, fieldRadiusM: 180 }
   },
   windMode: '0', cameraZoom: 1.0, autoZoom: 75, cameraMode: 'pilot', stereoMode: 'off', stereoIpdMm: 64, vrRenderScale: 0.75, heliScale: 1.35, heliModel: 'pro700',
   lightingMode: 'spotlight', seaboardSnap: 68, audioMode: 'rotor', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',

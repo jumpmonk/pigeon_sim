@@ -37,6 +37,20 @@ export class PanoCalibrator {
     this.horizonLine.renderOrder = 5;
     this.gridGroup.add(this.horizonLine);
 
+    const axisPts = [];
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      const cx = Math.cos(a) * 4200;
+      const cz = Math.sin(a) * 4200;
+      axisPts.push(new THREE.Vector3(cx, -520, cz), new THREE.Vector3(cx, 520, cz));
+    }
+    this.axisGuides = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(axisPts),
+      new THREE.LineBasicMaterial({ color: "#fde047", transparent: true, opacity: 0.72, depthTest: false, fog: false })
+    );
+    this.axisGuides.renderOrder = 6;
+    this.gridGroup.add(this.axisGuides);
+
     this.distanceRings = [6.0, 15.0, 35.0, 75.0].map((r, idx) => {
       const pts = Array.from({ length: 97 }, (_, i) => {
         const a = (i / 96) * Math.PI * 2;
@@ -75,6 +89,14 @@ export class PanoCalibrator {
       this.syncMarkers();
       if (this.localRays.length >= 4) {
         const solved = solveHorizonFromLocalRays(this.localRays);
+        if (!solved || solved.error) {
+          this.lastErrorMsg = solved?.error || "Spread clicks around all 4 sides (N, E, S, W).";
+          this.localRays = [];
+          this.syncMarkers();
+          this.onStateChange?.();
+          return true;
+        }
+        this.lastErrorMsg = null;
         this.lastFitErrorDeg = solved.rmsDeg;
         this.mode = 'idle';
         this.onCalibChange?.({ horizonPitchDeg: solved.horizonPitchDeg, horizonRollDeg: solved.horizonRollDeg });
@@ -101,6 +123,7 @@ export class PanoCalibrator {
     this.gridGroup.visible = Boolean(isPanoActive) && this.showGrid;
     if (!this.gridGroup.visible || !pilotPos) return;
     this.horizonLine.position.set(pilotPos.x, pilotPos.y, pilotPos.z);
+    if (this.axisGuides) this.axisGuides.position.set(pilotPos.x, pilotPos.y, pilotPos.z);
     for (const ring of this.distanceRings) ring.position.set(pilotPos.x, 0.02, pilotPos.z);
   }
 }

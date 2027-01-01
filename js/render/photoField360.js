@@ -1,13 +1,15 @@
 import * as THREE from 'three';
+import { createOceanWaveMaterial } from './photoWaveShader.js';
 import { PanoCalibrator } from './panoCalibrator.js';
 
 export const DEFAULT_PANORAMA_URL = './assets/panoramas/grasslands_sunset_4k.jpg';
-export const PANORAMA_URLS = { photo_360: DEFAULT_PANORAMA_URL, photo_autumn_field: './assets/panoramas/autumn_field_4k.jpg' };
+export const PANORAMA_URLS = { photo_360: DEFAULT_PANORAMA_URL, photo_autumn_field: './assets/panoramas/autumn_field_4k.jpg', photo_ingwe_beach: './assets/panoramas/ingwe_beach_sunny_4k.jpg' };
 export const GRASSLANDS_SUNSET_CALIB = { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 };
 export const AUTUMN_FIELD_CALIB = { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 };
 export const PHOTO_SCENE_PRESETS = {
   photo_360: GRASSLANDS_SUNSET_CALIB,
-  photo_autumn_field: AUTUMN_FIELD_CALIB
+  photo_autumn_field: AUTUMN_FIELD_CALIB,
+  photo_ingwe_beach: { yawDeg: 282, horizonPitchDeg: -0.07, horizonRollDeg: 0.04, tripodHeightM: 1.74, fieldRadiusM: 180 }
 };
 
 function createMarkerRingTex(labelText) {
@@ -50,7 +52,10 @@ export class PhotoField360 {
 
     const geo = new THREE.SphereGeometry(8500, 64, 40);
     geo.scale(-1, 1, 1);
-    this.mat = new THREE.MeshBasicMaterial({ color: 0xebeef2, depthWrite: false, fog: false, toneMapped: false });
+    const waveMat = createOceanWaveMaterial();
+    this.mat = waveMat.mat;
+    this.mat.color = waveMat.uniforms.uTint.value;
+    this.waveUniforms = waveMat.uniforms;
     this.sphere = new THREE.Mesh(geo, this.mat);
     this.sphere.rotation.order = 'YXZ';
     this.sphere.renderOrder = -2;
@@ -130,6 +135,7 @@ export class PhotoField360 {
   }
 
   loadUrl(url = DEFAULT_PANORAMA_URL) {
+    if (this.waveUniforms) this.waveUniforms.uWaveActive.value = String(url || "").includes("ingwe_beach") ? 1.0 : 0.0;
     if (!url || url === this.loadedUrl) return;
     this.loadedUrl = url;
     this.loader.load(url, (tex) => {
@@ -153,6 +159,7 @@ export class PhotoField360 {
       if (finalTex.image) this.detectSunFromImage(finalTex.image);
       if (this.mat.map) this.mat.map.dispose();
       this.mat.map = finalTex;
+      if (this.waveUniforms) this.waveUniforms.uMap.value = finalTex;
       this.mat.needsUpdate = true;
     });
   }
@@ -213,7 +220,10 @@ export class PhotoField360 {
     if (this.active && !this.loadedUrl) this.loadUrl(DEFAULT_PANORAMA_URL);
   }
 
-  update(camPos, padState = null) {
+  update(camPos, padState = null, dt = 0.016) {
+    if (this.waveUniforms && this.waveUniforms.uWaveActive.value > 0.5) {
+      this.waveUniforms.uWaveTime.value += Math.min(0.05, Math.max(0.001, dt || 0.016));
+    }
     if (!this.active) return;
     const pos = camPos?.position || camPos;
     if (pos) {

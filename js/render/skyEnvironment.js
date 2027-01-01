@@ -114,7 +114,7 @@ export class SkyEnvironment {
     const isDay = cleanMode === 'day';
     const isSpotlight = cleanMode === 'spotlight';
     this.mode = cleanMode;
-    if (this.spotlightRig) this.spotlightRig.isPanoScene = (this.region === 'photo_360' || this.region === 'photo_autumn_field');
+    if (this.spotlightRig) this.spotlightRig.isPanoScene = (this.region === 'photo_360' || this.region === 'photo_autumn_field' || this.region === 'photo_ingwe_beach');
     this.spotlightRig?.setVisible(isSpotlight);
 
     const isTrench = this.region === 'mariana_trench';
@@ -127,7 +127,7 @@ export class SkyEnvironment {
     this.everestGoats.setVisible(this.region === 'everest');
     setThermalLighting(this.mode);
     this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley' || this.isDlgActive);
-    const isP360 = (this.region === 'photo_360' || this.region === 'photo_autumn_field');
+    const isP360 = (this.region === 'photo_360' || this.region === 'photo_autumn_field' || this.region === 'photo_ingwe_beach');
     this.chmcGrass.setVisible(this.region === 'chmc');
     if (isP360 && PANORAMA_URLS[this.region]) this.photoField.loadUrl(PANORAMA_URLS[this.region]);
     this.photoField.setVisible(isP360);
@@ -212,8 +212,8 @@ export class SkyEnvironment {
     if (nextDlg !== this.isDlgActive) { this.isDlgActive = nextDlg; this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley' || this.isDlgActive); }
     this.desertThermals.update(heliX, heliZ, dt);
     this.chmcGrass.update(windMph, dt, heli);
-    this.photoField.update({ x: pilotX, y: this.pilotY || 1.45, z: pilotZ }, this.padState);
-    if ((this.region === 'photo_360' || this.region === 'photo_autumn_field') && this.lastSunLight) {
+    this.photoField.update({ x: pilotX, y: this.pilotY || 1.45, z: pilotZ }, this.padState, dt);
+    if ((this.region === 'photo_360' || this.region === 'photo_autumn_field' || this.region === 'photo_ingwe_beach') && this.lastSunLight) {
       this.lastSunLight.position.copy(this.photoField.sunVector);
       if (this.mode === 'spotlight') {
         this.lastSunLight.intensity = 0.0;

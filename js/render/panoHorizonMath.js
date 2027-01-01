@@ -1,55 +1,50 @@
-import * as THREE from 'three';
-
-function solveSmallestEigenvector3x3(m00, m01, m02, m11, m12, m22) {
-  const a = [[m00, m01, m02], [m01, m11, m12], [m02, m12, m22]];
-  const v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  for (let iter = 0; iter < 18; iter++) {
-    let p = 0, q = 1, maxVal = Math.abs(a[0][1]);
-    if (Math.abs(a[0][2]) > maxVal) { p = 0; q = 2; maxVal = Math.abs(a[0][2]); }
-    if (Math.abs(a[1][2]) > maxVal) { p = 1; q = 2; maxVal = Math.abs(a[1][2]); }
-    if (maxVal < 1e-12) break;
-    const diff = a[q][q] - a[p][p];
-    const t = Math.abs(diff) < 1e-14 ? 1.0 : Math.sign(diff) / (Math.abs(diff) / (2 * a[p][q]) + Math.hypot(diff / (2 * a[p][q]), 1));
-    const c = 1 / Math.hypot(1, t);
-    const s = t * c;
-    const app = a[p][p] - t * a[p][q];
-    const aqq = a[q][q] + t * a[p][q];
-    a[p][p] = app; a[q][q] = aqq; a[p][q] = 0; a[q][p] = 0;
-    for (let r = 0; r < 3; r++) {
-      if (r !== p && r !== q) {
-        const arp = a[r][p], arq = a[r][q];
-        a[r][p] = c * arp - s * arq; a[p][r] = a[r][p];
-        a[r][q] = s * arp + c * arq; a[q][r] = a[r][q];
-      }
-      const vrp = v[r][p], vrq = v[r][q];
-      v[r][p] = c * vrp - s * vrq; v[r][q] = s * vrp + c * vrq;
-    }
-  }
-  let minIdx = 0;
-  if (a[1][1] < a[minIdx][minIdx]) minIdx = 1;
-  if (a[2][2] < a[minIdx][minIdx]) minIdx = 2;
-  return new THREE.Vector3(v[0][minIdx], v[1][minIdx], v[2][minIdx]).normalize();
-}
-
 export function solveHorizonFromLocalRays(localDirs) {
-  let m00 = 0, m01 = 0, m02 = 0, m11 = 0, m12 = 0, m22 = 0;
-  for (const d of localDirs) {
-    m00 += d.x * d.x; m01 += d.x * d.y; m02 += d.x * d.z;
-    m11 += d.y * d.y; m12 += d.y * d.z; m22 += d.z * d.z;
+  if (!Array.isArray(localDirs) || localDirs.length < 4) return null;
+
+  // Check horizontal azimuth spread so clicks aren't all clustered in one narrow direction
+  const angles = localDirs.map((d) => Math.atan2(d.z, d.x)).sort((a, b) => a - b);
+  let maxGap = 0;
+  for (let i = 0; i < angles.length; i++) {
+    const next = i + 1 < angles.length ? angles[i + 1] : angles[0] + Math.PI * 2;
+    maxGap = Math.max(maxGap, next - angles[i]);
   }
-  const n = solveSmallestEigenvector3x3(m00, m01, m02, m11, m12, m22);
-  if (n.y < 0) n.negate();
+  const spanDeg = ((Math.PI * 2 - maxGap) * 180) / Math.PI;
+  if (spanDeg < 160) {
+    return { error: `Clicks span only ${Math.round(spanDeg)}° — drag around 360° and click all 4 sides.` };
+  }
+
+  // Direct small-angle least-squares horizon tilt solve (explicitly anchored to +Y up; cannot flip vertically)
+  // After R_x(pitch) * R_z(roll) * d, new y' ≈ d.y + d.x * roll + d.z * pitch = 0
+  let sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0;
+  for (const d of localDirs) {
+    sxx += d.x * d.x;
+    szz += d.z * d.z;
+    sxz += d.x * d.z;
+    sxy += d.x * d.y;
+    szy += d.z * d.y;
+  }
+  const det = sxx * szz - sxz * sxz;
+  if (Math.abs(det) < 1e-6) {
+    return { error: 'Horizon points are collinear — spread clicks around 360°.' };
+  }
+
+  const rollRad = (-sxy * szz + szy * sxz) / det;
+  const pitchRad = (-szy * sxx + sxy * sxz) / det;
+
+  const maxRad = (8.0 * Math.PI) / 180;
+  const clampedRoll = Math.max(-maxRad, Math.min(maxRad, rollRad));
+  const clampedPitch = Math.max(-maxRad, Math.min(maxRad, pitchRad));
+
   let sqErr = 0;
   for (const d of localDirs) {
-    const ang = Math.asin(Math.max(-1, Math.min(1, Math.abs(n.dot(d)))));
-    sqErr += ang * ang;
+    const resid = d.y + d.x * clampedRoll + d.z * clampedPitch;
+    sqErr += resid * resid;
   }
-  const rmsDeg = (Math.sqrt(sqErr / Math.max(1, localDirs.length)) * 180) / Math.PI;
-  const pitchRad = Math.asin(Math.max(-1, Math.min(1, -n.z)));
-  const rollRad = Math.atan2(n.x, Math.max(1e-4, n.y));
+  const rmsDeg = (Math.sqrt(sqErr / localDirs.length) * 180) / Math.PI;
+
   return {
-    horizonPitchDeg: Number(((pitchRad * 180) / Math.PI).toFixed(2)),
-    horizonRollDeg: Number(((rollRad * 180) / Math.PI).toFixed(2)),
+    horizonPitchDeg: Number(((clampedPitch * 180) / Math.PI).toFixed(2)),
+    horizonRollDeg: Number(((clampedRoll * 180) / Math.PI).toFixed(2)),
     rmsDeg: Number(rmsDeg.toFixed(2))
   };
 }

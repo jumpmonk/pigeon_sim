@@ -32,7 +32,7 @@ export const Q = {
   }
 };
 
-const VALID_REGIONS = new Set(['gorge', 'chmc', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench', 'photo_360', 'photo_autumn_field']);
+const VALID_REGIONS = new Set(['gorge', 'chmc', 'monument_valley', 'sahel', 'everest', 'mars_jezero', 'mariana_trench', 'photo_360', 'photo_autumn_field', 'photo_ingwe_beach']);
 let activeRegion = 'gorge';
 let photoFieldRadiusM = 180;
 export function setPhotoFieldRadius(r) { photoFieldRadiusM = Math.max(80, Math.min(500, Number(r) || 180)); }
@@ -106,7 +106,7 @@ function rawRidgeHeight(x, z = 0) {
 }
 
 export function terrainHeight(x, z = 0) {
-  if (activeRegion === 'photo_360' || activeRegion === 'photo_autumn_field') {
+  if (activeRegion === 'photo_360' || activeRegion === 'photo_autumn_field' || activeRegion === 'photo_ingwe_beach') {
     const d = Math.hypot(x, z);
     return d <= photoFieldRadiusM ? 0 : Math.min(11.0, (d - photoFieldRadiusM) * 0.065);
   }

@@ -5,7 +5,7 @@ import { getPilotStandPos } from '../core/launchPad.js';
 export class PilotCamera {
   constructor() {
     this.tripodHeightM = 1.45;
-    const isP360 = (getTerrainRegion() === 'photo_360' || getTerrainRegion() === 'photo_autumn_field');
+    const isP360 = (getTerrainRegion() === 'photo_360' || getTerrainRegion() === 'photo_autumn_field' || getTerrainRegion() === 'photo_ingwe_beach');
     const stand = getPilotStandPos(isP360 ? 6.0 : 10.0);
     this.pilotPos = new THREE.Vector3(stand.x, terrainHeight(stand.x, stand.z) + (isP360 ? this.tripodHeightM : 1.95), stand.z);
     this.lookTarget = new THREE.Vector3(stand.x, this.pilotPos.y, stand.z + 10.0);
@@ -20,7 +20,7 @@ export class PilotCamera {
   }
 
   reset(sampleGroundFn) {
-    const isP360 = (getTerrainRegion() === 'photo_360' || getTerrainRegion() === 'photo_autumn_field');
+    const isP360 = (getTerrainRegion() === 'photo_360' || getTerrainRegion() === 'photo_autumn_field' || getTerrainRegion() === 'photo_ingwe_beach');
     const stand = getPilotStandPos(isP360 ? 6.0 : 10.0);
     const ground = sampleGroundFn ? sampleGroundFn(stand.x, stand.z) : { y: terrainHeight(stand.x, stand.z) };
     this.pilotPos.set(stand.x, Math.max(terrainHeight(stand.x, stand.z), ground.y) + (isP360 ? this.tripodHeightM : 1.95), stand.z);
