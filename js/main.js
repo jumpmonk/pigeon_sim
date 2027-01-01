@@ -51,7 +51,32 @@ const flightStudio = new FlightStudioUi({
   onStartReplay: () => audio?.restart(),
   onSelectModel: (m) => { if (modelSel) { modelSel.value = m; modelSel.dispatchEvent(new Event('change')); modelMenuUi?.sync(); } },
   onSelectCanopy: (c) => { cfg.canopyStyle = c; renderer.setCanopyStyle?.(c); modelMenuUi?.sync(); saveConfig(cfg); },
-  onSelectSite: (s) => { if (regionSel) { regionSel.value = s; } applyRegionChange(s); saveConfig(cfg); }
+  onSelectSite: (s) => { if (regionSel) { regionSel.value = s; } applyRegionChange(s); saveConfig(cfg); },
+  onRestoreEnvState: (meta) => {
+    if (!meta) return;
+    if (meta.lightingMode && LIGHT_MODES.includes(meta.lightingMode) && meta.lightingMode !== cfg.lightingMode) {
+      cfg.lightingMode = meta.lightingMode;
+      renderer.setLightingMode(cfg.lightingMode);
+      syncLightUi();
+    }
+    if (meta.cameraMode && (meta.cameraMode === 'pilot' || meta.cameraMode === 'follow') && meta.cameraMode !== cfg.cameraMode) {
+      cfg.cameraMode = meta.cameraMode;
+      renderer.setCameraMode(cfg.cameraMode);
+      syncCamUi();
+    }
+    if (meta.scaleId && meta.scaleId !== cfg.scaleId) {
+      cfg.scaleId = meta.scaleId;
+      audio.setScale(cfg.scaleId);
+      if (scaleSel) scaleSel.value = cfg.scaleId;
+    }
+    if (meta.audioMode && meta.audioMode !== cfg.audioMode) {
+      if (meta.audioMode !== 'off') audio.ensureContext();
+      cfg.audioMode = audio.setMode(meta.audioMode);
+      syncAudioUi();
+    }
+    saveConfig(cfg);
+    if (typeof settings !== 'undefined' && settings) settings.render();
+  }
 });
 piroDemo.btn = document.getElementById('piroDemoBtn');
 piroDemo.btn?.addEventListener('click', () => { if (heli.grounded) { heli.y += 4.5; heli.grounded = false; } piroDemo.toggle(heli); });

@@ -26,6 +26,9 @@ export class FlightRecorder {
       canopy: cfg.canopyStyle || 'default',
       site: cfg.region,
       lightingMode: cfg.lightingMode || 'day',
+      cameraMode: cfg.cameraMode || 'pilot',
+      audioMode: cfg.audioMode || 'off',
+      scaleId: cfg.scaleId || 'monk_everything',
       preset: cfg.preset,
       tuning: {
         rpm: cfg.rpm,

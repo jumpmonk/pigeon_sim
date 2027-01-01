@@ -3,7 +3,7 @@ import { FlightReplay } from '../input/flightReplay.js';
 import { renderFlightTab, renderAutosTab, formatModelName } from './autoPanel.js';
 
 export class FlightStudioUi {
-  constructor({ recorder, heli, cfg, onResetFlight, onSelectModel, onSelectCanopy, onSelectSite, onStartReplay }) {
+  constructor({ recorder, heli, cfg, onResetFlight, onSelectModel, onSelectCanopy, onSelectSite, onRestoreEnvState, onStartReplay }) {
     this.recorder = recorder;
     this.heli = heli;
     this.cfg = cfg;
@@ -11,6 +11,7 @@ export class FlightStudioUi {
     this.onSelectModel = onSelectModel;
     this.onSelectCanopy = onSelectCanopy;
     this.onSelectSite = onSelectSite;
+    this.onRestoreEnvState = onRestoreEnvState;
     this.onStartReplay = onStartReplay;
 
     this.library = new FlightLibrary();
@@ -152,6 +153,7 @@ export class FlightStudioUi {
     if (targetSite && targetSite !== this.cfg.region) this.onSelectSite?.(targetSite);
     if (targetCanopy && targetCanopy !== this.cfg.canopyStyle) this.onSelectCanopy?.(targetCanopy);
     if (targetModel && targetModel !== this.cfg.heliModel) this.onSelectModel?.(targetModel);
+    if (rec.payload?.meta) this.onRestoreEnvState?.(rec.payload.meta);
     this.onStartReplay?.();
     const count = this.replay.loadPayload(rec.payload, range ? rec.name + " - " + range.label : rec.name, range);
     this.replay.speed = Number(this.speedSel?.value) || 1.0;
