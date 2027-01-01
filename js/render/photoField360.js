@@ -72,6 +72,26 @@ export class PhotoField360 {
     scene.add(this.nearMarker);
     scene.add(this.farMarker);
 
+    const floodCanvas = document.createElement("canvas");
+    floodCanvas.width = 256; floodCanvas.height = 256;
+    const fg = floodCanvas.getContext("2d");
+    const fGrad = fg.createRadialGradient(128, 128, 8, 128, 128, 126);
+    fGrad.addColorStop(0.0, "rgba(255, 246, 220, 0.24)");
+    fGrad.addColorStop(0.45, "rgba(248, 236, 204, 0.10)");
+    fGrad.addColorStop(0.80, "rgba(235, 224, 198, 0.025)");
+    fGrad.addColorStop(1.0, "rgba(235, 224, 198, 0.0)");
+    fg.fillStyle = fGrad; fg.fillRect(0, 0, 256, 256);
+    const floodTex = new THREE.CanvasTexture(floodCanvas);
+    floodTex.colorSpace = THREE.SRGBColorSpace;
+    this.backFloodMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(52, 64).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: floodTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+    );
+    this.backFloodMesh.renderOrder = -1;
+    this.backFloodMesh.visible = false;
+    scene.add(this.backFloodMesh);
+
+
     this.loader = new THREE.TextureLoader();
     this.loadedUrl = '';
     this.applyCalibration(this.calib);
@@ -84,6 +104,19 @@ export class PhotoField360 {
     const rollRad = ((Number(this.calib.horizonRollDeg) || 0) * Math.PI) / 180;
     this.sphere.rotation.set(pitchRad, yawRad, rollRad);
     this.syncSunLighting();
+  }
+
+  setLightingMode(mode) {
+    if (this.backFloodMesh) this.backFloodMesh.visible = this.active && mode === "spotlight";
+    this.lightingMode = mode || "day";
+    if (mode === "spotlight") {
+      this.mat.color.set("#0c1220");
+    } else if (mode === "night") {
+      this.mat.color.set("#22304a");
+    } else {
+      this.mat.color.set("#ebeef2");
+    }
+    this.mat.needsUpdate = true;
   }
 
   setMarkersVisible(vis) {
@@ -154,6 +187,7 @@ export class PhotoField360 {
 
   setVisible(vis) {
     this.active = Boolean(vis);
+    if (this.backFloodMesh) this.backFloodMesh.visible = this.active && this.lightingMode === "spotlight";
     this.sphere.visible = this.active;
     this.nearMarker.visible = this.active && this.showMarkers;
     this.farMarker.visible = this.active && this.showMarkers;
@@ -172,6 +206,10 @@ export class PhotoField360 {
       const fz = Math.cos(hdg);
       this.nearMarker.position.set(pos.x + fx * 6.0, 0.015, pos.z + fz * 6.0);
       this.farMarker.position.set(pos.x + fx * 35.0, 0.015, pos.z + fz * 35.0);
+      if (this.backFloodMesh) {
+        this.backFloodMesh.position.set(pos.x + fx * 16.0, 0.01, pos.z + fz * 16.0);
+        this.backFloodMesh.rotation.y = Math.atan2(fx, fz);
+      }
     }
   }
 }

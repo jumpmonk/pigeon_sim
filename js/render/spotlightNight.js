@@ -18,7 +18,8 @@ export class SpotlightNightRig {
   }
 
   repositionFromPad() {
-    const stand = getPilotStandPos(10.0);
+    const isPano = Boolean(this.isPanoScene);
+    const stand = getPilotStandPos(isPano ? 6.0 : 10.0);
     const { fx, fz } = getPadForward();
 
     const ledX = stand.x - fx * 2.2;
@@ -32,10 +33,18 @@ export class SpotlightNightRig {
     const aimZ = stand.z + fz * 22.0;
     this.ledTarget.position.set(aimX, ledBaseY + 2.45 + 4.27, aimZ);
 
+    const rx = fz;
+    const rz = -fx;
     for (const sp of this.spotters) {
-      const sy = terrainHeight(sp.cfg.x, sp.cfg.z) + 1.65;
-      sp.light.position.set(sp.cfg.x, sy, sp.cfg.z);
-      sp.beamMesh.position.set(sp.cfg.x, sy, sp.cfg.z);
+      const sx = isPano ? (stand.x + rx * sp.cfg.side * 7.5 - fx * 1.2) : sp.cfg.x;
+      const sz = isPano ? (stand.z + rz * sp.cfg.side * 7.5 - fz * 1.2) : sp.cfg.z;
+      const sy = terrainHeight(sx, sz) + 1.65;
+      sp.light.position.set(sx, sy, sz);
+      sp.beamMesh.position.set(sx, sy, sz);
+      sp.light.intensity = isPano ? 2400 : 1450;
+      if (sp.beamMesh.material?.uniforms?.uAlphaScale) {
+        sp.beamMesh.material.uniforms.uAlphaScale.value = isPano ? 2.1 : 1.0;
+      }
       sp.seeded = false;
     }
     this.positioned = true;
@@ -60,7 +69,8 @@ export class SpotlightNightRig {
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     this.elapsed += safeDt;
 
-    const stand = getPilotStandPos(10.0);
+    const isPano = Boolean(this.isPanoScene);
+    const stand = getPilotStandPos(isPano ? 6.0 : 10.0);
     const { fx, fz } = getPadForward();
     const hx = heli ? heli.x : stand.x + fx * 12.0;
     const hy = heli ? heli.y : terrainHeight(stand.x + fx * 12.0, stand.z + fz * 12.0) + 2.5;

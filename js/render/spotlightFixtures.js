@@ -153,6 +153,7 @@ export function buildSpotterRig(group, cfg) {
   group.add(light);
 
   const beamMat = new THREE.ShaderMaterial({
+    uniforms: { uAlphaScale: { value: 1.0 } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -170,17 +171,18 @@ export function buildSpotterRig(group, cfg) {
       }
     `,
     fragmentShader: `
+      uniform float uAlphaScale;
       varying vec2 vUv;
       varying vec3 vNormalView;
       varying vec3 vViewDir;
       void main() {
         float axialFade = pow(max(0.0, vUv.y), 2.8) * smoothstep(1.0, 0.88, vUv.y);
         float edgeSoft = pow(abs(dot(normalize(vNormalView), normalize(vViewDir))), 1.6);
-        float alpha = axialFade * edgeSoft * 0.085;
-        gl_FragColor = vec4(0.92, 0.95, 1.0, alpha);
+        gl_FragColor = vec4(0.92, 0.95, 1.0, axialFade * edgeSoft * 0.085 * uAlphaScale);
       }
     `
   });
+
   const beamMesh = new THREE.Mesh(beamGeo, beamMat);
   group.add(beamMesh);
 

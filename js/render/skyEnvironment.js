@@ -114,6 +114,7 @@ export class SkyEnvironment {
     const isDay = cleanMode === 'day';
     const isSpotlight = cleanMode === 'spotlight';
     this.mode = cleanMode;
+    if (this.spotlightRig) this.spotlightRig.isPanoScene = (this.region === 'photo_360' || this.region === 'photo_autumn_field');
     this.spotlightRig?.setVisible(isSpotlight);
 
     const isTrench = this.region === 'mariana_trench';
@@ -130,6 +131,7 @@ export class SkyEnvironment {
     this.chmcGrass.setVisible(this.region === 'chmc');
     if (isP360 && PANORAMA_URLS[this.region]) this.photoField.loadUrl(PANORAMA_URLS[this.region]);
     this.photoField.setVisible(isP360);
+    this.photoField.setLightingMode?.(cleanMode);
     this.skyDome.visible = !isP360;
     this.sunMat.map = isMars ? this.marsSunTex : this.earthSunTex;
     this.sunMat.needsUpdate = true;
@@ -213,9 +215,16 @@ export class SkyEnvironment {
     this.photoField.update({ x: pilotX, y: this.pilotY || 1.45, z: pilotZ }, this.padState);
     if ((this.region === 'photo_360' || this.region === 'photo_autumn_field') && this.lastSunLight) {
       this.lastSunLight.position.copy(this.photoField.sunVector);
-      const isLow = window.__pigeonPanoSun?.isLowSun;
-      this.lastSunLight.color.set(isLow ? '#ffcf87' : '#fffbeb');
-      this.lastSunLight.intensity = isLow ? 2.45 : 2.85;
+      if (this.mode === 'spotlight') {
+        this.lastSunLight.intensity = 0.0;
+      } else if (this.mode === 'night') {
+        this.lastSunLight.color.set('#93c5fd');
+        this.lastSunLight.intensity = 0.85;
+      } else {
+        const isLow = window.__pigeonPanoSun?.isLowSun;
+        this.lastSunLight.color.set(isLow ? '#ffcf87' : '#fffbeb');
+        this.lastSunLight.intensity = isLow ? 2.45 : 2.85;
+      }
     }
     this.spotlightRig.update(heli, dt);
     this.cloudLayer.update(pilotX, pilotZ, windMph, dt);
