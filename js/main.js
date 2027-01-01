@@ -8,6 +8,7 @@ import { FlightStudioUi } from './ui/flightStudioUi.js';
 import { loadConfig, saveConfig, getLaunchPad } from './core/config.js';
 import { setTerrainRegion, setWindDirectionDeg, Q } from './core/math.js';
 import { setLaunchPad } from './core/launchPad.js';
+import { resetDlgLaunch } from './physics/dlgAero.js';
 import { isSatelliteRegion, loadSatelliteSite } from './render/satelliteTerrain.js';
 import { HeliPhysics } from './physics/heliPhysics.js';
 import { ThreeRenderer } from './render/threeRenderer.js';
@@ -267,7 +268,17 @@ function setHold(next, bailout = true) {
       resetFlight();
       return;
     }
-    heli.hold = val; if (val) { heli.bailout = Boolean(bailout); } else { heli.spoolRate = heli.bailout ? 2.75 : 0.58; heli.bailout = false; }
+    heli.hold = val;
+    if (val) {
+      heli.bailout = Boolean(bailout);
+    } else {
+      heli.spoolRate = heli.bailout ? 2.75 : 0.58;
+      heli.bailout = false;
+    }
+    if (String(heli.heliModel || '').startsWith('dlg_15m')) {
+      resetDlgLaunch(heli);
+      renderer.resetCamera?.(heli);
+    }
     updateHoldUi();
   }
 }
@@ -423,7 +434,7 @@ if (modelSel) {
   modelSel.value = cfg.heliModel || 'pro700';
   modelSel.addEventListener('change', (e) => {
     const next = e.target.value;
-    const prev = cfg.heliModel; cfg.heliModel = next; heli.heliModel = next; heli.tailStrike = false; heli.tailStrikeGrace = 0;
+    const prev = cfg.heliModel; cfg.heliModel = next; heli.applyConfig(cfg); heli.tailStrike = false; heli.tailStrikeGrace = 0;
     if (!input.syncBankSwitchNow()) {
       const is580N = next === "pro580" || next === "pro580_nitro";
       const was580 = prev === "pro580" || prev === "pro580_nitro";

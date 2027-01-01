@@ -17,13 +17,13 @@ import { OspreyHunt } from './ospreyHunt.js';
 import { buildDragonflyRig } from './dragonflyModel.js';
 import { updateDragonflyRig } from './dragonflyUpdate.js';
 import { buildDolphinRig } from './dolphinModel.js';
+import { buildDlgRig, updateDlgRig } from './dlgModel.js';
 import { updateDolphinRig } from './dolphinUpdate.js';
-import { DolphinBeachBall } from './dolphinBall.js';
 import { AirframeShadow } from './airframeShadow.js';
 import { FlockShadows } from './flockShadows.js';
 import { NitroSmokeTrail } from './nitroSmoke.js';
 
-const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin']);
+const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin', 'dlg_15m', 'dlg_15m_pink']);
 
 export class HeliModel {
   constructor(scene) {
@@ -120,8 +120,7 @@ export class HeliModel {
     this.pigeonRig = null;
     this.dragonflyRig = null;
     this.dolphinRig = null;
-    this.dolphinBall?.dispose();
-    this.dolphinBall = null;
+    this.dlgRig = null;
     this.ospreyHunt?.dispose();
     this.harpyHunt?.dispose();
     this.harpyHunt = null;
@@ -146,7 +145,9 @@ export class HeliModel {
       } else if (next === 'dolphin') {
         this.dolphinRig = buildDolphinRig();
         this.bodyGroup.add(this.dolphinRig.group);
-        this.dolphinBall = new DolphinBeachBall(this.scene);
+      } else if (next === 'dlg_15m' || next === 'dlg_15m_pink') {
+        this.dlgRig = buildDlgRig(next);
+        this.bodyGroup.add(this.dlgRig.group);
       } else if (next === 'harpy') {
         this.harpyRig = buildHarpyRig();
         this.bodyGroup.add(this.harpyRig.group);
@@ -204,7 +205,8 @@ export class HeliModel {
       updateDragonflyRig(this.dragonflyRig, heli, dt, sticks);
     } else if (this.dolphinRig) {
       updateDolphinRig(this.dolphinRig, heli, dt, sticks);
-      this.dolphinBall?.update(heli, dt, sticks, this.visualScale);
+    } else if (this.dlgRig) {
+      updateDlgRig(this.dlgRig, heli, sticks);
     } else if (this.harpyRig) {
       updateHarpyRig(this.harpyRig, heli, dt, sticks);
       this.harpyHunt?.update(heli, dt, sticks, jellyList);

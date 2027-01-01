@@ -13,7 +13,9 @@ const MODEL_LABELS = {
   harpy: 'Harpy Eagle',
   barn_owl: 'Barn Owl',
   dragonfly: 'Dragonfly',
-  dolphin: 'Dolphin'
+  dolphin: 'Dolphin',
+  dlg_15m: 'DLG 1.5M (Nerve)',
+  dlg_15m_pink: 'DLG 2.5M (Brain)'
 };
 
 export function formatModelName(id) {

@@ -125,7 +125,7 @@ export class SkyEnvironment {
     this.everestSnow.setVisible(this.region === 'everest');
     this.everestGoats.setVisible(this.region === 'everest');
     setThermalLighting(this.mode);
-    this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley');
+    this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley' || this.isDlgActive);
     const isP360 = (this.region === 'photo_360' || this.region === 'photo_autumn_field');
     this.chmcGrass.setVisible(this.region === 'chmc');
     if (isP360 && PANORAMA_URLS[this.region]) this.photoField.loadUrl(PANORAMA_URLS[this.region]);
@@ -206,6 +206,8 @@ export class SkyEnvironment {
     this.marsFeatures.update(pilotX, pilotZ, windMph, dt);
     this.everestSnow.update(pilotX, pilotZ, windMph, dt);
     this.everestGoats.update(heliX, heliZ, dt);
+    const nextDlg = String(heli?.heliModel || '').startsWith('dlg_15m');
+    if (nextDlg !== this.isDlgActive) { this.isDlgActive = nextDlg; this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley' || this.isDlgActive); }
     this.desertThermals.update(heliX, heliZ, dt);
     this.chmcGrass.update(windMph, dt, heli);
     this.photoField.update({ x: pilotX, y: this.pilotY || 1.45, z: pilotZ }, this.padState);

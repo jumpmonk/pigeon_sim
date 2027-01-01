@@ -1,6 +1,6 @@
 import { Q, getWindShearFactor, getWindVectorXZ } from '../core/math.js';
 import { ENV, HELI_700 } from './constants.js';
-import { stepThermals, sampleThermalUpdraft } from './thermals.js';
+import { setDlgThermalsActive, stepThermals, sampleThermalUpdraft } from './thermals.js';
 
 export class RotorForces {
   constructor() {
@@ -35,6 +35,7 @@ export class RotorForces {
     const windVz = windVec.vz;
     const contourHug = Math.exp(-heli.agl / 26);
 
+    setDlgThermalsActive(String(heli.heliModel || '').startsWith('dlg_15m'));
     stepThermals(dt, localWindMph);
     const rawThermal = (windMph > 0.5 || !heli.isHeliModel) ? sampleThermalUpdraft(heli.x, heli.z, heli.agl) : 0;
     const ceilingCap = Math.max(0, Math.min(1, (340 - heli.agl) / 90));

@@ -6,10 +6,11 @@ import { FblAttitude } from './fblAttitude.js';
 import { RotorForces } from './rotorForces.js';
 import { computeGroundClearance, alignHeliToGround, resolveGroundTouchdown, checkRotorGroundStrikes } from './groundContact.js';
 import { stepRadioBench } from './radioBench.js';
+import { isDlgModel, stepDlgPhysics } from './dlgAero.js';
 
 export const NOMINAL_RPM = HELI_700.NOMINAL_RPM;
 export const MAX_COLLECTIVE_DEG = HELI_700.MAX_COLLECTIVE_DEG;
-const NON_HELI_MODELS = new Set(['pigeon', 'pigeon_2', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin']);
+const NON_HELI_MODELS = new Set(['pigeon', 'pigeon_2', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin', 'dlg_15m', 'dlg_15m_mri', 'dlg_15m_pink']);
 
 export class HeliPhysics {
   constructor() {
@@ -117,6 +118,7 @@ export class HeliPhysics {
     this.localWindMph = 0;
     this.pilotPos = { x: stand.x, y: terrainHeight(stand.x, stand.z) + 2.45, z: stand.z };
     this.rotor?.reset();
+    
     alignHeliToGround(this, 1.0);
     this.y = terrainHeight(this.x, this.z) + computeGroundClearance(this);
   }
@@ -129,6 +131,10 @@ export class HeliPhysics {
 
     if (window.__heliRadioTuningActive) {
       return stepRadioBench(this, dt, sticks);
+    }
+    if (isDlgModel(this.heliModel)) {
+      stepDlgPhysics(this, dt, sticks, windMph);
+      return;
     }
 
     if (this.crashed) {
