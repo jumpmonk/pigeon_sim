@@ -53,9 +53,17 @@ export function renderPhotoCalibSection(panel) {
   utilRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
   const isRingsOn = Boolean(panel.actions?.getPanoMarkersVisible?.());
   const copyBtn = makeBtn('Copy Preset', '', () => {
-    const latest = panel.actions?.getPanoCalib?.() || cur;
-    const json = JSON.stringify({ yawDeg: latest.yawDeg, horizonPitchDeg: latest.horizonPitchDeg, horizonRollDeg: latest.horizonRollDeg, tripodHeightM: latest.tripodHeightM });
+    const base = panel.actions?.getPanoCalib?.() || cur;
+    const out = {
+      yawDeg: Number.isFinite(liveInputs.yawDeg?.()) ? liveInputs.yawDeg() : base.yawDeg,
+      horizonPitchDeg: Number.isFinite(liveInputs.horizonPitchDeg?.()) ? liveInputs.horizonPitchDeg() : base.horizonPitchDeg,
+      horizonRollDeg: Number.isFinite(liveInputs.horizonRollDeg?.()) ? liveInputs.horizonRollDeg() : base.horizonRollDeg,
+      tripodHeightM: Number.isFinite(liveInputs.tripodHeightM?.()) ? liveInputs.tripodHeightM() : base.tripodHeightM
+    };
+    panel.actions?.onUpdatePanoCalib?.(out);
+    const json = JSON.stringify(out);
     navigator.clipboard?.writeText(json);
+    statusBox.textContent = `Copied: ${json}`;
     copyBtn.textContent = 'Copied ✓';
     setTimeout(() => { copyBtn.textContent = 'Copy Preset'; }, 1500);
   });
@@ -79,6 +87,7 @@ export function renderPhotoCalibSection(panel) {
   );
   secEl.appendChild(utilRow);
 
+  const liveInputs = {};
   const fields = [
     { key: 'yawDeg', label: 'Field Yaw Rotation (°)', min: 0, max: 360, step: 1, dec: 0 },
     { key: 'horizonPitchDeg', label: 'Horizon Pitch (°)', min: -12, max: 12, step: 0.25, dec: 2 },
@@ -102,6 +111,7 @@ export function renderPhotoCalibSection(panel) {
     numInp.max = String(f.max);
     numInp.step = String(f.step);
     numInp.value = (Number(cur[f.key]) || 0).toFixed(f.dec);
+    liveInputs[f.key] = () => Number(numInp.value);
     numInp.style.cssText = 'width:62px;padding:3px 6px;font-size:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:4px;text-align:right;';
 
     const commitVal = (rawVal) => {

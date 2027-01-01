@@ -28,7 +28,7 @@ const STATIONS = {
   photo_360: { label: 'Grasslands Sunset', lat: 47.905, lon: -122.1352 },
   photo_autumn_field: { label: 'Autumn Field', lat: 47.905, lon: -122.1352 },
   photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.11, horizonRollDeg: 0.13, tripodHeightM: 1.65, fieldRadiusM: 180 },
-  photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.63, horizonRollDeg: 2.12, tripodHeightM: 1.67, fieldRadiusM: 180 },
+  photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.32, horizonRollDeg: 3.15, tripodHeightM: 1.67, fieldRadiusM: 180 },
   monument_valley: { label: 'Monument Valley, UT/AZ', lat: 36.99, lon: -110.10 },
   sahel: { label: 'Bandiagara, Mali', lat: 14.41, lon: -3.59 },
   everest: { label: 'Hillary Step, Everest', lat: 27.99, lon: 86.92 },
