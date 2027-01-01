@@ -98,7 +98,7 @@ export class TerrainMesh {
     const snapX = Math.round(centerX / 160) * 160;
     const snapZ = Math.round(centerZ / 160) * 160;
     const region = getTerrainRegion();
-    if ((region === 'photo_360' || region === 'photo_autumn_field' || getTerrainRegion() === 'photo_ingwe_beach')) { this.mesh.visible = false; return false; }
+    if ((region === 'photo_360' || region === 'photo_autumn_field' || getTerrainRegion() === 'photo_ingwe_beach' || region === 'photo_alps_field')) { this.mesh.visible = false; return false; }
     const isMars = region === 'mars_jezero';
     const satSite = (!isMars && isSatelliteRegion(region)) ? getCachedSatelliteSite(region) : null;
     const satReady = Boolean(satSite && satSite.texture);

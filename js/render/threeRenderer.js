@@ -57,7 +57,7 @@ export class ThreeRenderer {
   setHeliScale(scale) { this.heliModel?.setVisualScale(scale); }
   setZoom(zoom) { this.camZoom = Math.max(0.6, Math.min(2.2, Number(zoom) || 1.0)); }
   setAutoZoom(pct) { this.autoZoom = Math.max(0, Math.min(100, Number(pct) ?? 75)); }
-  setPhotoFieldCalibration(cal = {}) { this.pilotCam.tripodHeightM = Math.max(0.15, Math.min(4.5, Number(cal.tripodHeightM) || 1.45)); setPhotoFieldRadius(cal.fieldRadiusM ?? 85); this.sky.photoField?.applyCalibration(cal); if ((getTerrainRegion() === 'photo_360' || getTerrainRegion() === 'photo_autumn_field' || getTerrainRegion() === 'photo_ingwe_beach')) { this.pilotPos.y = this.pilotCam.tripodHeightM; this.pilotCam.seeded = false; } }
+  setPhotoFieldCalibration(cal = {}) { this.pilotCam.tripodHeightM = Math.max(0.15, Math.min(4.5, Number(cal.tripodHeightM) || 1.45)); setPhotoFieldRadius(cal.fieldRadiusM ?? 85); this.sky.photoField?.applyCalibration(cal); if ((getTerrainRegion() === 'photo_360' || getTerrainRegion() === 'photo_autumn_field' || getTerrainRegion() === 'photo_ingwe_beach' || getTerrainRegion() === 'photo_alps_field')) { this.pilotPos.y = this.pilotCam.tripodHeightM; this.pilotCam.seeded = false; } }
   setStereoMode(mode) { this.vrRig?.setSbsMode(mode); }
   setStereoIpd(mm) { this.vrRig?.setIpdMm(mm); }
   setVrRenderScale(sc) { this.vrRig?.setRenderScale(sc); }

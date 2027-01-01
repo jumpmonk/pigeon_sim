@@ -3,13 +3,14 @@ import { createOceanWaveMaterial } from './photoWaveShader.js';
 import { PanoCalibrator } from './panoCalibrator.js';
 
 export const DEFAULT_PANORAMA_URL = './assets/panoramas/grasslands_sunset_4k.jpg';
-export const PANORAMA_URLS = { photo_360: DEFAULT_PANORAMA_URL, photo_autumn_field: './assets/panoramas/autumn_field_4k.jpg', photo_ingwe_beach: './assets/panoramas/ingwe_beach_sunny_4k.jpg' };
+export const PANORAMA_URLS = { photo_360: DEFAULT_PANORAMA_URL, photo_autumn_field: './assets/panoramas/autumn_field_4k.jpg', photo_ingwe_beach: './assets/panoramas/ingwe_beach_sunny_4k.jpg', photo_alps_field: './assets/panoramas/alps_field_4k.jpg' };
 export const GRASSLANDS_SUNSET_CALIB = { yawDeg: 282, horizonPitchDeg: 0.3, horizonRollDeg: -0.12, tripodHeightM: 1.67, fieldRadiusM: 180 };
 export const AUTUMN_FIELD_CALIB = { yawDeg: 40, horizonPitchDeg: -0.51, horizonRollDeg: 0.33, tripodHeightM: 0.83, fieldRadiusM: 180 };
 export const PHOTO_SCENE_PRESETS = {
   photo_360: GRASSLANDS_SUNSET_CALIB,
   photo_autumn_field: AUTUMN_FIELD_CALIB,
-  photo_ingwe_beach: { yawDeg: 282, horizonPitchDeg: -0.07, horizonRollDeg: 0.04, tripodHeightM: 1.74, fieldRadiusM: 180 }
+  photo_ingwe_beach: { yawDeg: 282, horizonPitchDeg: -0.07, horizonRollDeg: 0.04, tripodHeightM: 1.74, fieldRadiusM: 180 },
+  photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.35, horizonRollDeg: 3.38, tripodHeightM: 0.9, fieldRadiusM: 180 }
 };
 
 function createMarkerRingTex(labelText) {
@@ -116,6 +117,7 @@ export class PhotoField360 {
   setLightingMode(mode) {
     if (this.backFloodMesh) this.backFloodMesh.visible = this.active && mode === "spotlight";
     this.lightingMode = mode || "day";
+    if (this.waveUniforms) this.waveUniforms.uNightMode.value = (mode === "night" || mode === "spotlight") ? 1.0 : 0.0;
     if (mode === "spotlight") {
       this.mat.color.set("#0c1220");
     } else if (mode === "night") {
@@ -135,18 +137,21 @@ export class PhotoField360 {
   }
 
   loadUrl(url = DEFAULT_PANORAMA_URL) {
-    if (this.waveUniforms) this.waveUniforms.uWaveActive.value = String(url || "").includes("ingwe_beach") ? 1.0 : 0.0;
+    if (this.waveUniforms) {
+      this.waveUniforms.uWaveActive.value = String(url || "").includes("ingwe_beach") ? 1.0 : 0.0;
+      this.waveUniforms.uAuroraActive.value = String(url || "").includes("alps_field") ? 1.0 : 0.0;
+    }
     if (!url || url === this.loadedUrl) return;
     this.loadedUrl = url;
     this.loader.load(url, (tex) => {
       let finalTex = tex;
-      if (url.includes("grasslands_sunset") && tex.image) {
+      if ((url.includes("grasslands_sunset") || url.includes("alps_field")) && tex.image) {
         try {
           const c = document.createElement("canvas");
           c.width = tex.image.width || 4096;
           c.height = tex.image.height || 2048;
           const g = c.getContext("2d");
-          g.filter = "saturate(1.00) contrast(1.02)";
+          g.filter = url.includes("alps_field") ? "saturate(1.04) contrast(1.04)" : "saturate(1.00) contrast(1.02)";
           g.drawImage(tex.image, 0, 0, c.width, c.height);
           finalTex = new THREE.CanvasTexture(c);
           tex.dispose();
@@ -221,7 +226,7 @@ export class PhotoField360 {
   }
 
   update(camPos, padState = null, dt = 0.016) {
-    if (this.waveUniforms && this.waveUniforms.uWaveActive.value > 0.5) {
+    if (this.waveUniforms && (this.waveUniforms.uWaveActive.value > 0.5 || this.waveUniforms.uAuroraActive.value > 0.5)) {
       this.waveUniforms.uWaveTime.value += Math.min(0.05, Math.max(0.001, dt || 0.016));
     }
     if (!this.active) return;
