@@ -230,7 +230,7 @@ async function syncRegionAssets(regionId) {
     await loadSatelliteSite(regionId);
     if (activeRegion === regionId) {
       renderer.terrain.forceRefresh(heli.x, heli.z); renderer.sky?.refreshTerrainFeatures?.();
-      if (heli.grounded) resetFlight();
+      if (heli.grounded && !flightStudio.replay.active) resetFlight();
       heli.statusMsg = '';
     }
   } catch (_) {
