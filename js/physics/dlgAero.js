@@ -23,6 +23,7 @@ export function resetDlgReady(heli) {
   heli.rpm = 0;
   heli.targetRpm = 0;
   heli.collectiveDeg = 0;
+  heli.dlgCamberPresetDeg = 0;
   heli.dlgStall = 0;
   heli._dlgZoomTimer = 0;
 
@@ -86,7 +87,9 @@ export function stepDlgPhysics(heli, dt, sticks, windMph) {
   stepThermals(frameDt, windMph);
 
   const groundY = terrainHeight(heli.x, heli.z);
-  heli.collectiveDeg = Math.max(-1, Math.min(1, -cmd.col)) * 8.0;
+  const baseCamberDeg = Math.max(-1, Math.min(1, -cmd.col)) * 8.0;
+  const presetDeg = Number(heli.dlgCamberPresetDeg) || 0;
+  heli.collectiveDeg = Math.max(-8.0, Math.min(10.0, baseCamberDeg + presetDeg));
 
   if (heli.grounded) {
     heli.vx = 0;

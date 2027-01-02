@@ -314,6 +314,7 @@ function resetFlight(exactAlign = false) {
   if (typeof input !== "undefined") {
     if (isDlg) {
       input.syncHoldBaselineOnly?.();
+      input.syncBankSwitchNow?.();
     } else {
       input.syncSwitchesNow?.();
     } if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; }
@@ -502,7 +503,18 @@ const input = new Mode2Input(cfg, {
     renderer.setPipEnabled(nextOn);
     if (settings?.activePage === 'heli' || settings?.activePage === 'radio') settings.render();
   },
-  onSetBank: (rpm) => {
+  onSetBank: (rpm, slotIndex = 1) => {
+    if (String(cfg.heliModel || "").startsWith("dlg_15m")) {
+      const DLG_CAMBERS = [
+        { deg: -2.0, label: "Speed / Reflex (-2.0°)" },
+        { deg: 0.0, label: "Cruise (0.0°)" },
+        { deg: 2.8, label: "Thermal (+2.8°)" }
+      ];
+      const pick = DLG_CAMBERS[slotIndex] || DLG_CAMBERS[1];
+      heli.dlgCamberPresetDeg = pick.deg;
+      heli.statusMsg = "DLG Camber: " + pick.label;
+      return;
+    }
     cfg.rpm = rpm;
     saveConfig(cfg);
     heli.setTargetRpm(rpm);

@@ -42,7 +42,7 @@ export function computeDlgForcesAndMoments(heli, cmd, relVel, updrafts, noseWorl
     };
   }
 
-  const camberNorm = Math.max(-1, Math.min(1, -cmd.col));
+  const camberNorm = Math.max(-1, Math.min(1, (heli.collectiveDeg ?? (-cmd.col * 8.0)) / 8.0));
   const posCamber = Math.max(0, camberNorm);
   const negCamber = Math.max(0, -camberNorm);
   const zoomActive = (heli._dlgZoomTimer || 0) > 0;

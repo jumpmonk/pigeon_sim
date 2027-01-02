@@ -70,11 +70,10 @@ export class Mode2Input {
       this.cb.onSetOpt1?.(nextOpt1Slot === 1);
     }
 
-    if (String(this.cfg.heliModel || "").startsWith("dlg_15m")) return false;
     const nextBankSlot = evaluateBankSlot(pad, this.cfg);
     if (nextBankSlot !== -1) {
       this.bankIndex = nextBankSlot;
-      this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex]);
+      this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex], this.bankIndex);
       return true;
     }
     return false;
@@ -159,12 +158,10 @@ export class Mode2Input {
         this.cb.onSetOpt1?.(nextOpt1Slot === 1);
       }
 
-      if (!String(this.cfg.heliModel || "").startsWith("dlg_15m")) {
-        const nextBankSlot = evaluateBankSlot(pad, this.cfg);
-        if (nextBankSlot !== -1 && nextBankSlot !== this.bankIndex) {
-          this.bankIndex = nextBankSlot;
-          this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex]);
-        }
+      const nextBankSlot = evaluateBankSlot(pad, this.cfg);
+      if (nextBankSlot !== -1 && nextBankSlot !== this.bankIndex) {
+        this.bankIndex = nextBankSlot;
+        this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex], this.bankIndex);
       }
 
       this.cb.onTxStatus(`TX: ${pad.id.slice(0, 26)}`);
@@ -200,9 +197,9 @@ export class Mode2Input {
       if (e.code === 'KeyL') this.cb.onToggleRecord?.();
       if (e.code === 'KeyP') this.cb.onToggleOpt1?.();
       if (e.key === '?' || e.code === 'KeyH') this.cb.onToggleHelp?.();
-      if (e.code === 'Digit1') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[0]);
-      if (e.code === 'Digit2') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[1]);
-      if (e.code === 'Digit3') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[2]);
+      if (e.code === 'Digit1') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[0], 0);
+      if (e.code === 'Digit2') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[1], 1);
+      if (e.code === 'Digit3') this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[2], 2);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
