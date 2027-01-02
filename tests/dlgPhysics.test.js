@@ -130,4 +130,29 @@ describe('DLG 1.5M F3K Flight Regimes & Aerodynamics', () => {
     expect(maxStall).toBeGreaterThan(0.35);
     expect(dlg.upright).toBe(true);
   });
+  it("8. DLG 1.0M zooms to ~55m and DLG 2.5M hi-start climbs to ~110m", () => {
+    const dlg1m = createDlgSim();
+    dlg1m.heliModel = "dlg_10m";
+    resetDlgLaunch(dlg1m);
+    let max1m = 0;
+    for (let i = 0; i < 360; i++) {
+      dlg1m.step(1 / 60, { col: 0, roll: 0, pitch: 0, yaw: 0 }, 0);
+      if (dlg1m.agl > max1m) max1m = dlg1m.agl;
+    }
+    expect(max1m).toBeGreaterThan(45);
+    expect(max1m).toBeLessThan(65);
+    expect(dlg1m.upright).toBe(true);
+
+    const dlg25m = createDlgSim();
+    dlg25m.heliModel = "dlg_15m_pink";
+    resetDlgLaunch(dlg25m);
+    let max25m = 0;
+    for (let i = 0; i < 420; i++) {
+      dlg25m.step(1 / 60, { col: 0, roll: 0, pitch: 0, yaw: 0 }, 0);
+      if (dlg25m.agl > max25m) max25m = dlg25m.agl;
+    }
+    expect(max25m).toBeGreaterThan(95);
+    expect(max25m).toBeLessThan(125);
+    expect(dlg25m.upright).toBe(true);
+  });
 });

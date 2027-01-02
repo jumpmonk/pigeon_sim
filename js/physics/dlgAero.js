@@ -4,7 +4,7 @@ import { setDlgThermalsActive, stepThermals, sampleThermalUpdraft } from './ther
 import { computeDlgForcesAndMoments } from './dlgPolar.js';
 
 export function isDlgModel(model) {
-  return String(model || '').startsWith('dlg_15m');
+  return String(model || '').startsWith('dlg_');
 }
 
 export function resetDlgReady(heli) {
@@ -59,8 +59,14 @@ export function resetDlgLaunch(heli) {
   heli.collectiveDeg = 0;
   heli.dlgStall = 0;
 
+  const is10m = heli.heliModel === "dlg_10m";
+  const is25m = heli.heliModel === "dlg_15m_pink";
+  const launchPitchDeg = is25m ? 68 : 70;
+  const launchSpd = is10m ? 38.0 : is25m ? 60.0 : 45.5;
+  const zoomDur = is10m ? 2.35 : is25m ? 3.40 : 2.75;
+
   const yawQuat = Q.fromAxisAngle(0, 1, 0, pad.heading - Math.PI * 0.5);
-  const pitchUpQuat = Q.fromAxisAngle(0, 0, 1, (70 * Math.PI) / 180);
+  const pitchUpQuat = Q.fromAxisAngle(0, 0, 1, (launchPitchDeg * Math.PI) / 180);
   heli.q = Q.norm(Q.mul(yawQuat, pitchUpQuat));
   heli.mastWorld = Q.rotateVec(heli.q, Array.of(0, 1, 0));
   heli.upright = true;
@@ -69,14 +75,17 @@ export function resetDlgLaunch(heli) {
   heli.wz = 0;
 
   const nose = Q.rotateVec(heli.q, Array.of(1, 0, 0));
-  const launchSpd = 45.5;
   heli.vx = nose[0] * launchSpd;
   heli.vy = nose[1] * launchSpd;
   heli.vz = nose[2] * launchSpd;
   heli.airspeed = launchSpd;
   heli.dlgFwdAirspeed = launchSpd;
-  heli._dlgZoomTimer = 2.75;
-  heli.statusMsg = 'DLG 1.5M Discus Launch → 75m (246 ft)';
+  heli._dlgZoomTimer = zoomDur;
+  heli.statusMsg = is10m
+    ? "DLG 1.0M Discus Launch → 55m (180 ft)"
+    : is25m
+      ? "DLG 2.5M Hi-Start Launch → 110m (360 ft)"
+      : "DLG 1.5M Discus Launch → 75m (246 ft)";
 }
 
 export function stepDlgPhysics(heli, dt, sticks, windMph) {

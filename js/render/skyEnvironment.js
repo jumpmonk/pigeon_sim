@@ -208,7 +208,7 @@ export class SkyEnvironment {
     this.marsFeatures.update(pilotX, pilotZ, windMph, dt);
     this.everestSnow.update(pilotX, pilotZ, windMph, dt);
     this.everestGoats.update(heliX, heliZ, dt);
-    const nextDlg = String(heli?.heliModel || '').startsWith('dlg_15m');
+    const nextDlg = String(heli?.heliModel || '').startsWith('dlg_');
     if (nextDlg !== this.isDlgActive) { this.isDlgActive = nextDlg; this.desertThermals.setVisible(this.region === 'gorge' || this.region === 'monument_valley' || this.isDlgActive); }
     this.desertThermals.update(heliX, heliZ, dt);
     this.chmcGrass.update(windMph, dt, heli);

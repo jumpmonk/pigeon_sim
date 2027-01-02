@@ -3,6 +3,11 @@ import { ENV } from './constants.js';
 
 export const DLG_MASS_KG = 0.245;
 function getDlgSpecs(model) {
+  if (model === "dlg_10m") {
+    const span = 1.00;
+    const area = 0.118;
+    return { mass: 0.135, area, span, ar: (span * span) / area };
+  }
   if (model === "dlg_15m_pink") {
     const span = 2.50;
     const area = 0.445;
@@ -74,7 +79,7 @@ export function computeDlgForcesAndMoments(heli, cmd, relVel, updrafts, noseWorl
   const mildCamberDrag = Math.min(0.55, posCamber) * 0.005;
   const heavyBrakeNorm = Math.max(0, (posCamber - 0.50) / 0.50);
   const heavyBrakeDrag = heavyBrakeNorm * heavyBrakeNorm * 0.26;
-  const cd0 = Math.max(0.011, (zoomActive ? 0.012 : 0.016) + mildCamberDrag + heavyBrakeDrag - negCamber * 0.004 + crowDrag + stallDepth * stallDepth * 0.04);
+  const cd0 = Math.max(0.0095, (zoomActive ? 0.010 : 0.0115) + mildCamberDrag + heavyBrakeDrag - negCamber * 0.002 + crowDrag + stallDepth * stallDepth * 0.04);
   const cd = cd0 + (cl * cl) / (Math.PI * spec.ar * 0.90);
 
   const qDyn = 0.5 * ENV.RHO * airspeed * airspeed;
@@ -103,9 +108,10 @@ export function computeDlgForcesAndMoments(heli, cmd, relVel, updrafts, noseWorl
     const passiveNoseDrop = Math.min(0, (-0.34 - noseWorld[1]) * 3.2 * stallFrac);
     targetWz = -cmd.pitch * 3.6 * pitchScale + passiveNoseDrop;
   } else {
-    const trimAlpha = 0.026 + posCamber * 0.008 - negCamber * 0.022;
+    const trimAlpha = 0.026 + posCamber * 0.008 - negCamber * 0.024;
     const flapPitchTrim = -heavyBrakeNorm * 0.28 * Math.min(1.0, qAuth);
-    targetWz = -cmd.pitch * 3.2 * qAuth - (alphaRad - trimAlpha) * 2.8 * Math.min(1.0, qAuth) + flapPitchTrim;
+    const climbAttFade = cmd.pitch < 0 && vFwd < 15.0 ? Math.max(0.12, 1.0 - Math.max(0, (noseWorld[1] - 0.58) / 0.28)) : 1.0;
+    targetWz = -cmd.pitch * 3.2 * qAuth * climbAttFade - (alphaRad - trimAlpha) * 2.8 * Math.min(1.0, qAuth) + flapPitchTrim;
   }
 
   return {

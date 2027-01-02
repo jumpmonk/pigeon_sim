@@ -23,7 +23,7 @@ import { AirframeShadow } from './airframeShadow.js';
 import { FlockShadows } from './flockShadows.js';
 import { NitroSmokeTrail } from './nitroSmoke.js';
 
-const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin', 'dlg_15m', 'dlg_15m_pink']);
+const CREATURE_STYLES = new Set(['pigeon', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin', 'dlg_10m', 'dlg_15m', 'dlg_15m_pink']);
 
 export class HeliModel {
   constructor(scene) {
@@ -155,7 +155,7 @@ export class HeliModel {
       } else if (next === 'dolphin') {
         this.dolphinRig = buildDolphinRig();
         this.bodyGroup.add(this.dolphinRig.group);
-      } else if (next === 'dlg_15m' || next === 'dlg_15m_pink') {
+      } else if (next === 'dlg_10m' || next === 'dlg_15m' || next === 'dlg_15m_pink') {
         this.dlgRig = buildDlgRig(next);
         this.bodyGroup.add(this.dlgRig.group);
       } else if (next === 'harpy') {

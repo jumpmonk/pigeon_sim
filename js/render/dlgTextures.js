@@ -113,6 +113,22 @@ export function createRoseMandalaBottomTexture() {
 }
 
 
+export function createBgreenTopTexture() {
+  return loadCleanSheetTexture('./assets/dlg/fury_bgreen_top.png?v=2', (g) => {
+    // Erase both FURY (above hinge) and armsoar composite gliders (below hinge on inner right flaperon)
+    eraseWithLocalBg(g, 505, 80, 505, 65, 205, 180);
+    // Restore crisp thin white flaperon hinge line across the cleaned center section
+    g.fillStyle = 'rgba(241, 245, 249, 0.72)';
+    g.fillRect(495, 181, 220, 2);
+  });
+}
+
+export function createBgreenBottomTexture() {
+  return loadCleanSheetTexture('./assets/dlg/fury_bgreen_bot.png?v=1', (g) => {
+    eraseWithLocalBg(g, 515, 128, 520, 48, 82, 165);
+  });
+}
+
 export function makeQ580NerveCanopyTexture(accentHex = "#38bdf8") {
   const c = document.createElement("canvas");
   c.width = 1024;

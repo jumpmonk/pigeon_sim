@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createFuryTopTexture, createFuryBottomTexture, createRoseMandalaTopTexture, createRoseMandalaBottomTexture } from './dlgTextures.js';
+import { createFuryTopTexture, createFuryBottomTexture, createRoseMandalaTopTexture, createRoseMandalaBottomTexture, createBgreenTopTexture, createBgreenBottomTexture } from './dlgTextures.js';
 
 function evalFuryPlanform(absZ, spanScale = 1.0) {
   const halfSpan = 0.75 * spanScale;
@@ -155,10 +155,11 @@ function buildConicalFuselage(mat) {
 
 export function buildDlgRig(variant = 'dlg_15m') {
   const group = new THREE.Group();
-  const topTex = variant === 'dlg_15m_pink' ? createRoseMandalaTopTexture() : createFuryTopTexture();
-  const botTex = variant === 'dlg_15m_pink' ? createRoseMandalaBottomTexture() : createFuryBottomTexture();
-  const spanScale = variant === 'dlg_15m_pink' ? (2.5 / 1.5) : 1.0;
-  const tipHex = variant === 'dlg_15m_pink' ? '#f48fb1' : '#f05438';
+  const is10m = variant === 'dlg_10m';
+  const topTex = is10m ? createBgreenTopTexture() : variant === 'dlg_15m_pink' ? createRoseMandalaTopTexture() : createFuryTopTexture();
+  const botTex = is10m ? createBgreenBottomTexture() : variant === 'dlg_15m_pink' ? createRoseMandalaBottomTexture() : createFuryBottomTexture();
+  const spanScale = is10m ? (1.0 / 1.5) : variant === 'dlg_15m_pink' ? (2.5 / 1.5) : 1.0;
+  const tipHex = is10m ? '#f48fb1' : variant === 'dlg_15m_pink' ? '#f48fb1' : '#f05438';
 
   const topMat = new THREE.MeshPhysicalMaterial({ map: topTex, roughness: 0.20, metalness: 0.12, clearcoat: 0.85, clearcoatRoughness: 0.12 });
   const botMat = new THREE.MeshPhysicalMaterial({ map: botTex, roughness: 0.22, metalness: 0.12, clearcoat: 0.80, clearcoatRoughness: 0.14 });

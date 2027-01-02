@@ -10,7 +10,7 @@ import { isDlgModel, stepDlgPhysics } from './dlgAero.js';
 
 export const NOMINAL_RPM = HELI_700.NOMINAL_RPM;
 export const MAX_COLLECTIVE_DEG = HELI_700.MAX_COLLECTIVE_DEG;
-const NON_HELI_MODELS = new Set(['pigeon', 'pigeon_2', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin', 'dlg_15m', 'dlg_15m_mri', 'dlg_15m_pink']);
+const NON_HELI_MODELS = new Set(['pigeon', 'pigeon_2', 'pigeon_pair', 'pigeon_flock', 'osprey', 'osprey_swifts', 'harpy', 'barn_owl', 'dragonfly', 'dolphin', 'dlg_10m', 'dlg_15m', 'dlg_15m_mri', 'dlg_15m_pink']);
 
 export class HeliPhysics {
   constructor() {

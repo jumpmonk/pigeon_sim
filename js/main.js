@@ -274,7 +274,7 @@ async function syncWeather(regionId) {
 }
 
 function updateHoldUi() {
-  const isDlg = String(heli.heliModel || "").startsWith("dlg_15m");
+  const isDlg = String(heli.heliModel || "").startsWith("dlg_");
   if (isDlg) {
     const needsThReset = !heli.hold && (heli.grounded || heli.crashed);
     holdBtn.textContent = heli.hold
@@ -301,7 +301,7 @@ function resetFlight(exactAlign = false) {
   audio?.restart();
   heli.reset();
   prevState = null;
-  const isDlg = String(heli.heliModel || "").startsWith("dlg_15m");
+  const isDlg = String(heli.heliModel || "").startsWith("dlg_");
   if (isDlg) {
     resetDlgReady(heli);
   } else {
@@ -342,7 +342,7 @@ function setLaunchPointHere() {
 
 function setHold(next, bailout = true) {
   const val = Boolean(next);
-  const isDlg = String(heli.heliModel || "").startsWith("dlg_15m");
+  const isDlg = String(heli.heliModel || "").startsWith("dlg_");
   if (isDlg) {
     if (heli.hold === val) return;
     heli.hold = val;
@@ -504,7 +504,7 @@ const input = new Mode2Input(cfg, {
     if (settings?.activePage === 'heli' || settings?.activePage === 'radio') settings.render();
   },
   onSetBank: (rpm, slotIndex = 1) => {
-    if (String(cfg.heliModel || "").startsWith("dlg_15m")) {
+    if (String(cfg.heliModel || "").startsWith("dlg_")) {
       const DLG_CAMBERS = [
         { deg: -2.0, label: "Speed / Reflex (-2.0°)" },
         { deg: 0.0, label: "Cruise (0.0°)" },
@@ -551,7 +551,7 @@ if (modelSel) {
     }
     saveConfig(cfg);
     renderer.setHeliModel(next);
-    if (String(next).startsWith("dlg_15m")) { resetDlgReady(heli); updateHoldUi(); renderer.resetCamera(heli); }
+    if (String(next).startsWith("dlg_")) { resetDlgReady(heli); updateHoldUi(); renderer.resetCamera(heli); }
     modelMenuUi?.sync();
     e.target.blur();
   });
