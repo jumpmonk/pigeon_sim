@@ -20,6 +20,9 @@ export class FlightStudioUi {
     this.activeRecord = null;
     this.lastAnalysisTab = 'Flight';
     this.isScrubbing = false;
+    this.queueIds = [];
+    this.activePlaylist = [];
+    this.playlistIndex = -1;
 
     this.bindElements();
     this.bindEvents();
@@ -45,6 +48,14 @@ export class FlightStudioUi {
     this.titleLabel = document.getElementById('replayTitleLabel');
     this.playPauseBtn = document.getElementById('replayPlayPauseBtn');
     this.stopBtn = document.getElementById('replayStopBtn');
+    if (this.transport && this.stopBtn && !document.getElementById('replayNextBtn')) {
+      this.nextBtn = document.createElement('button');
+      this.nextBtn.id = 'replayNextBtn';
+      this.nextBtn.className = 'btn';
+      this.nextBtn.textContent = 'Next ⏭';
+      this.nextBtn.style.display = 'none';
+      this.stopBtn.insertAdjacentElement('afterend', this.nextBtn);
+    }
     this.analyzeBtn = document.getElementById('replayAnalyzeBtn');
     this.speedSel = document.getElementById('replaySpeedSel');
     this.scrub = document.getElementById('replayScrub');
@@ -108,7 +119,8 @@ export class FlightStudioUi {
 
     this.playPauseBtn?.addEventListener('click', () => { this.replay.togglePause(); this.syncUi(); });
     this.speedSel?.addEventListener('change', () => { this.replay.speed = Number(this.speedSel.value) || 1.0; });
-    this.stopBtn?.addEventListener('click', () => { this.replay.stop(); this.syncUi(); this.onResetFlight?.(); });
+    this.stopBtn?.addEventListener('click', () => { this.activePlaylist = []; this.playlistIndex = -1; this.replay.stop(); this.syncUi(); this.onResetFlight?.(); });
+    this.nextBtn?.addEventListener('click', () => this.advancePlaylist());
     this.analyzeBtn?.addEventListener('click', async () => {
       const targetRec = this.activeRecord || (this.replay.active ? { name: this.replay.title || 'Replay', model: this.replay.meta?.model || this.cfg.heliModel, payload: { meta: this.replay.meta, frames: this.replay.frames } } : null);
       if (!targetRec) return;
@@ -143,7 +155,34 @@ export class FlightStudioUi {
     if (this.saveModal) this.saveModal.style.display = 'flex';
   }
 
-  startReplayRecord(rec, sourceTab = 'Flight', range = null) {
+  startPlaylist(records) {
+    if (!Array.isArray(records) || records.length === 0) return;
+    this.activePlaylist = records;
+    this.playlistIndex = 0;
+    if (this.libModal) this.libModal.style.display = 'none';
+    this.startReplayRecord(this.activePlaylist[0], 'Flight', null, true);
+  }
+
+  advancePlaylist() {
+    if (!this.activePlaylist.length) return false;
+    const nextIdx = this.playlistIndex + 1;
+    if (nextIdx >= this.activePlaylist.length) {
+      this.activePlaylist = [];
+      this.playlistIndex = -1;
+      this.heli.statusMsg = 'Sequence complete ✓';
+      this.syncUi();
+      return false;
+    }
+    this.playlistIndex = nextIdx;
+    this.startReplayRecord(this.activePlaylist[nextIdx], 'Flight', null, true);
+    return true;
+  }
+
+  startReplayRecord(rec, sourceTab = 'Flight', range = null, keepPlaylist = false) {
+    if (!keepPlaylist) {
+      this.activePlaylist = [];
+      this.playlistIndex = -1;
+    }
     this.activeRecord = rec;
     this.lastAnalysisTab = sourceTab;
     if (this.recorder.active) this.recorder.stop(this.heli);
@@ -171,6 +210,33 @@ export class FlightStudioUi {
       return;
     }
     this.libList.innerHTML = '';
+    const validSet = new Set(items.map((x) => x.id));
+    this.queueIds = this.queueIds.filter((id) => validSet.has(id));
+
+    if (this.queueIds.length > 0) {
+      const queuedRecords = this.queueIds.map((id) => items.find((x) => x.id === id)).filter(Boolean);
+      const totalSec = queuedRecords.reduce((s, r) => s + (Number(r.durationSec) || 0), 0);
+      const qBar = document.createElement('div');
+      qBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;background:rgba(2,132,199,0.18);border:1px solid rgba(56,189,248,0.45);margin-bottom:4px;';
+      const qInfo = document.createElement('div');
+      qInfo.style.cssText = 'font-size:12px;font-weight:700;color:#e0f2fe;';
+      qInfo.textContent = `Sequence Queue: ${queuedRecords.length} flight${queuedRecords.length > 1 ? 's' : ''} (${totalSec.toFixed(1)}s total)`;
+      const qBtns = document.createElement('div');
+      qBtns.style.cssText = 'display:flex;gap:6px;';
+      const playSeqBtn = document.createElement('button');
+      playSeqBtn.className = 'btn';
+      playSeqBtn.textContent = '▶ Play Sequence';
+      playSeqBtn.style.cssText = 'background:#0284c7;border-color:#38bdf8;color:#fff;font-weight:700;';
+      playSeqBtn.onclick = () => this.startPlaylist(queuedRecords);
+      const clearQBtn = document.createElement('button');
+      clearQBtn.className = 'btn';
+      clearQBtn.textContent = 'Clear';
+      clearQBtn.onclick = () => { this.queueIds = []; this.openLibrary(); };
+      qBtns.append(playSeqBtn, clearQBtn);
+      qBar.append(qInfo, qBtns);
+      this.libList.appendChild(qBar);
+    }
+
     for (const item of items) {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;background:#1e293b;border:1px solid rgba(148,163,184,0.22);';
@@ -187,6 +253,18 @@ export class FlightStudioUi {
 
       const actions = document.createElement('div');
       actions.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+      const qPos = this.queueIds.indexOf(item.id);
+      const qBtn = document.createElement('button');
+      qBtn.className = 'btn';
+      qBtn.textContent = qPos >= 0 ? `#${qPos + 1} ✓` : '+ Queue';
+      qBtn.title = 'Add or remove from back-to-back playback sequence';
+      if (qPos >= 0) qBtn.style.cssText = 'background:#0f766e;border-color:#2dd4bf;color:#fff;font-weight:700;';
+      qBtn.onclick = () => {
+        const idx = this.queueIds.indexOf(item.id);
+        if (idx >= 0) this.queueIds.splice(idx, 1);
+        else this.queueIds.push(item.id);
+        this.openLibrary();
+      };
       const playBtn = document.createElement('button');
       playBtn.className = 'btn';
       playBtn.textContent = 'Play';
@@ -209,7 +287,7 @@ export class FlightStudioUi {
       delBtn.title = 'Delete recording';
       delBtn.onclick = async () => { await this.library.deleteRecording(item.id); await this.openLibrary(); };
 
-      actions.append(playBtn, analyzeBtn, expBtn, delBtn);
+      actions.append(qBtn, playBtn, analyzeBtn, expBtn, delBtn);
       row.append(info, actions);
       this.libList.appendChild(row);
     }
@@ -281,7 +359,15 @@ export class FlightStudioUi {
     }
     if (this.transport) this.transport.style.display = this.replay.active ? 'flex' : 'none';
     if (this.playPauseBtn) this.playPauseBtn.textContent = this.replay.paused ? 'Play' : 'Pause';
-    if (this.titleLabel) this.titleLabel.textContent = this.replay.title || 'Replay';
+    const inSeq = this.activePlaylist.length > 0 && this.playlistIndex >= 0;
+    if (this.nextBtn) this.nextBtn.style.display = (this.replay.active && inSeq && this.playlistIndex + 1 < this.activePlaylist.length) ? 'inline-block' : 'none';
+    if (this.titleLabel) {
+      const seqTag = inSeq ? `[${this.playlistIndex + 1}/${this.activePlaylist.length}] ` : '';
+      this.titleLabel.textContent = seqTag + (this.replay.title || 'Replay');
+    }
+    if (this.replay.active && this.replay.paused && inSeq && this.replay.cursor >= this.replay.rangeEnd && !this.isScrubbing) {
+      this.advancePlaylist();
+    }
     if (this.replay.active && this.scrub && this.timeLabel) {
       const prog = this.replay.getProgress();
       if (!this.isScrubbing) this.scrub.value = String(Math.round(prog.frac * 1000));
