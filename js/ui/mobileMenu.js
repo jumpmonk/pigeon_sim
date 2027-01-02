@@ -1,139 +1,101 @@
 import { saveConfig } from '../core/config.js';
+import { buildMobileMenuModal } from './mobileMenuDom.js';
 
-const MOBILE_DEFAULTS = {
-  touchTiltDeg: 28,
-  touchExpo: 78,
-  touchSensitivity: 1.0
-};
+const MOBILE_DEFAULTS = { touchTiltDeg: 28, touchExpo: 78, touchSensitivity: 1.0 };
+const CANOPY_MODEL_IDS = new Set(['pro700', 'pro700_nitro', 'pro580', 'pro580_nitro']);
+const MIRROR_SELECTS = [
+  ['modelSel', 'mModelSel', 'heliModel'],
+  ['regionSel', 'mRegionSel', 'region'],
+  ['presetSel', 'mPresetSel', 'preset'],
+  ['audioSel', 'mAudioSel', 'audioMode'],
+  ['scaleSel', 'mScaleSel', 'scaleId']
+];
+
+function getEffectiveCanopy(modelId, rawCanopy) {
+  if (rawCanopy === 'nerve') return 'nerve';
+  if (rawCanopy === 'stock' || rawCanopy === 'q580') return 'stock';
+  return (modelId === 'pro580' || modelId === 'pro580_nitro') ? 'nerve' : 'stock';
+}
 
 export class MobileMenu {
   constructor(cfg, cb) {
     this.cfg = cfg;
     this.cb = cb;
-    this.init();
+    const built = buildMobileMenuModal();
+    this.modal = built.modal;
+    this.syncLayout = built.syncLayout;
+    this.bindControls();
   }
 
-  init() {
-    const modal = document.createElement('div');
-    modal.className = 'mobile-modal hidden';
-    modal.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;touch-action:auto;';
-    modal.innerHTML = `
-      <div class="mobile-modal-card" style="touch-action:pan-y;">
-        <div class="mobile-modal-head"><h2>PIGEON SIM • Setup</h2><button type="button" id="mCloseBtn" class="touch-pill">Done</button></div>
-        <div class="mobile-modal-body" style="touch-action:pan-y;-webkit-overflow-scrolling:touch;">
-          <div class="m-field"><span>Control Interface</span>
-            <div class="m-actions-row">
-              <button type="button" id="mModeSticksBtn" class="btn-mini active-ok">Dual Sticks</button>
-              <button type="button" id="mModeTiltBtn" class="btn-mini">Tilt Cyclic + Left Stick</button>
-            </div>
-          </div>
-          <label class="m-field"><span>Tilt Full-Throw Angle (<strong id="mTiltVal">28°</strong>)</span>
-            <input type="range" id="mTiltRange" min="15" max="45" step="1" value="28" />
-          </label>
-          <label class="m-field"><span>Touch Expo / Center Precision (<strong id="mExpoVal">78%</strong>)</span>
-            <input type="range" id="mExpoRange" min="0" max="90" step="2" value="78" />
-          </label>
-          <label class="m-field"><span>Stick Max Throw (<strong id="mSensVal">100%</strong>)</span>
-            <input type="range" id="mSensRange" min="0.6" max="1.3" step="0.05" value="1.0" />
-          </label>
-          <label class="m-field"><span>Airframe Model</span><select id="mModelSel"></select></label>
-          <label class="m-field"><span>Flying Site</span><select id="mRegionSel"></select></label>
-          <label class="m-field"><span>Flight Mode</span><select id="mPresetSel"></select></label>
-          <label class="m-field"><span>Audio Output</span><select id="mAudioSel"></select></label>
-          <label class="m-field"><span>Interactive Music</span><select id="mScaleSel"></select></label>
-          <div class="m-actions-row">
-            <button type="button" id="mResetDefaultsBtn" class="btn-mini">Reset Defaults</button>
-            <button type="button" id="mAdvBtn" class="btn-mini">Advanced Tuning</button>
-            <button type="button" id="mHelpBtn" class="btn-mini">Quick Guide</button>
-          </div>
-        </div>
-      </div>`;
-    document.body.appendChild(modal);
-    this.modal = modal;
+  syncCanopyAndLighting() {
+    const canopyRow = document.getElementById('mCanopyRow');
+    const canopySel = document.getElementById('mCanopySel');
+    const modelId = this.cfg.heliModel || 'pro700';
+    const showCanopy = CANOPY_MODEL_IDS.has(modelId);
+    if (canopyRow) canopyRow.style.display = showCanopy ? 'flex' : 'none';
+    if (canopySel && showCanopy) canopySel.value = getEffectiveCanopy(modelId, this.cfg.canopyStyle);
+    const lightSel = document.getElementById('mLightSel');
+    if (lightSel && this.cfg.lightingMode) lightSel.value = this.cfg.lightingMode;
+  }
 
-    const syncOrientationLayout = () => {
-      modal.style.width = `${window.innerWidth}px`;
-      modal.style.height = `${window.innerHeight}px`;
-    };
-    window.addEventListener('resize', syncOrientationLayout);
-    window.addEventListener('orientationchange', () => setTimeout(syncOrientationLayout, 80));
-
+  bindControls() {
     const sticksBtn = document.getElementById('mModeSticksBtn');
     const tiltBtn = document.getElementById('mModeTiltBtn');
     const syncModeBtns = (isTilt) => {
       sticksBtn?.classList.toggle('active-ok', !isTilt);
       tiltBtn?.classList.toggle('active-ok', isTilt);
     };
+    sticksBtn?.addEventListener('click', async () => { await this.cb.onTiltModeChange?.(false); syncModeBtns(false); });
+    tiltBtn?.addEventListener('click', async () => { const ok = await this.cb.onTiltModeChange?.(true); syncModeBtns(Boolean(ok)); });
 
-    sticksBtn?.addEventListener('click', async () => {
-      await this.cb.onTiltModeChange?.(false);
-      syncModeBtns(false);
-    });
-    tiltBtn?.addEventListener('click', async () => {
-      const ok = await this.cb.onTiltModeChange?.(true);
-      syncModeBtns(Boolean(ok));
-    });
+    const bindRange = (rngId, valId, key, suffix, scale, fn) => {
+      const rng = document.getElementById(rngId);
+      const val = document.getElementById(valId);
+      const cur = this.cfg[key] ?? MOBILE_DEFAULTS[key];
+      rng.value = String(cur);
+      val.textContent = Math.round(cur * scale) + suffix;
+      rng.addEventListener('input', () => {
+        const next = Number(rng.value);
+        val.textContent = Math.round(next * scale) + suffix;
+        this.cfg[key] = next;
+        saveConfig(this.cfg);
+        fn?.(next);
+      });
+      return { rng, val };
+    };
 
-    const tiltRng = document.getElementById('mTiltRange'), tiltVal = document.getElementById('mTiltVal');
-    const savedTilt = this.cfg.touchTiltDeg ?? MOBILE_DEFAULTS.touchTiltDeg;
-    tiltRng.value = String(savedTilt);
-    tiltVal.textContent = `${savedTilt}°`;
-    tiltRng.addEventListener('input', () => {
-      const next = Number(tiltRng.value);
-      tiltVal.textContent = `${next}°`;
-      this.cfg.touchTiltDeg = next;
-      saveConfig(this.cfg);
-      this.cb.onTiltDegChange?.(next);
-    });
+    const tiltCtrl = bindRange('mTiltRange', 'mTiltVal', 'touchTiltDeg', '°', 1, (v) => this.cb.onTiltDegChange?.(v));
+    const expoCtrl = bindRange('mExpoRange', 'mExpoVal', 'touchExpo', '%', 1, (v) => this.cb.onExpoChange?.(v / 100));
+    const sensCtrl = bindRange('mSensRange', 'mSensVal', 'touchSensitivity', '%', 100, (v) => this.cb.onSensitivityChange?.(v));
 
-    [['modelSel', 'mModelSel', 'heliModel'], ['regionSel', 'mRegionSel', 'region'],
-     ['presetSel', 'mPresetSel', 'preset'], ['audioSel', 'mAudioSel', 'audioMode'],
-     ['scaleSel', 'mScaleSel', 'scaleId']].forEach(([srcId, dstId, key]) => {
-      const src = document.getElementById(srcId), dst = document.getElementById(dstId);
+    document.getElementById('mCanopySel')?.addEventListener('change', (e) => this.cb.onCanopyChange?.(e.target.value));
+    document.getElementById('mLightSel')?.addEventListener('change', (e) => this.cb.onLightingChange?.(e.target.value));
+
+    MIRROR_SELECTS.forEach(([srcId, dstId, key]) => {
+      const src = document.getElementById(srcId);
+      const dst = document.getElementById(dstId);
       if (!src || !dst) return;
       dst.innerHTML = src.innerHTML;
       if (this.cfg[key]) dst.value = this.cfg[key];
-      dst.addEventListener('change', () => { src.value = dst.value; src.dispatchEvent(new Event('change')); });
+      dst.addEventListener('change', () => {
+        src.value = dst.value;
+        src.dispatchEvent(new Event('change'));
+        if (key === 'heliModel') this.syncCanopyAndLighting();
+      });
     });
-
-    const expRng = document.getElementById('mExpoRange'), expVal = document.getElementById('mExpoVal');
-    const savedExp = this.cfg.touchExpo ?? MOBILE_DEFAULTS.touchExpo;
-    expRng.value = String(savedExp);
-    expVal.textContent = `${savedExp}%`;
-    expRng.addEventListener('input', () => {
-      const next = Number(expRng.value);
-      expVal.textContent = `${next}%`;
-      this.cfg.touchExpo = next;
-      saveConfig(this.cfg);
-      this.cb.onExpoChange?.(next / 100);
-    });
-
-    const rng = document.getElementById('mSensRange'), val = document.getElementById('mSensVal');
-    const saved = Number(this.cfg.touchSensitivity) || MOBILE_DEFAULTS.touchSensitivity;
-    rng.value = String(saved);
-    val.textContent = `${Math.round(saved * 100)}%`;
-    rng.addEventListener('input', () => {
-      const next = Number(rng.value);
-      val.textContent = `${Math.round(next * 100)}%`;
-      this.cfg.touchSensitivity = next;
-      saveConfig(this.cfg);
-      this.cb.onSensitivityChange?.(next);
-    });
+    this.syncCanopyAndLighting();
 
     document.getElementById('mResetDefaultsBtn')?.addEventListener('click', () => {
       Object.assign(this.cfg, MOBILE_DEFAULTS);
       saveConfig(this.cfg);
-
-      tiltRng.value = String(MOBILE_DEFAULTS.touchTiltDeg);
-      tiltVal.textContent = `${MOBILE_DEFAULTS.touchTiltDeg}°`;
+      tiltCtrl.rng.value = String(MOBILE_DEFAULTS.touchTiltDeg);
+      tiltCtrl.val.textContent = MOBILE_DEFAULTS.touchTiltDeg + '°';
       this.cb.onTiltDegChange?.(MOBILE_DEFAULTS.touchTiltDeg);
-
-      expRng.value = String(MOBILE_DEFAULTS.touchExpo);
-      expVal.textContent = `${MOBILE_DEFAULTS.touchExpo}%`;
+      expoCtrl.rng.value = String(MOBILE_DEFAULTS.touchExpo);
+      expoCtrl.val.textContent = MOBILE_DEFAULTS.touchExpo + '%';
       this.cb.onExpoChange?.(MOBILE_DEFAULTS.touchExpo / 100);
-
-      rng.value = String(MOBILE_DEFAULTS.touchSensitivity);
-      val.textContent = `${Math.round(MOBILE_DEFAULTS.touchSensitivity * 100)}%`;
+      sensCtrl.rng.value = String(MOBILE_DEFAULTS.touchSensitivity);
+      sensCtrl.val.textContent = Math.round(MOBILE_DEFAULTS.touchSensitivity * 100) + '%';
       this.cb.onSensitivityChange?.(MOBILE_DEFAULTS.touchSensitivity);
     });
 
@@ -143,11 +105,15 @@ export class MobileMenu {
   }
 
   open() {
-    [['modelSel', 'mModelSel'], ['regionSel', 'mRegionSel'], ['presetSel', 'mPresetSel'], ['audioSel', 'mAudioSel'], ['scaleSel', 'mScaleSel']]
-      .forEach(([s, d]) => { const se = document.getElementById(s), de = document.getElementById(d); if (se && de) de.value = se.value; });
-    this.modal.style.width = `${window.innerWidth}px`;
-    this.modal.style.height = `${window.innerHeight}px`;
+    MIRROR_SELECTS.forEach(([s, d]) => {
+      const se = document.getElementById(s);
+      const de = document.getElementById(d);
+      if (se && de) de.value = se.value;
+    });
+    this.syncCanopyAndLighting();
+    this.syncLayout();
     this.modal?.classList.remove('hidden');
   }
+
   close() { this.modal?.classList.add('hidden'); }
 }

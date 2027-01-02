@@ -85,6 +85,11 @@ export class FlightStudioUi {
       if (this.pendingPayload) this.recorder.downloadPayload(this.pendingPayload, this.heli, this.nameInput?.value || '');
     });
 
+    this.nameInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); this.saveBtn?.click(); }
+      else if (e.key === 'Escape') { e.preventDefault(); this.discardBtn?.click(); }
+    });
+
     this.saveBtn?.addEventListener('click', async () => {
       if (!this.pendingPayload) return;
       const saved = await this.library.saveRecording(this.nameInput?.value, this.pendingPayload);

@@ -9,7 +9,7 @@ import { FlightStudioUi } from './ui/flightStudioUi.js';
 import { loadConfig, saveConfig, getLaunchPad } from './core/config.js';
 import { setTerrainRegion, setWindDirectionDeg, Q } from './core/math.js';
 import { setLaunchPad } from './core/launchPad.js';
-import { resetDlgLaunch } from './physics/dlgAero.js';
+import { resetDlgLaunch, resetDlgReady } from './physics/dlgAero.js';
 import { isSatelliteRegion, loadSatelliteSite } from './render/satelliteTerrain.js';
 import { HeliPhysics } from './physics/heliPhysics.js';
 import { ThreeRenderer } from './render/threeRenderer.js';
@@ -273,10 +273,23 @@ async function syncWeather(regionId) {
   }
 }
 
-function updateHoldUi() { holdBtn.textContent = heli.hold ? (heli.bailout ? 'Hold: Auto [Space]' : 'Hold: Off [Space]') : 'Hold [Space]'; holdBtn.classList.toggle('active-warn', heli.hold); touchSticks?.setHoldActive(heli.hold); } function _unusedHoldUi() {
-  holdBtn.textContent = 'Hold [Space]';
-  holdBtn.classList.toggle('active-warn', heli.hold);
-  touchSticks?.setHoldActive(heli.hold);
+function updateHoldUi() {
+  const isDlg = String(heli.heliModel || "").startsWith("dlg_15m");
+  if (isDlg) {
+    const needsThReset = !heli.hold && (heli.grounded || heli.crashed);
+    holdBtn.textContent = heli.hold
+      ? "Launch: Ready [Space]"
+      : needsThReset
+        ? "Reset: Flip TH [Space]"
+        : "Crow Brake [Space]";
+    holdBtn.classList.toggle("active-warn", heli.hold || needsThReset);
+    const mobileLabel = heli.hold ? "Launch" : needsThReset ? "Reset TH" : "Crow";
+    touchSticks?.setHoldActive(heli.hold, mobileLabel);
+    return;
+  }
+  holdBtn.textContent = heli.hold ? (heli.bailout ? "Hold: Auto [Space]" : "Hold: Off [Space]") : "Hold [Space]";
+  holdBtn.classList.toggle("active-warn", heli.hold);
+  touchSticks?.setHoldActive(heli.hold, "Hold");
 }
 
 let crashResetAt = 0;
@@ -288,13 +301,22 @@ function resetFlight(exactAlign = false) {
   audio?.restart();
   heli.reset();
   prevState = null;
-  heli.hold = false;
+  const isDlg = String(heli.heliModel || "").startsWith("dlg_15m");
+  if (isDlg) {
+    resetDlgReady(heli);
+  } else {
+    heli.hold = false;
+  }
   heli.bailout = false;
   heli.spoolRate = 28.0;
   heli.targetRpm = cfg.rpm;
   heli.rpm = heli.targetRpm;
   if (typeof input !== "undefined") {
-    input.syncSwitchesNow?.(); if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; }
+    if (isDlg) {
+      input.syncHoldBaselineOnly?.();
+    } else {
+      input.syncSwitchesNow?.();
+    } if (heli.grounded && heli.hold) { heli.rpm = 0; heli.spoolRate = 0.58; }
     if (input.syncBankSwitchNow?.()) {
       heli.targetRpm = cfg.rpm;
       heli.rpm = heli.targetRpm;
@@ -319,6 +341,25 @@ function setLaunchPointHere() {
 
 function setHold(next, bailout = true) {
   const val = Boolean(next);
+  const isDlg = String(heli.heliModel || "").startsWith("dlg_15m");
+  if (isDlg) {
+    if (heli.hold === val) return;
+    heli.hold = val;
+    heli.bailout = false;
+    if (val) {
+      if (heli.grounded || heli.crashed) {
+        resetDlgReady(heli);
+        renderer.resetCamera?.(heli);
+      } else {
+        heli.statusMsg = "Crow / Flaperon Airbrake Deployed";
+      }
+    } else if (heli.grounded && !heli.crashed) {
+      resetDlgLaunch(heli);
+      renderer.resetCamera?.(heli);
+    }
+    updateHoldUi();
+    return;
+  }
   if (heli.hold !== val) {
     if (heli.hold && !val && heli.crashed) {
       resetFlight();
@@ -330,10 +371,6 @@ function setHold(next, bailout = true) {
     } else {
       heli.spoolRate = heli.bailout ? 2.75 : 0.58;
       heli.bailout = false;
-    }
-    if (String(heli.heliModel || '').startsWith('dlg_15m')) {
-      resetDlgLaunch(heli);
-      renderer.resetCamera?.(heli);
     }
     updateHoldUi();
   }
@@ -502,6 +539,7 @@ if (modelSel) {
     }
     saveConfig(cfg);
     renderer.setHeliModel(next);
+    if (String(next).startsWith("dlg_15m")) { resetDlgReady(heli); updateHoldUi(); renderer.resetCamera(heli); }
     modelMenuUi?.sync();
     e.target.blur();
   });

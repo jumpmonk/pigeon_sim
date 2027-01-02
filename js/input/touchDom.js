@@ -63,6 +63,7 @@ export function buildTouchOverlayDom(cb, onZero) {
     root,
     toast: document.getElementById('touchToast'),
     holdBtn: document.getElementById('mHoldBtn'),
+    camBtn: document.getElementById('mCamBtn'),
     zeroBtn: document.getElementById('mZeroBtn'),
     rightZone: document.getElementById('tzR'),
     fsBtn: document.getElementById('mFsBtn')

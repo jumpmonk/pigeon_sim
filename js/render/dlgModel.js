@@ -231,11 +231,11 @@ export function updateDlgRig(rig, heli, sticks = null) {
   const pitch = Math.max(-1, Math.min(1, sticks?.pitch ?? 0));
   const yaw = Math.max(-1, Math.min(1, sticks?.yaw ?? 0));
 
-  const crowAngle = heli.hold ? 0.85 : 0;
-  const camberAngle = -camber * 0.28;
+  const brakeAngle = heli.hold ? 0.72 : 0;
+  const camberAngle = camber * 0.36;
 
-  setFlaperonAngle(rig.leftWing, camberAngle + crowAngle - roll * 0.28);
-  setFlaperonAngle(rig.rightWing, camberAngle + crowAngle + roll * 0.28);
+  setFlaperonAngle(rig.leftWing, Math.min(0.88, camberAngle + brakeAngle) - roll * 0.28);
+  setFlaperonAngle(rig.rightWing, Math.min(0.88, camberAngle + brakeAngle) + roll * 0.28);
   rig.hStabPivot.rotation.z = pitch * 0.24 - (heli.hold ? 0.10 : 0);
   rig.rudderPivot.rotation.y = -yaw * 0.34;
 }

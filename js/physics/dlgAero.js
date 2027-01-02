@@ -7,13 +7,46 @@ export function isDlgModel(model) {
   return String(model || '').startsWith('dlg_15m');
 }
 
+export function resetDlgReady(heli) {
+  const pad = getLaunchPadState();
+  const stand = getPilotStandPos(6.0);
+  const { fx, fz } = getPadForward();
+
+  heli.x = stand.x + fx * 2.4;
+  heli.z = stand.z + fz * 2.4;
+  const groundY = terrainHeight(heli.x, heli.z);
+  heli.y = groundY + 0.04;
+  heli.agl = 0;
+  heli.grounded = true;
+  heli.crashed = false;
+  heli.hold = true;
+  heli.rpm = 0;
+  heli.targetRpm = 0;
+  heli.collectiveDeg = 0;
+  heli.dlgStall = 0;
+  heli._dlgZoomTimer = 0;
+
+  heli.q = Q.norm(Q.fromAxisAngle(0, 1, 0, pad.heading - Math.PI * 0.5));
+  heli.mastWorld = Q.rotateVec(heli.q, Array.of(0, 1, 0));
+  heli.upright = true;
+  heli.vx = 0;
+  heli.vy = 0;
+  heli.vz = 0;
+  heli.wx = 0;
+  heli.wy = 0;
+  heli.wz = 0;
+  heli.airspeed = 0;
+  heli.dlgFwdAirspeed = 0;
+  heli.statusMsg = "DLG Ready — Flip TH → Run [Space] to Launch";
+}
+
 export function resetDlgLaunch(heli) {
   const pad = getLaunchPadState();
   const stand = getPilotStandPos(6.0);
   const { fx, fz } = getPadForward();
 
-  heli.x = stand.x + fx * 1.5;
-  heli.z = stand.z + fz * 1.5;
+  heli.x = stand.x + fx * 2.4;
+  heli.z = stand.z + fz * 2.4;
   const groundY = terrainHeight(heli.x, heli.z);
   heli.y = groundY + 1.65;
   heli.agl = 1.65;

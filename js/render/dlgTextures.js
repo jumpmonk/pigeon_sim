@@ -37,23 +37,78 @@ export function createFuryTopTexture() {
   });
 }
 
+function cleanWhiteTextInBox(g, x0, y0, w, h) {
+  const img = g.getImageData(x0, y0, w, h);
+  const d = img.data;
+  const isTextPx = (idx) => {
+    const r = d[idx], gr = d[idx + 1], b = d[idx + 2];
+    // Text/logo pixels on the bottom Nerve sheet are neutral light-grey/white (high B channel relative to R)
+    return b > 85 && gr > 85 && (r - b) < 45;
+  };
+  const copy = new Uint8ClampedArray(d);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      if (!isTextPx(idx)) continue;
+      // Search outward in a small ring for the nearest clean carbon-black or red-vein pixel
+      let found = false;
+      for (let rad = 1; rad <= 14 && !found; rad++) {
+        for (let dy = -rad; dy <= rad && !found; dy++) {
+          for (let dx = -rad; dx <= rad && !found; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+            const nIdx = (ny * w + nx) * 4;
+            if (!isTextPx(nIdx)) {
+              d[idx] = copy[nIdx];
+              d[idx + 1] = copy[nIdx + 1];
+              d[idx + 2] = copy[nIdx + 2];
+              found = true;
+            }
+          }
+        }
+      }
+    }
+  }
+  g.putImageData(img, x0, y0);
+}
+
 export function createFuryBottomTexture() {
   return loadCleanSheetTexture('./assets/dlg/fury_nerve_bot.png?v=4', (g) => {
-    eraseWithLocalBg(g, 505, 128, 525, 10, 65, 185);
-    eraseWithLocalBg(g, 655, 128, 668, 10, 65, 185);
+    // Only erase white/grey logo pixels on the right wing while preserving the asymmetrical black & red Nerve veins
+    cleanWhiteTextInBox(g, 520, 8, 240, 210);
   });
 }
 
 export function createRoseMandalaTopTexture() {
   return loadCleanSheetTexture('./assets/dlg/fury_rose_top.png?v=4', (g) => {
-    eraseWithLocalBg(g, 510, 128, 520, 75, 145, 120);
+    // Mirror the clean left-wing MRI slices (x=15..498) onto the right wing (x=526..1009)
+    // to remove both the inner logo patch and the outboard text strip with full crispness
+    const off = document.createElement("canvas");
+    off.width = 512;
+    off.height = 256;
+    const og = off.getContext("2d");
+    og.translate(512, 0);
+    og.scale(-1, 1);
+    og.drawImage(g.canvas, 0, 0, 512, 256, 0, 0, 512, 256);
+
+    // Restore crisp inner slice (eliminating the vertical blur & logo cutout)
+    g.drawImage(off, 18, 25, 165, 210, 530, 25, 165, 210);
+    // Restore crisp middle & outer right-wing slices (eliminating the faint text across the slices)
+    g.drawImage(off, 195, 30, 295, 200, 707, 30, 295, 200);
   });
 }
 
 export function createRoseMandalaBottomTexture() {
   return loadCleanSheetTexture('./assets/dlg/fury_rose_bot.png?v=4', (g) => {
-    eraseWithLocalBg(g, 510, 128, 525, 10, 65, 185);
-    eraseWithLocalBg(g, 655, 128, 668, 10, 75, 185);
+    const off = document.createElement("canvas");
+    off.width = 512;
+    off.height = 256;
+    const og = off.getContext("2d");
+    og.translate(512, 0);
+    og.scale(-1, 1);
+    og.drawImage(g.canvas, 0, 0, 512, 256, 0, 0, 512, 256);
+
+    g.drawImage(off, 10, 8, 250, 240, 522, 8, 250, 240);
   });
 }
 

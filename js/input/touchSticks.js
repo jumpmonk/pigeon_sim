@@ -50,7 +50,17 @@ export class TouchSticks {
   setSensitivity(v) { this.sensitivity = Math.max(0.5, Math.min(1.4, Number(v) || 1.0)); }
   setExpo(v) { this.expo = Math.max(0, Math.min(0.90, Number(v) ?? 0.78)); this.tilt.setExpo(this.expo); }
   setTiltMaxDeg(deg) { this.tilt.setMaxTiltDeg(deg); }
-  setHoldActive(a) { this.holdBtn?.classList.toggle('active', Boolean(a)); }
+  setHoldActive(a, label = 'Hold') {
+    if (!this.holdBtn) return;
+    this.holdBtn.classList.toggle('active', Boolean(a));
+    this.holdBtn.textContent = label;
+  }
+  setCameraMode(mode) {
+    if (!this.camBtn) return;
+    const isFollow = mode === 'follow';
+    this.camBtn.classList.toggle('active', isFollow);
+    this.camBtn.textContent = isFollow ? 'Follow' : 'Pilot';
+  }
   setHidden(h) { this.root?.classList.toggle('hidden', Boolean(h)); }
 
   shapeAxis(norm) {
@@ -121,7 +131,6 @@ export class TouchSticks {
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      // If a prior pointer was orphaned by iOS Safari edge gesture, override it immediately
       if (st.id !== null) release();
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
       st.id = e.pointerId;

@@ -70,6 +70,7 @@ export class Mode2Input {
       this.cb.onSetOpt1?.(nextOpt1Slot === 1);
     }
 
+    if (String(this.cfg.heliModel || "").startsWith("dlg_15m")) return false;
     const nextBankSlot = evaluateBankSlot(pad, this.cfg);
     if (nextBankSlot !== -1) {
       this.bankIndex = nextBankSlot;
@@ -158,10 +159,12 @@ export class Mode2Input {
         this.cb.onSetOpt1?.(nextOpt1Slot === 1);
       }
 
-      const nextBankSlot = evaluateBankSlot(pad, this.cfg);
-      if (nextBankSlot !== -1 && nextBankSlot !== this.bankIndex) {
-        this.bankIndex = nextBankSlot;
-        this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex]);
+      if (!String(this.cfg.heliModel || "").startsWith("dlg_15m")) {
+        const nextBankSlot = evaluateBankSlot(pad, this.cfg);
+        if (nextBankSlot !== -1 && nextBankSlot !== this.bankIndex) {
+          this.bankIndex = nextBankSlot;
+          this.cb.onSetBank(getBankRpmsForModel(this.cfg.heliModel)[this.bankIndex]);
+        }
       }
 
       this.cb.onTxStatus(`TX: ${pad.id.slice(0, 26)}`);
