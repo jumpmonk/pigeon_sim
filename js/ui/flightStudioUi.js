@@ -238,6 +238,7 @@ export class FlightStudioUi {
       items,
       queueIds: this.queueIds,
       onMoveSlot: (from, to) => this.moveQueueSlot(from, to),
+      onInsertAt: (id, idx) => this.insertIntoQueue(id, idx),
       onRemoveSlot: (idx) => this.removeQueueSlot(idx),
       onPlaySequence: (recs) => this.startPlaylist(recs),
       onClearSequence: () => { this.queueIds = []; this.openLibrary(); }
@@ -245,7 +246,9 @@ export class FlightStudioUi {
 
     for (const item of items) {
       const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;background:#1e293b;border:1px solid rgba(148,163,184,0.22);';
+      row.draggable = true;
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;background:#1e293b;border:1px solid rgba(148,163,184,0.22);cursor:grab;';
+      row.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/flight-id', item.id); });
       const info = document.createElement('div');
       const dtStr = new Date(item.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       const titleEl = document.createElement('div');
@@ -261,26 +264,10 @@ export class FlightStudioUi {
       actions.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
       const addBtn = document.createElement('button');
       addBtn.className = 'btn';
-      addBtn.textContent = '+ Add';
-      addBtn.title = 'Append to end of playback sequence';
-      addBtn.style.cssText = 'background:#0f766e;border-color:#2dd4bf;color:#fff;font-weight:700;';
+      addBtn.textContent = '+';
+      addBtn.title = 'Add to sequence (or drag row into sequence)';
+      addBtn.style.cssText = 'background:#0f766e;border-color:#2dd4bf;color:#fff;font-weight:800;';
       addBtn.onclick = () => this.insertIntoQueue(item.id, this.queueIds.length);
-
-      const spotSel = document.createElement('select');
-      spotSel.className = 'btn';
-      spotSel.title = 'Insert at specific sequence position';
-      spotSel.style.cssText = 'background:#0f172a;color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);border-radius:6px;padding:4px 5px;font-size:11px;cursor:pointer;';
-      const ph = document.createElement('option');
-      ph.value = '';
-      ph.textContent = 'Insert…';
-      spotSel.appendChild(ph);
-      for (let s = 0; s <= this.queueIds.length; s++) {
-        const opt = document.createElement('option');
-        opt.value = String(s);
-        opt.textContent = s === 0 ? 'At #1 (Top)' : `At #${s + 1}`;
-        spotSel.appendChild(opt);
-      }
-      spotSel.onchange = () => { if (spotSel.value !== '') this.insertIntoQueue(item.id, Number(spotSel.value)); };
 
       const playBtn = document.createElement('button');
       playBtn.className = 'btn';
@@ -304,7 +291,7 @@ export class FlightStudioUi {
       delBtn.title = 'Delete recording';
       delBtn.onclick = async () => { await this.library.deleteRecording(item.id); await this.openLibrary(); };
 
-      actions.append(addBtn, spotSel, playBtn, analyzeBtn, expBtn, delBtn);
+      actions.append(addBtn, playBtn, analyzeBtn, expBtn, delBtn);
       row.append(info, actions);
       this.libList.appendChild(row);
     }
