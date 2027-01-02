@@ -85,6 +85,7 @@ heli.applyConfig(cfg);
 const renderer = new ThreeRenderer(document.getElementById('glCanvas'));
 renderer.setZoom(cfg.cameraZoom);
 renderer.setAutoZoom(cfg.autoZoom);
+renderer.setThermalVisibility(cfg.thermalVisibility);
 renderer.setPipEnabled(cfg.opt1State === 'on');
 const camBtn = document.getElementById("camBtn");
 function syncCamUi() {
@@ -410,6 +411,7 @@ const settings = new SettingsPanel(
     heli.applyConfig(updated);
     renderer.setZoom(updated.cameraZoom);
     renderer.setAutoZoom(updated.autoZoom);
+    renderer.setThermalVisibility(updated.thermalVisibility);
     renderer.setPipEnabled(updated.opt1State === 'on');
     renderer.setCameraMode(updated.cameraMode);
     syncCamUi();

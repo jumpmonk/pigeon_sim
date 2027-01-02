@@ -32,7 +32,7 @@ export const DEFAULT_CONFIG = {
     photo_ingwe_beach: { yawDeg: 265, horizonPitchDeg: -0.12, horizonRollDeg: 0.09, tripodHeightM: 1.65, fieldRadiusM: 180 },
     photo_alps_field: { yawDeg: 282, horizonPitchDeg: -0.49, horizonRollDeg: 2.31, tripodHeightM: 1.82, fieldRadiusM: 180 }
   },
-  windMode: '0', cameraZoom: 1.0, autoZoom: 75, cameraMode: 'pilot', stereoMode: 'off', stereoIpdMm: 64, vrRenderScale: 0.75, heliScale: 1.35, heliModel: 'pro700',
+  windMode: '0', thermalVisibility: 100, cameraZoom: 1.0, autoZoom: 75, cameraMode: 'pilot', stereoMode: 'off', stereoIpdMm: 64, vrRenderScale: 0.75, heliScale: 1.35, heliModel: 'pro700',
   lightingMode: 'spotlight', seaboardSnap: 68, audioMode: 'rotor', scaleId: 'g3_11', synthMode: 'fm', scaleKey: 'minorPent',
   colAxis: 1, colInv: false, colMin: -0.58, colMax: 0.58, yawAxis: 0, yawInv: false, yawPeak: 0.55,
   pitchAxis: 3, pitchInv: false, pitchPeak: 0.55, rollAxis: 2, rollInv: false, rollPeak: 0.55,

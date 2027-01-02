@@ -26,6 +26,8 @@ export class DesertThermals {
     scene.add(this.group);
 
     this.elapsed = 0;
+    this.regionEnabled = false;
+    this.visibilityScale = 1.0;
     this.mat = new THREE.SpriteMaterial({
       map: createThermalWispTexture(),
       transparent: true,
@@ -50,8 +52,14 @@ export class DesertThermals {
     });
   }
 
+  setVisibilityScale(pct) {
+    this.visibilityScale = Math.max(0, Math.min(1, (Number(pct) ?? 100) / 100));
+    this.group.visible = this.regionEnabled && this.visibilityScale > 0.005;
+  }
+
   setVisible(v) {
-    this.group.visible = Boolean(v);
+    this.regionEnabled = Boolean(v);
+    this.group.visible = this.regionEnabled && this.visibilityScale > 0.005;
   }
 
   update(pilotX, pilotZ, dt) {
@@ -60,7 +68,7 @@ export class DesertThermals {
 
     const active = getActiveThermals(pilotX, pilotZ);
     const avgStrength = active.reduce((s, t) => s + t.strength, 0) / Math.max(1, active.length);
-    this.mat.opacity = Math.min(0.28, Math.max(0.03, avgStrength * 0.042));
+    this.mat.opacity = Math.min(0.28, Math.max(0.03, avgStrength * 0.042)) * this.visibilityScale;
     const heightSpan = 165;
 
     for (let c = 0; c < this.columns.length; c++) {

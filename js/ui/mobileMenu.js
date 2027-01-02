@@ -1,7 +1,7 @@
 import { saveConfig } from '../core/config.js';
 import { buildMobileMenuModal } from './mobileMenuDom.js';
 
-const MOBILE_DEFAULTS = { touchTiltDeg: 28, touchExpo: 78, touchSensitivity: 1.0 };
+const MOBILE_DEFAULTS = { touchTiltDeg: 28, touchExpo: 78, touchSensitivity: 1.0, thermalVisibility: 100 };
 const CANOPY_MODEL_IDS = new Set(['pro700', 'pro700_nitro', 'pro580', 'pro580_nitro']);
 const MIRROR_SELECTS = [
   ['modelSel', 'mModelSel', 'heliModel'],
@@ -34,6 +34,11 @@ export class MobileMenu {
     const showCanopy = CANOPY_MODEL_IDS.has(modelId);
     if (canopyRow) canopyRow.style.display = showCanopy ? 'flex' : 'none';
     if (canopySel && showCanopy) canopySel.value = getEffectiveCanopy(modelId, this.cfg.canopyStyle);
+    const thermRng = document.getElementById('mThermRange');
+    const thermVal = document.getElementById('mThermVal');
+    const curTherm = this.cfg.thermalVisibility ?? 100;
+    if (thermRng) thermRng.value = String(curTherm);
+    if (thermVal) thermVal.textContent = curTherm + '%';
     const lightSel = document.getElementById('mLightSel');
     if (lightSel && this.cfg.lightingMode) lightSel.value = this.cfg.lightingMode;
   }
@@ -67,6 +72,7 @@ export class MobileMenu {
     const tiltCtrl = bindRange('mTiltRange', 'mTiltVal', 'touchTiltDeg', '°', 1, (v) => this.cb.onTiltDegChange?.(v));
     const expoCtrl = bindRange('mExpoRange', 'mExpoVal', 'touchExpo', '%', 1, (v) => this.cb.onExpoChange?.(v / 100));
     const sensCtrl = bindRange('mSensRange', 'mSensVal', 'touchSensitivity', '%', 100, (v) => this.cb.onSensitivityChange?.(v));
+    const thermCtrl = bindRange('mThermRange', 'mThermVal', 'thermalVisibility', '%', 1, (v) => this.cb.onThermalVisChange?.(v));
 
     document.getElementById('mCanopySel')?.addEventListener('change', (e) => this.cb.onCanopyChange?.(e.target.value));
     document.getElementById('mLightSel')?.addEventListener('change', (e) => this.cb.onLightingChange?.(e.target.value));
@@ -97,6 +103,9 @@ export class MobileMenu {
       sensCtrl.rng.value = String(MOBILE_DEFAULTS.touchSensitivity);
       sensCtrl.val.textContent = Math.round(MOBILE_DEFAULTS.touchSensitivity * 100) + '%';
       this.cb.onSensitivityChange?.(MOBILE_DEFAULTS.touchSensitivity);
+      thermCtrl.rng.value = String(MOBILE_DEFAULTS.thermalVisibility);
+      thermCtrl.val.textContent = MOBILE_DEFAULTS.thermalVisibility + '%';
+      this.cb.onThermalVisChange?.(MOBILE_DEFAULTS.thermalVisibility);
     });
 
     document.getElementById('mCloseBtn')?.addEventListener('click', () => this.close());
