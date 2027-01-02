@@ -282,6 +282,28 @@ export class FlightStudioUi {
       }
       spotSel.onchange = () => { if (spotSel.value !== '') this.insertIntoQueue(item.id, Number(spotSel.value)); };
 
+      const playBtn = document.createElement('button');
+      playBtn.className = 'btn';
+      playBtn.textContent = 'Play';
+      playBtn.style.cssText = 'background:#0284c7;border-color:#38bdf8;color:#fff;';
+      playBtn.onclick = () => { this.libModal.style.display = 'none'; this.startReplayRecord(item); };
+
+      const analyzeBtn = document.createElement('button');
+      analyzeBtn.className = 'btn';
+      analyzeBtn.textContent = 'Analyze';
+      analyzeBtn.onclick = () => this.showAnalysis(item);
+
+      const expBtn = document.createElement('button');
+      expBtn.className = 'btn';
+      expBtn.textContent = 'JSON';
+      expBtn.onclick = () => this.recorder.downloadPayload(item.payload, this.heli, item.name);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Delete recording';
+      delBtn.onclick = async () => { await this.library.deleteRecording(item.id); await this.openLibrary(); };
+
       actions.append(addBtn, spotSel, playBtn, analyzeBtn, expBtn, delBtn);
       row.append(info, actions);
       this.libList.appendChild(row);
