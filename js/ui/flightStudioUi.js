@@ -1,3 +1,4 @@
+import { buildSequencePanel } from './flightSequencePanel.js';
 import { FlightLibrary } from '../input/flightLibrary.js';
 import { FlightReplay } from '../input/flightReplay.js';
 import { renderFlightTab, renderAutosTab, formatModelName } from './autoPanel.js';
@@ -178,6 +179,26 @@ export class FlightStudioUi {
     return true;
   }
 
+  moveQueueSlot(fromIdx, toIdx) {
+    if (fromIdx < 0 || fromIdx >= this.queueIds.length || toIdx < 0 || toIdx >= this.queueIds.length || fromIdx === toIdx) return;
+    const [moved] = this.queueIds.splice(fromIdx, 1);
+    this.queueIds.splice(toIdx, 0, moved);
+    this.openLibrary();
+  }
+
+  insertIntoQueue(id, spotIndex) {
+    const idx = Math.max(0, Math.min(this.queueIds.length, Number(spotIndex) || 0));
+    this.queueIds.splice(idx, 0, id);
+    this.openLibrary();
+  }
+
+  removeQueueSlot(slotIndex) {
+    if (slotIndex >= 0 && slotIndex < this.queueIds.length) {
+      this.queueIds.splice(slotIndex, 1);
+      this.openLibrary();
+    }
+  }
+
   startReplayRecord(rec, sourceTab = 'Flight', range = null, keepPlaylist = false) {
     if (!keepPlaylist) {
       this.activePlaylist = [];
@@ -213,29 +234,14 @@ export class FlightStudioUi {
     const validSet = new Set(items.map((x) => x.id));
     this.queueIds = this.queueIds.filter((id) => validSet.has(id));
 
-    if (this.queueIds.length > 0) {
-      const queuedRecords = this.queueIds.map((id) => items.find((x) => x.id === id)).filter(Boolean);
-      const totalSec = queuedRecords.reduce((s, r) => s + (Number(r.durationSec) || 0), 0);
-      const qBar = document.createElement('div');
-      qBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;background:rgba(2,132,199,0.18);border:1px solid rgba(56,189,248,0.45);margin-bottom:4px;';
-      const qInfo = document.createElement('div');
-      qInfo.style.cssText = 'font-size:12px;font-weight:700;color:#e0f2fe;';
-      qInfo.textContent = `Sequence Queue: ${queuedRecords.length} flight${queuedRecords.length > 1 ? 's' : ''} (${totalSec.toFixed(1)}s total)`;
-      const qBtns = document.createElement('div');
-      qBtns.style.cssText = 'display:flex;gap:6px;';
-      const playSeqBtn = document.createElement('button');
-      playSeqBtn.className = 'btn';
-      playSeqBtn.textContent = '▶ Play Sequence';
-      playSeqBtn.style.cssText = 'background:#0284c7;border-color:#38bdf8;color:#fff;font-weight:700;';
-      playSeqBtn.onclick = () => this.startPlaylist(queuedRecords);
-      const clearQBtn = document.createElement('button');
-      clearQBtn.className = 'btn';
-      clearQBtn.textContent = 'Clear';
-      clearQBtn.onclick = () => { this.queueIds = []; this.openLibrary(); };
-      qBtns.append(playSeqBtn, clearQBtn);
-      qBar.append(qInfo, qBtns);
-      this.libList.appendChild(qBar);
-    }
+    this.libList.appendChild(buildSequencePanel({
+      items,
+      queueIds: this.queueIds,
+      onMoveSlot: (from, to) => this.moveQueueSlot(from, to),
+      onRemoveSlot: (idx) => this.removeQueueSlot(idx),
+      onPlaySequence: (recs) => this.startPlaylist(recs),
+      onClearSequence: () => { this.queueIds = []; this.openLibrary(); }
+    }));
 
     for (const item of items) {
       const row = document.createElement('div');
@@ -253,41 +259,30 @@ export class FlightStudioUi {
 
       const actions = document.createElement('div');
       actions.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
-      const qPos = this.queueIds.indexOf(item.id);
-      const qBtn = document.createElement('button');
-      qBtn.className = 'btn';
-      qBtn.textContent = qPos >= 0 ? `#${qPos + 1} ✓` : '+ Queue';
-      qBtn.title = 'Add or remove from back-to-back playback sequence';
-      if (qPos >= 0) qBtn.style.cssText = 'background:#0f766e;border-color:#2dd4bf;color:#fff;font-weight:700;';
-      qBtn.onclick = () => {
-        const idx = this.queueIds.indexOf(item.id);
-        if (idx >= 0) this.queueIds.splice(idx, 1);
-        else this.queueIds.push(item.id);
-        this.openLibrary();
-      };
-      const playBtn = document.createElement('button');
-      playBtn.className = 'btn';
-      playBtn.textContent = 'Play';
-      playBtn.style.cssText = 'background:#0284c7;border-color:#38bdf8;color:#fff;';
-      playBtn.onclick = () => { this.libModal.style.display = 'none'; this.startReplayRecord(item); };
+      const addBtn = document.createElement('button');
+      addBtn.className = 'btn';
+      addBtn.textContent = '+ Add';
+      addBtn.title = 'Append to end of playback sequence';
+      addBtn.style.cssText = 'background:#0f766e;border-color:#2dd4bf;color:#fff;font-weight:700;';
+      addBtn.onclick = () => this.insertIntoQueue(item.id, this.queueIds.length);
 
-      const analyzeBtn = document.createElement('button');
-      analyzeBtn.className = 'btn';
-      analyzeBtn.textContent = 'Analyze';
-      analyzeBtn.onclick = () => this.showAnalysis(item);
+      const spotSel = document.createElement('select');
+      spotSel.className = 'btn';
+      spotSel.title = 'Insert at specific sequence position';
+      spotSel.style.cssText = 'background:#0f172a;color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);border-radius:6px;padding:4px 5px;font-size:11px;cursor:pointer;';
+      const ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = 'Insert…';
+      spotSel.appendChild(ph);
+      for (let s = 0; s <= this.queueIds.length; s++) {
+        const opt = document.createElement('option');
+        opt.value = String(s);
+        opt.textContent = s === 0 ? 'At #1 (Top)' : `At #${s + 1}`;
+        spotSel.appendChild(opt);
+      }
+      spotSel.onchange = () => { if (spotSel.value !== '') this.insertIntoQueue(item.id, Number(spotSel.value)); };
 
-      const expBtn = document.createElement('button');
-      expBtn.className = 'btn';
-      expBtn.textContent = 'JSON';
-      expBtn.onclick = () => this.recorder.downloadPayload(item.payload, this.heli, item.name);
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'btn';
-      delBtn.textContent = '✕';
-      delBtn.title = 'Delete recording';
-      delBtn.onclick = async () => { await this.library.deleteRecording(item.id); await this.openLibrary(); };
-
-      actions.append(qBtn, playBtn, analyzeBtn, expBtn, delBtn);
+      actions.append(addBtn, spotSel, playBtn, analyzeBtn, expBtn, delBtn);
       row.append(info, actions);
       this.libList.appendChild(row);
     }
